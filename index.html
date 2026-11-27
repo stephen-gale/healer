@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Dungeon Healer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Silkscreen&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header><h1>Dungeon Healer</h1><div id="roomName"></div></header>
+  <div class="screen">
+    <canvas id="cv" width="240" height="150"></canvas>
+    <div id="enemyBar"><i></i></div>
+    <div id="bossCast"><span></span><b></b></div>
+  </div>
+  <div id="tip"></div>
+  <div id="frames"></div>
+  <div id="castbar"><i></i><span></span></div>
+  <div id="mana"><i></i><span></span></div>
+  <div id="manaNote"></div>
+  <div id="spells"></div>
+  <div class="foot">Pick a spell, then tap a party member to cast it.</div>
+  <div id="ov"></div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
