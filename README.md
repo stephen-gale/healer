@@ -6,6 +6,10 @@ A 2D pixel-art browser game where you play the healer in a five-person dungeon g
 
 <img src="docs/screenshot.png" alt="Dungeon Healer gameplay" width="320">
 
+## Install as an app
+
+Open the play link in Chrome on Android and choose **Install app** (or ⋮ → **Add to Home screen**). On iPhone, use Safari's Share → **Add to Home Screen**. Once installed it opens full screen and works offline.
+
 ## How to play
 
 - Pick a spell from the spell bar, then **tap a party member** to cast it on them.
@@ -37,6 +41,9 @@ css/style.css     Styling
 js/data.js        Spells, party and rooms (add content here)
 js/sprites.js     Pixel-art maps, palettes and drawing
 js/game.js        Game loop, combat, UI and rendering
+manifest.webmanifest  App name, colours and icons for installing
+sw.js             Service worker (offline play; bump VERSION when files change)
+icons/            App icons
 docs/             README assets
 ```
 
