@@ -64,4 +64,4 @@ scripts/      Headless screenshot check
 ## Roadmap
 
 A Hades-style roguelike: pick a door by the reward behind it (boons, gold, gear, spells), keep XP and resources when you
-wipe, and spend them on permanent upgrades at the Mirror. See [docs/design.md](docs/design.md).
+wipe, and spend them on permanent upgrades in Talents. See [docs/design.md](docs/design.md).
