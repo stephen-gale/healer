@@ -8,16 +8,17 @@ Dungeon Healer is a **World of Warcraft healer crossed with Hades**:
 
 You play the healer; the party fights on its own.
 
-Spell names are the WoW Priest's own. Other names (patrons, places, the Mirror) are working names; all art is original.
+Spell names are the WoW Priest's own. Other names (patrons, places) are working names; all art is original.
 
 ## Decisions (Steve)
 
 | Date | Decision |
 |---|---|
-| 2026-11-27 | Roguelike structure inspired by Hades: permanent upgrades from a Mirror between runs; each room gives a boon, gold or something else. |
+| 2026-11-27 | Roguelike structure inspired by Hades: permanent upgrades from a Mirror between runs (now **Talents**); each room gives a boon, gold or something else. |
 | 2026-11-27 | On a wipe you keep **XP earned and resources found**. Everything else from the run (gear, boons, gold, spells learned in the run) is lost. |
 | 2026-11-27 | Hosted on GitHub Pages, installable as an app. |
 | 2026-11-27 | **WoW healer × Hades:** the WoW Priest inspires the spells and mechanics, Hades the gameplay and progression. For now the only healer is a Priest; other healer classes may come later. Spells use the Priest's own names (Heal, Renew, Power Word: Shield, Weakened Soul). |
+| 2026-11-27 | **Home screen:** Start run, **Talents** (spend talent points; "Coming soon" for now) and Stats (runs started, bosses defeated). Hades' Mirror becomes WoW's Talents. |
 | 2026-11-27 | **Pick up and play:** a pause button, and leaving the game (swiping away, locking the phone) pauses it. The run in progress is saved, so it comes back paused even if the phone unloaded the game. |
 | 2026-11-27 | **Power Word: Shield leaves Weakened Soul** (15 s): the same person can't be shielded again; heals still land. Its 8 s cooldown is gone. |
 | 2026-11-27 | **Target first, then spell** (like World of Warcraft): tap a party member, then the spell. Everything down to the spell bar must fit on Steve's phone screen without scrolling; tips float over the scene instead of taking a row. |
@@ -53,10 +54,10 @@ patron (shields and Atonement) and a Shadow-touched patron (mana and damage-into
 
 ## The loop
 
-1. **Hub** (between runs, like the House of Hades): the Mirror, your level, and later other things to spend on.
+1. **Home screen** (between runs, like the House of Hades): Start run, Talents, Stats; later other things to spend on.
 2. **Run:** a wing of the dungeon, room by room. After each cleared room you pick the next door; **each door shows the
    reward behind it**. Every few rooms a mini-boss; the wing ends in a boss. Later wings follow.
-3. **Wipe or win:** back to the hub, keeping XP and resources. A win unlocks the next wing.
+3. **Wipe or win:** back to the home screen, keeping XP and resources. A win unlocks the next wing.
 
 ## Room rewards (shown on the door)
 
@@ -67,7 +68,7 @@ patron (shields and Atonement) and a Shadow-touched patron (mana and damage-into
 | **Gear** | Pick 1 of 3 items for an equipment slot. | No |
 | **New spell** | Learn a spell for this run. | No |
 | **Restoration** | Heal the party and raise your max mana for the run. | No |
-| **Resources** | The currency spent at the Mirror. | **Yes** |
+| **Resources** | Spent on Talents. | **Yes** |
 | **Shop** | Spend gold on boons, gear and restoration. | No |
 
 XP is earned from every room cleared (more for elites and bosses) and is always kept.
@@ -89,11 +90,11 @@ patron, with rarities (common → rare → epic → legendary) that scale the nu
 - **Gear slots:** weapon, head, chest, legs, trinket. Rarity grey → green → blue → purple → orange, with random stat rolls.
 - Gear only lasts for the run.
 
-## The Mirror (permanent upgrades)
+## Talents (permanent upgrades)
 
-Spend resources on permanent talents, each with several ranks, for example: more max mana, faster fast regen, start the
+Spend talent points (earned with XP) and resources on permanent talents, each with several ranks, for example: more max mana, faster fast regen, start the
 run with Renew, a free revive for one party member per run, more choices when offered a boon, more gold. XP raises
-your level, which unlocks more Mirror talents.
+your level, which unlocks more talents.
 
 ## Roadmap
 
@@ -106,7 +107,7 @@ before the next.
    plus a mini-boss and the boss. Rewards: gold, restoration and new spells to start with.
 3. **Boons.** Patrons, offers of 3 with rarities, the first boon effects.
 4. **Stats and gear.** Healer stats, gear drops and choices, a character sheet.
-5. **The hub and the Mirror.** Resources and XP kept on a wipe, permanent talents, saving (this browser, plus optional
+5. **Talents.** Resources and XP kept on a wipe, permanent talents, saving (this browser, plus optional
    sync to the repo like ptcgp).
 6. **More.** Shops, elites, more wings and bosses, party variety (different tanks and damage dealers), more spells.
 

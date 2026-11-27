@@ -4,7 +4,7 @@ import { autoPlay } from './bot';
 import { FOCUS_DELAY, MAX_MANA, REGEN_FAST, REGEN_SLOW, STEP, cast, concede, createCombat, step } from './combat';
 import { SAVE_VERSION, parseRunSave } from '../data/runSave';
 import { enterRoom, finishRoom, maxRunXp, newRun } from './run';
-import { addXp, parseProfile, recordRun } from '../data/profile';
+import { addXp, bossDefeated, parseProfile, runStarted } from '../data/profile';
 import type { CombatState, SpellId } from './types';
 
 const ALL: SpellId[] = ['heal', 'renew', 'shield'];
@@ -175,12 +175,17 @@ describe('run', () => {
 });
 
 describe('profile', () => {
-  it('reads saves safely and adds XP', () => {
-    expect(parseProfile(null)).toEqual({ xp: 0, runs: 0, wins: 0 });
-    expect(parseProfile('nonsense')).toEqual({ xp: 0, runs: 0, wins: 0 });
-    expect(parseProfile('{"xp":120.7,"runs":-3,"wins":"x"}')).toEqual({ xp: 120, runs: 0, wins: 0 });
-    const p = recordRun(addXp(parseProfile('{"xp":40}'), 30), true);
-    expect(p).toEqual({ xp: 70, runs: 1, wins: 1 });
+  const empty = { xp: 0, runsStarted: 0, bossesDefeated: 0 };
+  it('reads saves safely', () => {
+    expect(parseProfile(null)).toEqual(empty);
+    expect(parseProfile('nonsense')).toEqual(empty);
+    expect(parseProfile('{"xp":120.7,"runsStarted":-3,"bossesDefeated":"x"}')).toEqual({ ...empty, xp: 120 });
+  });
+  it('carries over saves from before the Stats page', () => {
+    expect(parseProfile('{"xp":40,"runs":3,"wins":1}')).toEqual({ xp: 40, runsStarted: 3, bossesDefeated: 1 });
+  });
+  it('counts XP, runs started and bosses defeated', () => {
+    expect(bossDefeated(runStarted(addXp(parseProfile('{"xp":40}'), 30)))).toEqual({ xp: 70, runsStarted: 1, bossesDefeated: 1 });
   });
 });
 

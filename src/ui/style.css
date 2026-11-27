@@ -8,7 +8,7 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:radial-gradient(ellipse at top,#2a2140,#0c0a12 70%);color:var(--ink);font:16px/1.4 "Pixelify Sans",system-ui,sans-serif;min-height:100%;overflow-x:clip}
 body{touch-action:manipulation;user-select:none;-webkit-user-select:none}
-#app{max-width:480px;margin:0 auto;padding:6px 10px 10px;position:relative}
+#app{max-width:480px;margin:0 auto;padding:6px 10px 10px;position:relative;min-height:100vh;min-height:100dvh}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 4px 6px}
 h1{font-size:19px;margin:0;color:var(--gold);letter-spacing:.5px;text-shadow:0 2px 0 #000}
 #roomName{font-size:14px;color:var(--dim);text-align:right}
@@ -79,6 +79,22 @@ canvas{display:block;width:100%;aspect-ratio:240/150;image-rendering:pixelated}
 #pauseBtn[hidden]{display:none}
 #pauseBtn i{display:block;width:5px;height:16px;background:var(--ink);border-radius:1px}
 #pauseBtn:active{transform:scale(.94)}
+.btns{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:6px}
+.btns .btn{margin:0}
+.btn.menu{width:min(280px,100%);min-height:56px;font-size:21px;line-height:1.1}
+.btn.menu small{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:2px}
+.btn.alt{margin:2px auto 0}
+.card.home h2.title{font-size:40px;margin-bottom:2px}
+.home .xpbox{margin:14px auto 18px}
+.how{margin:18px auto 0;max-width:340px;text-align:left;color:#d8ccb6;font-size:14px}
+.how summary{cursor:pointer;color:var(--gold);text-align:center;list-style:none;min-height:32px}
+.how summary::-webkit-details-marker{display:none}
+.how ul{padding-left:18px;margin:6px 0 0}
+.soon{display:inline-block;margin:14px 0 18px;padding:8px 16px;border:2px dashed var(--edge);border-radius:10px;color:var(--gold);font-size:20px}
+.stats.big{font-size:18px;gap:8px 18px;max-width:280px;margin:18px auto 22px}
+/* Centred when it fits, top-aligned and scrollable when it doesn't (margin:auto on the card). */
+#ov{overflow-y:auto;align-items:flex-start}
+#ov .card{margin:auto}
 .card .hint{font-size:13px;color:var(--dim)}
 .btn.alt{display:block;margin:14px auto 0;background:none;color:var(--dim);box-shadow:none;border:2px solid var(--edge);font-size:15px;padding:8px 18px;min-height:44px}
 #xp{font:12px Silkscreen,monospace;color:var(--gold);margin-top:2px}

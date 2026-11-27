@@ -77,11 +77,18 @@ numbers live in `src/data/content.ts`. Update both together.
   paused exactly where it was ("Welcome back"). The save is cleared when the run ends, and ignored if it's from an older
   version of the game (`SAVE_VERSION`).
 
+## Home screen and Stats
+
+- The game opens on the home screen: **Start run**, **Talents** (spending talent points; shows "Coming soon" for now)
+  and **Stats**. Every end-of-run screen offers Start a new run or Home.
+- Stats shows **Runs started** (counted when a run starts) and **Bosses defeated** (each boss kill), saved with XP in
+  `healer-profile`.
+
 ## XP
 
 - Every kill gives XP: **10 per basic mob** (Goblin, Sporeling) and **100 for Gorvak**. A full clear is 160 XP.
 - XP is kept whether the run is won or wiped. It's banked as each room ends (`src/data/profile.ts`, saved in this
-  browser under `healer-profile` with the number of runs and wins), so closing the game mid-run loses only the room in
+  browser under `healer-profile` with the Stats counts), so closing the game mid-run loses only the room in
   progress.
 - First release: XP is only counted and shown. Spending it comes later.
 

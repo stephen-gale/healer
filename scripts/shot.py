@@ -26,8 +26,10 @@ with sync_playwright() as p:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(f'http://127.0.0.1:{PORT}/#autotest')
     page.wait_for_timeout(600)
-    page.screenshot(path=f'{SHOTS}/intro.png')
-    page.click('#go')
+    page.screenshot(path=f'{SHOTS}/home.png')
+    page.click('#stats'); page.wait_for_timeout(200); page.screenshot(path=f'{SHOTS}/stats.png'); page.click('#back')
+    page.click('#talents'); page.wait_for_timeout(200); page.screenshot(path=f'{SHOTS}/talents.png'); page.click('#back')
+    page.click('#start')
     for _ in range(12):  # heal whoever is lowest, like a player would
         page.wait_for_timeout(500)
         low = page.evaluate("(() => { const c = __combat(); let b = -1, p = 1; c.party.forEach((m, i) => { const r = m.hp / m.def.maxHp; if (m.hp > 0 && r < p) { p = r; b = i; } }); return p < 0.7 ? b : -1; })()")
@@ -64,6 +66,8 @@ with sync_playwright() as p:
     page.wait_for_timeout(2500)
     page.screenshot(path=f'{SHOTS}/wiped.png', full_page=True)
     print('profile:', page.evaluate('__profile()'))
+    page.click('#alt'); page.wait_for_timeout(300)
+    assert page.locator('#start').is_visible(), 'Home button did not go home'
     cdp = page.context.new_cdp_session(page)
     install = [e['errorId'] for e in cdp.send('Page.getInstallabilityErrors')['installabilityErrors'] if e['errorId'] != 'in-incognito']
     print('installability problems:', install or 'none')

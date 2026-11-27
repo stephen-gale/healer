@@ -7,10 +7,10 @@ import { ROOMS, SPELLS } from './data/content';
 import { STEP, cast, concede, step } from './engine/combat';
 import { newSeed } from './engine/rng';
 import { enterRoom, finishRoom, maxRunXp, newRun, type RunState } from './engine/run';
-import { addXp, loadProfile, recordRun, saveProfile } from './data/profile';
+import { addXp, bossDefeated, loadProfile, runStarted, saveProfile } from './data/profile';
 import { clearRunSave, loadRunSave, saveRun } from './data/runSave';
 import type { CombatState, GameEvent, SpellId } from './engine/types';
-import { buildFrames, buildSpells, floatText, overlay, overlayOpen, statsHtml, updateHud } from './ui/hud';
+import { buildFrames, buildSpells, floatText, menu, overlay, overlayOpen, statsHtml, updateHud } from './ui/hud';
 import { H, W, drawScene, fxFromEvents, newFx } from './ui/scene';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#cv')!;
@@ -110,16 +110,16 @@ function finish(done: CombatState) {
   if (run.ended) clearRunSave(); else saveRun(run, null, 0);
   // Bank XP as each room ends, so it's kept whatever happens next.
   profile = addXp(profile, done.stats.xp);
-  if (run.ended) profile = recordRun(profile, run.ended === 'won');
+  if (done.outcome === 'clear' && done.room.boss) profile = bossDefeated(profile);
   saveProfile(profile);
-  const fresh = () => { run = newRun(newSeed()); startRoom(); };
+  const again = { label: 'Home', onGo: home };
   if (run.ended === 'wiped') {
     const who = done.party[0].hp <= 0 ? `${done.party[0].def.name}, your tank, has fallen.`
       : done.party[4].hp <= 0 ? 'You died, and nobody heals the healer.' : 'You gave up the run.';
-    overlay(`<h2>${who === 'You gave up the run.' ? 'Run abandoned' : 'Party wiped'}</h2><p>${who} The run is over, but you keep the XP you earned.</p>${xpHtml()}${statsHtml(done.stats)}`, 'Start a new run', fresh);
+    overlay(`<h2>${who === 'You gave up the run.' ? 'Run abandoned' : 'Party wiped'}</h2><p>${who} The run is over, but you keep the XP you earned.</p>${xpHtml()}${statsHtml(done.stats)}`, 'Start a new run', startRun, again);
   } else if (run.ended === 'won') {
     const boss = done.enemies[0].def.name;
-    overlay(`<h2>${boss} defeated!</h2><p>The dungeon is cleared. Your party lives to loot another day.</p>${xpHtml()}${statsHtml(run.totals)}`, 'Start a new run', fresh);
+    overlay(`<h2>${boss} defeated!</h2><p>The dungeon is cleared. Your party lives to loot another day.</p>${xpHtml()}${statsHtml(run.totals)}`, 'Start a new run', startRun, again);
   } else {
     const next = ROOMS[run.room];
     const learn = next.unlock && !run.known.includes(next.unlock) ? SPELLS[next.unlock] : null;
@@ -128,16 +128,46 @@ function finish(done: CombatState) {
   }
 }
 
-function intro() {
-  overlay(`<h2>Dungeon Healer</h2><p>Five go in. You're the reason they come out.</p>
-    <ul><li>Your party fights on its own. Your only job is to keep them alive.</li>
-    <li><b>Tap a party member</b> to target them, then <b>tap a spell</b> to cast it on them. Your target stays selected.</li>
-    <li>If the <b>tank</b> or <b>you</b> die, the party wipes.</li>
-    <li>Mana regenerates slowly while you're casting and <b class="manaword">5× faster</b> after 4 seconds without casting. Only heal when it counts.</li>
-    <li>Clear 2 rooms and a boss, and learn a new spell after each room.</li>
-    <li>Earn XP for every kill (up to ${maxRunXp()} a run). A wipe ends the run, but <b>you always keep your XP</b>.</li></ul>
-    ${profile.xp ? `<div class="xpbox"><b>${profile.xp} XP</b> earned so far<span>${profile.runs} run${profile.runs === 1 ? '' : 's'} · ${profile.wins} cleared</span></div>` : ''}
-    <span id="built">${buildLine}</span>`, 'Enter the dungeon', startRoom);
+/** Start a fresh run from Room 1. */
+function startRun() {
+  run = newRun(newSeed());
+  profile = runStarted(profile);
+  saveProfile(profile);
+  startRoom();
+}
+
+const HOW_TO_PLAY = `<details class="how"><summary>How to play</summary><ul>
+  <li>Your party fights on its own. Your only job is to keep them alive.</li>
+  <li><b>Tap a party member</b> to target them, then <b>tap a spell</b> to cast it on them. Your target stays selected.</li>
+  <li>If the <b>tank</b> or <b>you</b> die, the party wipes and the run ends.</li>
+  <li>Mana regenerates slowly while you're casting and <b class="manaword">5× faster</b> after 4 seconds without casting. Only heal when it counts.</li>
+  <li>Clear 2 rooms and a boss, learning a new spell after each room.</li>
+  <li>Every kill earns XP (up to ${maxRunXp()} a run), and <b>you always keep it</b>, win or wipe.</li>
+  <li>Leaving the game pauses it. Your run is saved as you go.</li></ul></details>`;
+
+function home() {
+  combat = null;
+  pauseBtn.hidden = true;
+  document.querySelector('#roomName')!.textContent = '';
+  document.querySelector('#xp')!.textContent = '';
+  menu(`<h2 class="title">Dungeon Healer</h2><p>Five go in. You're the reason they come out.</p>
+    <div class="xpbox"><b>${profile.xp} XP</b><span>earned across every run</span></div>`, [
+    { id: 'start', label: 'Start run', onGo: startRun, kind: 'menu' },
+    { id: 'talents', label: 'Talents', sub: 'Spend talent points', onGo: talents, kind: 'menu' },
+    { id: 'stats', label: 'Stats', onGo: stats, kind: 'menu' },
+  ], 'home');
+  document.querySelector('#ov .card')!.insertAdjacentHTML('beforeend', `${HOW_TO_PLAY}<span id="built">${buildLine}</span>`);
+}
+
+function talents() {
+  menu(`<h2>Talents</h2><p>Spend talent points, earned with XP, on permanent upgrades that make every run stronger.</p>
+    <div class="soon">Coming soon</div>`, [{ id: 'back', label: 'Back', onGo: home, kind: 'alt' }]);
+}
+
+function stats() {
+  const rows: [string, number][] = [['Runs started', profile.runsStarted], ['Bosses defeated', profile.bossesDefeated]];
+  menu(`<h2>Stats</h2><div class="stats big">${rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>`,
+    [{ id: 'back', label: 'Back', onGo: home, kind: 'alt' }]);
 }
 
 let last = 0;
@@ -188,8 +218,8 @@ if (saved?.combat) {
   run = saved.run;
   const next = ROOMS[run.room];
   overlay(`<h2>Welcome back</h2><p>Your run is waiting at ${next.name}.</p><div class="xpbox"><b>${run.totals.xp} XP</b> this run<span>${profile.xp} XP in total</span></div>`,
-    `Enter ${next.name.split(' · ')[0]}`, startRoom);
-} else intro();
+    `Enter ${next.name.split(' · ')[0]}`, startRoom, { label: 'Home', onGo: home });
+} else home();
 requestAnimationFrame(loop);
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && import.meta.env.PROD) {

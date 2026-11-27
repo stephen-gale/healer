@@ -112,15 +112,25 @@ export function statsHtml(st: CombatStats) {
   return `<div class="stats">${rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>`;
 }
 
-/** Show the overlay with some content, a main button and optionally a second, quieter one. */
-export function overlay(html: string, button: string, onGo: () => void, alt?: { label: string; onGo: () => void }) {
+export interface MenuButton { id: string; label: string; onGo: () => void; kind?: 'main' | 'alt' | 'menu'; sub?: string }
+
+/** Show a screen over the game: some content and a column of buttons. A button's onGo runs after the screen closes. */
+export function menu(html: string, buttons: MenuButton[], cls = '') {
   const ov = $('#ov');
-  ov.innerHTML = `<div class="card">${html}<button class="btn" id="go">${esc(button)}</button>${alt ? `<button class="btn alt" id="alt">${esc(alt.label)}</button>` : ''}</div>`;
+  ov.innerHTML = `<div class="card ${cls}">${html}<div class="btns">${buttons.map(b =>
+    `<button class="btn ${b.kind ?? 'main'}" id="${b.id}">${esc(b.label)}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</button>`).join('')}</div></div>`;
   ov.hidden = false;
-  const go = $<HTMLButtonElement>('#go', ov);
-  go.focus({ preventScroll: true });
-  go.addEventListener('click', () => { ov.hidden = true; onGo(); }, { once: true });
-  if (alt) $<HTMLButtonElement>('#alt', ov).addEventListener('click', () => { ov.hidden = true; alt.onGo(); }, { once: true });
+  ov.scrollTop = 0;
+  buttons.forEach((b, i) => {
+    const el = $<HTMLButtonElement>(`#${b.id}`, ov);
+    if (i === 0) el.focus({ preventScroll: true });
+    el.addEventListener('click', () => { ov.hidden = true; b.onGo(); }, { once: true });
+  });
+}
+
+/** A screen with a main button and optionally a second, quieter one. */
+export function overlay(html: string, button: string, onGo: () => void, alt?: { label: string; onGo: () => void }) {
+  menu(html, [{ id: 'go', label: button, onGo }, ...(alt ? [{ id: 'alt', label: alt.label, onGo: alt.onGo, kind: 'alt' as const }] : [])]);
 }
 
 export const overlayOpen = () => !$('#ov').hidden;
