@@ -13,6 +13,7 @@ Names below are working names. Everything is original to this game (no names or 
 | 2026-11-27 | Roguelike structure inspired by Hades: permanent upgrades from a Mirror between runs; each room gives a boon, gold or something else. |
 | 2026-11-27 | On a wipe you keep **XP earned and resources found**. Everything else from the run (gear, boons, gold, spells learned in the run) is lost. |
 | 2026-11-27 | Hosted on GitHub Pages, installable as an app. |
+| 2026-11-27 | **Target first, then spell** (like World of Warcraft): tap a party member, then the spell. Everything down to the spell bar must fit on Steve's phone screen without scrolling; tips float over the scene instead of taking a row. |
 | 2026-11-27 | **First release stays very simple:** the 2 mob rooms and the boss. A wipe ends the run; XP is kept after a wipe or a win (10 per basic mob, 100 for the boss). Everything else is added one piece at a time so each can be tested properly. |
 
 ## The loop

@@ -40,12 +40,12 @@ const shroom = (every: number) => ({ kind: 'shroom' as const, name: 'Sporeling',
 export const ROOMS: RoomDef[] = [
   {
     id: 'warren', name: 'Room 1 · Goblin Warren',
-    tip: 'Tap Brom to cast Mend. Wait until he has taken real damage — healing a nearly full bar wastes mana.',
+    tip: 'Brom is targeted. Tap Mend once he has taken real damage: healing a nearly full bar wastes mana.',
     enemies: [goblin(2), goblin(2.1), goblin(1.9)],
   },
   {
     id: 'hollow', name: 'Room 2 · Fungal Hollow', unlock: 'rejuv',
-    tip: 'Spore Burst hits everyone. Rejuvenate is cheap and instant, so put it on people before the burst.',
+    tip: 'Spore Burst hits everyone. Target people and put Rejuvenate on them before it lands.',
     aoe: { name: 'Spore Burst', every: 7, damage: [55, 80], first: 5, warnAt: 2 },
     enemies: [shroom(2.2), shroom(2.3), shroom(2.1)],
   },

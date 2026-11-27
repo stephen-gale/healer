@@ -12,7 +12,7 @@ Open the play link in Chrome on Android and choose **Install app** (or ⋮ → *
 
 ## How to play
 
-- Pick a spell from the spell bar, then **tap a party member** to cast it on them.
+- **Tap a party member** to target them, then **tap a spell** to cast it on them. Your target stays selected, and each room starts with the tank targeted.
 - If **Brom (the tank)** or **you** die, the party wipes. If a damage dealer dies, the party just kills more slowly.
 - **Mana:** it comes back slowly while you're casting and about **5× faster** once you've gone 4 seconds without casting. Only heal when it counts.
 - After each room you see your stats, including **overhealing %**, which shows how efficiently you healed.

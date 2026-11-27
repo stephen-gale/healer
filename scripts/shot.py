@@ -1,7 +1,8 @@
 """Headless smoke test: serves dist/, plays the start of the first room, screenshots it and checks the app installs.
 
 Run with `npm run shot` (builds first). Screenshots go to shots/ (git-ignored).
-Uses Playwright with the system Chrome; phone viewport 390 x 844 at scale 2.
+Uses Playwright with the system Chrome. Viewport 393 x 744 at scale 2.75: Steve's Android phone with Chrome's
+address bar showing. Everything down to the spell bar must fit without scrolling.
 """
 import http.server, os, socketserver, sys, threading
 from functools import partial
@@ -19,7 +20,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 ok = True
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'))
-    page = browser.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
+    page = browser.new_page(viewport={'width': 393, 'height': 744}, device_scale_factor=2.75)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(f'http://127.0.0.1:{PORT}/#autotest')
@@ -29,9 +30,13 @@ with sync_playwright() as p:
     for _ in range(12):  # heal whoever is lowest, like a player would
         page.wait_for_timeout(500)
         low = page.evaluate("(() => { const c = __combat(); let b = -1, p = 1; c.party.forEach((m, i) => { const r = m.hp / m.def.maxHp; if (m.hp > 0 && r < p) { p = r; b = i; } }); return p < 0.7 ? b : -1; })()")
-        if low >= 0:
+        if low >= 0:  # target them, then cast Mend
             page.dispatch_event(f'.fr[data-i="{low}"]', 'pointerdown')
-    page.screenshot(path=f'{SHOTS}/room1.png', full_page=True)
+            page.dispatch_event('.sp[data-k="mend"]', 'pointerdown')
+    page.screenshot(path=f'{SHOTS}/room1.png')
+    bottom = page.evaluate("document.querySelector('#spells').getBoundingClientRect().bottom")
+    fits = bottom <= 744
+    print(f'spell bar bottom: {bottom:.0f}px of 744 ({"fits" if fits else "DOES NOT FIT"})')
     state = page.evaluate("(() => { const c = __combat(); return { time: +c.time.toFixed(1), mana: Math.round(c.mana), outcome: c.outcome, healing: Math.round(c.stats.healing) }; })()")
     print('room 1 after ~6s:', state)
     # Finish Room 1 quickly to see the clear screen with XP, then wipe Room 2 for the wipe screen.
@@ -47,7 +52,7 @@ with sync_playwright() as p:
     install = [e['errorId'] for e in cdp.send('Page.getInstallabilityErrors')['installabilityErrors'] if e['errorId'] != 'in-incognito']
     print('installability problems:', install or 'none')
     print('page errors:', errors or 'none')
-    ok = not errors and not install
+    ok = not errors and not install and fits
     browser.close()
 srv.shutdown()
 sys.exit(0 if ok else 1)

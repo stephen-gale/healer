@@ -23,6 +23,12 @@ numbers live in `src/data/content.ts`. Update both together.
 - The party damages the first enemy still standing, continuously. A dead member deals no damage.
 - Attack animations play every 1.2 s per member; they're cosmetic.
 
+## Targeting
+
+- Tap a party member to **target** them (gold border), then tap a spell to cast it on them, as in World of Warcraft.
+  The target stays selected until you tap someone else; each room starts with the tank targeted.
+- Casting on a dead target is refused with a warning.
+
 ## Your spells
 
 | Spell | Cost | Cast | Effect |

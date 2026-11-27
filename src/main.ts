@@ -19,10 +19,11 @@ const cx = canvas.getContext('2d')!;
 let run: RunState = newRun(newSeed());
 let profile = loadProfile();
 let combat: CombatState | null = null;
-let active: SpellId = 'mend';
+/** Your current target (party index). Tap a party member to target them, then a spell to cast on them. */
+let target = 0;
 let fx = newFx();
 let acc = 0;
-let warnText = '', warnUntil = 0;
+let warnText = '', warnUntil = 0, tipUntil = 0;
 const now = () => performance.now() / 1000;
 const warn = (text: string, seconds: number) => { warnText = text; warnUntil = now() + seconds; };
 
@@ -30,23 +31,24 @@ function startRoom() {
   const entered = enterRoom(run);
   run = entered.run;
   combat = entered.combat;
-  active = 'mend';
+  target = 0;
   fx = newFx();
   acc = 0;
   warnUntil = 0;
   document.querySelector('#roomName')!.textContent = combat.room.name;
   showXp();
-  buildFrames(combat, tap);
-  buildSpells(combat.known, k => (active = k));
+  buildFrames(combat, i => (target = i));
+  buildSpells(combat.known, castOn);
+  tipUntil = now() + 7;
 }
 
 function showXp() {
   document.querySelector('#xp')!.textContent = `${run.totals.xp + (combat?.stats.xp ?? 0)} XP this run`;
 }
 
-function tap(i: number) {
+function castOn(spell: SpellId) {
   if (!combat || combat.outcome) return;
-  const r = cast(combat, active, i);
+  const r = cast(combat, spell, target);
   combat = r.state;
   handle(r.events);
 }
@@ -63,7 +65,9 @@ function handle(events: GameEvent[]) {
       case 'heal': floatText(e.target, e.amount > 0 ? `+${Math.round(e.amount)}` : 'overheal', e.amount > 0 ? '#5ee08a' : '#8a8f99'); break;
       case 'enemyDied': showXp(); break;
       case 'death': floatText(e.target, 'DIED', '#ff4040'); break;
-      case 'rejected': if (e.reason === 'oom') warn('Not enough mana! Stop casting for a few seconds to regenerate faster.', 1.5); break;
+      case 'rejected':
+        if (e.reason === 'dead') warn(`${combat.party[target].def.name} is dead. Tap someone else to target them.`, 1.5);
+        if (e.reason === 'oom') warn('Not enough mana! Stop casting for a few seconds to regenerate faster.', 1.5); break;
       case 'enemyCastStart': warn(`⚠ ${combat.enemies[e.enemy].def.name} is winding up ${e.name} on ${combat.party[0].def.name}!`, e.duration); break;
       case 'aoeWarning': warn(`${e.name} incoming! Get Rejuvenate on people now.`, e.in); break;
       case 'outcome': { const done = combat; setTimeout(() => finish(done), 400); break; }
@@ -97,11 +101,13 @@ function finish(done: CombatState) {
 function intro() {
   overlay(`<h2>Dungeon Healer</h2><p>Five go in. You're the reason they come out.</p>
     <ul><li>Your party fights on its own. Your only job is to keep them alive.</li>
+    <li><b>Tap a party member</b> to target them, then <b>tap a spell</b> to cast it on them. Your target stays selected.</li>
     <li>If the <b>tank</b> or <b>you</b> die, the party wipes.</li>
     <li>Mana regenerates slowly while you're casting and <b class="manaword">5× faster</b> after 4 seconds without casting. Only heal when it counts.</li>
     <li>Clear 2 rooms and a boss, and learn a new spell after each room.</li>
     <li>Earn XP for every kill (up to ${maxRunXp()} a run). A wipe ends the run, but <b>you always keep your XP</b>.</li></ul>
-    ${profile.xp ? `<div class="xpbox"><b>${profile.xp} XP</b> earned so far<span>${profile.runs} run${profile.runs === 1 ? '' : 's'} · ${profile.wins} cleared</span></div>` : ''}`, 'Enter the dungeon', startRoom);
+    ${profile.xp ? `<div class="xpbox"><b>${profile.xp} XP</b> earned so far<span>${profile.runs} run${profile.runs === 1 ? '' : 's'} · ${profile.wins} cleared</span></div>` : ''}
+    <span id="built">${buildLine}</span>`, 'Enter the dungeon', startRoom);
 }
 
 let last = 0;
@@ -119,14 +125,15 @@ function loop(ts: number) {
   }
   drawScene(cx, combat, fx, dt, ts / 1000);
   if (combat) {
+    // A warning beats the room's tip, which shows for the first few seconds of each room.
     const warning = now() < warnUntil;
-    updateHud(combat, active, warning ? warnText : combat.room.tip, warning);
+    updateHud(combat, target, warning ? warnText : now() < tipUntil ? combat.room.tip : '', warning);
   }
   requestAnimationFrame(loop);
 }
 
 const built = new Date(__BUILT_AT__);
-document.querySelector('#built')!.textContent = `Build ${built.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+const buildLine = `Build ${built.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
 
 // Test hooks for scripts/shot.py (only with #autotest in the URL).
 if (location.hash === '#autotest') Object.assign(globalThis, {

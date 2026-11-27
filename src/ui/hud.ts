@@ -8,7 +8,7 @@ const esc = (v: unknown) => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt
 
 export function buildFrames(s: CombatState, onTap: (i: number) => void) {
   const root = $('#frames');
-  root.innerHTML = s.party.map((m, i) => `<div class="fr" data-i="${i}" tabindex="0" role="button" aria-label="Heal ${esc(m.def.name)}">
+  root.innerHTML = s.party.map((m, i) => `<div class="fr" data-i="${i}" tabindex="0" role="button" aria-label="Target ${esc(m.def.name)}">
     <div class="nm" style="color:${m.def.colour}">${esc(m.def.name)}<small>${esc(m.def.role)}</small></div>
     <div class="hp"><div class="f"></div><div class="ab"></div><span class="hot"></span><span class="tx"></span></div></div>`).join('');
   root.querySelectorAll<HTMLElement>('.fr').forEach(el => {
@@ -38,7 +38,8 @@ export function floatText(i: number, text: string, colour: string) {
   setTimeout(() => d.remove(), 900);
 }
 
-export function updateHud(s: CombatState, active: SpellId, tip: string, warn: boolean) {
+/** Redraw the HUD. `tip` is shown over the scene (empty hides it); `warn` styles it as a warning. */
+export function updateHud(s: CombatState, target: number, tip: string, warn: boolean) {
   const frames = document.querySelectorAll<HTMLElement>('.fr');
   s.party.forEach((m, i) => {
     const el = frames[i];
@@ -55,6 +56,7 @@ export function updateHud(s: CombatState, active: SpellId, tip: string, warn: bo
     $('.hot', el).textContent = m.hot ? `❋ ${Math.ceil(hotRemaining(m))}` : '';
     el.classList.toggle('dead', m.hp <= 0);
     el.classList.toggle('low', m.hp > 0 && pct < 30);
+    el.classList.toggle('target', target === i);
     el.classList.toggle('casting', !!s.cast && s.cast.target === i);
   });
 
@@ -70,7 +72,8 @@ export function updateHud(s: CombatState, active: SpellId, tip: string, warn: bo
   } else bc.style.display = 'none';
 
   const tipEl = $('#tip');
-  tipEl.textContent = tip;
+  tipEl.hidden = !tip;
+  if (tipEl.textContent !== tip) tipEl.textContent = tip;
   tipEl.classList.toggle('warn', warn);
 
   const ci = $('#castbar i'), cs = $('#castbar span');
@@ -81,15 +84,13 @@ export function updateHud(s: CombatState, active: SpellId, tip: string, warn: bo
   } else { ci.style.width = '0'; cs.textContent = ''; }
 
   $('#mana i').style.width = `${(s.mana / s.maxMana) * 100}%`;
-  $('#mana span').textContent = `${Math.floor(s.mana)} / ${s.maxMana} mana`;
   const focus = isFocused(s) && s.mana < s.maxMana;
+  $('#mana span').textContent = `${Math.floor(s.mana)} / ${s.maxMana}${focus ? ' · fast regen' : ''}`;
   $('#mana').classList.toggle('focus', focus);
-  $('#manaNote').textContent = s.mana >= s.maxMana ? 'Mana full' : focus ? "Fast regen: you haven't cast for 4 seconds" : 'Slow regen: casting recently';
 
   document.querySelectorAll<HTMLButtonElement>('.sp').forEach(b => {
     const k = b.dataset.k as SpellId, sp = SPELLS[k];
     if (b.disabled) return;
-    b.classList.toggle('on', active === k);
     b.classList.toggle('oom', s.mana < sp.cost);
     const cd = $('.cd', b), left = s.cooldowns[k] ?? 0;
     if (sp.cooldown && left > 0) { cd.style.display = 'block'; cd.style.transform = `scaleY(${left / sp.cooldown})`; }
