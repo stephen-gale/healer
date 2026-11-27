@@ -70,3 +70,8 @@ canvas{display:block;width:100%;aspect-ratio:240/150;image-rendering:pixelated}
 
 .manaword{color:#8fc8ff}
 #built{display:block;margin-top:4px;opacity:.7}
+.where{text-align:right}
+#xp{font:12px Silkscreen,monospace;color:var(--gold);margin-top:2px}
+.xpbox{border:2px solid var(--gold);border-radius:10px;background:#2e2210;padding:8px 10px;margin:12px auto;max-width:260px}
+.xpbox b{display:block;color:var(--gold);font-size:22px;font-family:Silkscreen,monospace;font-weight:400}
+.xpbox span{display:block;color:#d8ccb6;font-size:13px}

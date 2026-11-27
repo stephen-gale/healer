@@ -15,7 +15,7 @@ Combat rules and numbers: `docs/mechanics.md`.
   makes a room unwinnable for the bot, or winnable without healing, rebalance it.
 - Check visual changes with `npm run shot` (builds, plays the start of Room 1 headlessly, screenshots into `shots/`,
   checks the app is still installable) and look at the screenshots before shipping. `#autotest` in the URL exposes
-  `__combat()` and `__run()`.
+  `__combat()`, `__run()`, `__profile()` and `__set(fn)` (change the fight, then it carries on).
 - Steve plays on an Android phone: design for a portrait phone screen first, with 44 px tap targets.
 - The build is one self-contained `dist/index.html` (shareable as a file) plus `public/` (manifest, icons, service
   worker). Bump `VERSION` in `public/sw.js` when adding or removing files in `public/`.

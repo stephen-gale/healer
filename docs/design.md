@@ -13,6 +13,7 @@ Names below are working names. Everything is original to this game (no names or 
 | 2026-11-27 | Roguelike structure inspired by Hades: permanent upgrades from a Mirror between runs; each room gives a boon, gold or something else. |
 | 2026-11-27 | On a wipe you keep **XP earned and resources found**. Everything else from the run (gear, boons, gold, spells learned in the run) is lost. |
 | 2026-11-27 | Hosted on GitHub Pages, installable as an app. |
+| 2026-11-27 | **First release stays very simple:** the 2 mob rooms and the boss. A wipe ends the run; XP is kept after a wipe or a win (10 per basic mob, 100 for the boss). Everything else is added one piece at a time so each can be tested properly. |
 
 ## The loop
 
@@ -60,9 +61,11 @@ your level, which unlocks more Mirror talents.
 
 ## Roadmap
 
-Each milestone ends playable, merged to main and deployed.
+Each milestone ends playable, merged to main and deployed. Steve wants these added one at a time, tested properly
+before the next.
 
 1. ✅ **Port.** Vite + TypeScript, a pure seeded engine with events, engine tests with a balance bot, deployment.
+1b. ✅ **First release.** The 2 mob rooms and the boss; a wipe ends the run; XP per kill, kept between runs.
 2. **Run structure.** Door choices with the reward shown, randomised encounters from a pool of rooms, a wing of ~8 rooms
    plus a mini-boss and the boss. Rewards: gold, restoration and new spells to start with.
 3. **Boons.** Patrons, offers of 3 with rarities, the first boon effects.

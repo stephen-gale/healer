@@ -34,8 +34,8 @@ export const PARTY: MemberDef[] = [
 export const TANK = 0;
 export const HEALER = 4;
 
-const goblin = (every: number) => ({ kind: 'goblin' as const, name: 'Goblin', hp: 800, hit: [45, 65] as const, every });
-const shroom = (every: number) => ({ kind: 'shroom' as const, name: 'Sporeling', hp: 900, hit: [40, 58] as const, every });
+const goblin = (every: number) => ({ kind: 'goblin' as const, name: 'Goblin', hp: 800, xp: 10, hit: [45, 65] as const, every });
+const shroom = (every: number) => ({ kind: 'shroom' as const, name: 'Sporeling', hp: 900, xp: 10, hit: [40, 58] as const, every });
 
 export const ROOMS: RoomDef[] = [
   {
@@ -53,7 +53,7 @@ export const ROOMS: RoomDef[] = [
     id: 'gorvak', name: 'Boss · Gorvak the Crusher', unlock: 'ward', boss: true,
     tip: 'Watch the cast bar. Ward Brom just before Crushing Blow lands, not after.',
     enemies: [{
-      kind: 'ogre', name: 'Gorvak', hp: 3600, hit: [85, 115], every: 2,
+      kind: 'ogre', name: 'Gorvak', hp: 3600, xp: 100, hit: [85, 115], every: 2,
       big: { name: 'Crushing Blow', every: 13, cast: 2.5, damage: 520, first: 8 },
       bolt: { name: 'Shadow Bolt', every: 6.5, damage: [150, 200], first: 4, travel: 1 / 3 },
     }],

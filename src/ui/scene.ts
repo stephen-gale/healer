@@ -12,16 +12,17 @@ const BOSS_POS: [number, number] = [186, 116];
 const enemyPos = (s: CombatState, i: number) => (s.room.boss ? BOSS_POS : ENEMY_POS[i % ENEMY_POS.length]);
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; col: string }
+interface FloatText { x: number; y: number; text: string; life: number }
 interface Projectile { x: number; y: number; tx: number; ty: number; t: number; dur: number; col: string }
 
 export interface Fx {
   flash: number[]; lunge: number[];
   enemyFlash: number[]; enemyLunge: number[];
-  particles: Particle[]; projectiles: Projectile[];
+  particles: Particle[]; projectiles: Projectile[]; texts: FloatText[];
   shake: number;
 }
 
-export const newFx = (): Fx => ({ flash: [], lunge: [], enemyFlash: [], enemyLunge: [], particles: [], projectiles: [], shake: 0 });
+export const newFx = (): Fx => ({ flash: [], lunge: [], enemyFlash: [], enemyLunge: [], particles: [], projectiles: [], texts: [], shake: 0 });
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -54,6 +55,11 @@ export function fxFromEvents(fx: Fx, s: CombatState, events: GameEvent[]) {
       case 'bolt': {
         const [x, y] = enemyPos(s, e.enemy), [tx, ty] = PARTY_POS[e.target];
         fx.projectiles.push({ x: x - 10, y: y - 40, tx, ty: ty - 14, t: 0, dur: e.travel, col: '#b04aff' });
+        break;
+      }
+      case 'enemyDied': {
+        const [x, y] = enemyPos(s, e.enemy);
+        fx.texts.push({ x, y: y - (s.room.boss ? 60 : 32), text: `+${e.xp} XP`, life: 1.4 });
         break;
       }
       case 'aoe':
@@ -144,5 +150,15 @@ export function drawScene(cx: CanvasRenderingContext2D, s: CombatState | null, f
   }
   cx.globalAlpha = 1;
   fx.particles = fx.particles.filter(q => q.life > 0);
+  cx.font = '8px Silkscreen, monospace';
+  cx.textAlign = 'center';
+  for (const ft of fx.texts) {
+    ft.life -= dt; ft.y -= 14 * dt;
+    cx.globalAlpha = Math.min(1, Math.max(0, ft.life));
+    cx.fillStyle = '#000'; cx.fillText(ft.text, ft.x + 1, ft.y + 1);
+    cx.fillStyle = '#f2a541'; cx.fillText(ft.text, ft.x, ft.y);
+  }
+  cx.globalAlpha = 1;
+  fx.texts = fx.texts.filter(ft => ft.life > 0);
   cx.restore();
 }

@@ -8,7 +8,7 @@ numbers live in `src/data/content.ts`. Update both together.
 - The engine runs in fixed steps of 0.05 s (`STEP`). The UI feeds it real time in those steps, so a fight plays out
   the same on any device, and a seed plus the same taps always gives the same result.
 - All randomness comes from the seeded generator in `src/engine/rng.ts`, kept in the state. Each room attempt gets its
-  own seed, derived from the run's seed, the room and the attempt number.
+  own seed, derived from the run's seed and the room.
 
 ## The party
 
@@ -51,14 +51,22 @@ numbers live in `src/data/content.ts`. Update both together.
 
 | Room | Enemies | Hits | Specials |
 |---|---|---|---|
-| 1 · Goblin Warren | 3 × Goblin, 800 HP | 45–65 every ~2 s | — |
-| 2 · Fungal Hollow | 3 × Sporeling, 900 HP | 40–58 every ~2.2 s | Spore Burst: 55–80 to everyone every 7 s (first at 5 s, warning 2 s before) |
-| Boss · Gorvak the Crusher | 3600 HP | 85–115 every 2 s | Crushing Blow: 520 to the tank, 2.5 s wind-up, every 13 s (first at 8 s). Shadow Bolt: 150–200 to a random non-tank every 6.5 s (first at 4 s). |
+| 1 · Goblin Warren | 3 × Goblin, 800 HP, 10 XP each | 45–65 every ~2 s | — |
+| 2 · Fungal Hollow | 3 × Sporeling, 900 HP, 10 XP each | 40–58 every ~2.2 s | Spore Burst: 55–80 to everyone every 7 s (first at 5 s, warning 2 s before) |
+| Boss · Gorvak the Crusher | 3600 HP, 100 XP | 85–115 every 2 s | Crushing Blow: 520 to the tank, 2.5 s wind-up, every 13 s (first at 8 s). Shadow Bolt: 150–200 to a random non-tank every 6.5 s (first at 4 s). |
 
 ## Winning and losing
 
-- **Wipe:** the tank or you die. The room can be retried (with a new seed).
-- **Clear:** every enemy is dead.
+- **Wipe:** the tank or you die. **The run ends**; the next run starts again from Room 1 with only Mend.
+- **Clear:** every enemy is dead. Clearing the boss wins the run.
+
+## XP
+
+- Every kill gives XP: **10 per basic mob** (Goblin, Sporeling) and **100 for Gorvak**. A full clear is 160 XP.
+- XP is kept whether the run is won or wiped. It's banked as each room ends (`src/data/profile.ts`, saved in this
+  browser under `healer-profile` with the number of runs and wins), so closing the game mid-run loses only the room in
+  progress.
+- First release: XP is only counted and shown. Spending it comes later.
 
 ## Balance checks
 

@@ -16,6 +16,7 @@ Open the play link in Chrome on Android and choose **Install app** (or ⋮ → *
 - If **Brom (the tank)** or **you** die, the party wipes. If a damage dealer dies, the party just kills more slowly.
 - **Mana:** it comes back slowly while you're casting and about **5× faster** once you've gone 4 seconds without casting. Only heal when it counts.
 - After each room you see your stats, including **overhealing %**, which shows how efficiently you healed.
+- **A wipe ends the run.** Every kill earns XP (10 per mob, 100 for the boss), and you keep it whether you win or wipe.
 
 ## The run
 

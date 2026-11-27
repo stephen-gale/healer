@@ -34,6 +34,15 @@ with sync_playwright() as p:
     page.screenshot(path=f'{SHOTS}/room1.png', full_page=True)
     state = page.evaluate("(() => { const c = __combat(); return { time: +c.time.toFixed(1), mana: Math.round(c.mana), outcome: c.outcome, healing: Math.round(c.stats.healing) }; })()")
     print('room 1 after ~6s:', state)
+    # Finish Room 1 quickly to see the clear screen with XP, then wipe Room 2 for the wipe screen.
+    page.evaluate("__set(c => c.enemies.forEach(e => { if (!e.dead) e.hp = 1; }))")
+    page.wait_for_timeout(1500)
+    page.screenshot(path=f'{SHOTS}/cleared.png', full_page=True)
+    page.click('#go'); page.wait_for_timeout(800)
+    page.evaluate("__set(c => { c.party[0].hp = 1; })")
+    page.wait_for_timeout(2500)
+    page.screenshot(path=f'{SHOTS}/wiped.png', full_page=True)
+    print('profile:', page.evaluate('__profile()'))
     cdp = page.context.new_cdp_session(page)
     install = [e['errorId'] for e in cdp.send('Page.getInstallabilityErrors')['installabilityErrors'] if e['errorId'] != 'in-incognito']
     print('installability problems:', install or 'none')

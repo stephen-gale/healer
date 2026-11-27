@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { HEALER, ROOMS, SPELLS, TANK } from '../data/content';
 import { autoPlay } from './bot';
 import { FOCUS_DELAY, MAX_MANA, REGEN_FAST, REGEN_SLOW, STEP, cast, createCombat, step } from './combat';
-import { enterRoom, finishRoom, isComplete, newRun } from './run';
+import { enterRoom, finishRoom, maxRunXp, newRun } from './run';
+import { addXp, parseProfile, recordRun } from '../data/profile';
 import type { CombatState, SpellId } from './types';
 
 const ALL: SpellId[] = ['mend', 'rejuv', 'ward'];
@@ -129,21 +130,40 @@ describe('balance', () => {
 });
 
 describe('run', () => {
-  it('learns spells on entering rooms and moves on after a clear', () => {
+  const play = (r: ReturnType<typeof newRun>, heals = true) => {
+    const { run: entered, combat } = enterRoom(r);
+    return finishRoom(entered, autoPlay(combat, heals).state);
+  };
+  it('learns spells on entering rooms and is won after the boss', () => {
     let r = newRun(9);
     expect(enterRoom(r).combat.known).toEqual(['mend']);
-    for (let i = 0; i < ROOMS.length; i++) {
-      const { run: entered, combat } = enterRoom(r);
-      const done = autoPlay(combat).state;
-      r = finishRoom(entered, done);
-      if (done.outcome === 'wipe') { expect(r.room).toBe(i); i--; continue; }
-    }
-    expect(isComplete(r)).toBe(true);
+    while (!r.ended) r = play(r);
+    expect(r.ended).toBe('won');
     expect(r.known).toEqual(['mend', 'rejuv', 'ward']);
-    expect(r.totals.healing).toBeGreaterThan(0);
+    expect(r.totals.xp).toBe(maxRunXp());
   });
-  it('a retry gets a different seed', () => {
-    const r = newRun(9);
-    expect(enterRoom(r).combat.rng).not.toBe(enterRoom({ ...r, attempt: 1 }).combat.rng);
+  it('a full clear is worth 160 XP: 10 per mob, 100 for the boss', () => {
+    expect(maxRunXp()).toBe(160);
+  });
+  it('a wipe ends the run and keeps the XP from kills so far', () => {
+    const r = play(newRun(9), false);
+    expect(r.ended).toBe('wiped');
+    expect(r.room).toBe(0);
+    expect(r.totals.xp % 10).toBe(0);
+  });
+  it('XP comes from each kill', () => {
+    const r = autoPlay(createCombat(ROOMS[0], ALL, 4));
+    expect(r.events.filter(e => e.type === 'enemyDied').map(e => (e as { xp: number }).xp)).toEqual([10, 10, 10]);
+    expect(r.state.stats.xp).toBe(30);
+  });
+});
+
+describe('profile', () => {
+  it('reads saves safely and adds XP', () => {
+    expect(parseProfile(null)).toEqual({ xp: 0, runs: 0, wins: 0 });
+    expect(parseProfile('nonsense')).toEqual({ xp: 0, runs: 0, wins: 0 });
+    expect(parseProfile('{"xp":120.7,"runs":-3,"wins":"x"}')).toEqual({ xp: 120, runs: 0, wins: 0 });
+    const p = recordRun(addXp(parseProfile('{"xp":40}'), 30), true);
+    expect(p).toEqual({ xp: 70, runs: 1, wins: 1 });
   });
 });

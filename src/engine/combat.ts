@@ -23,7 +23,7 @@ export function createCombat(room: RoomDef, known: SpellId[], seed: number): Com
     party: [], enemies: [],
     mana: MAX_MANA, maxMana: MAX_MANA, lastSpend: -99, gcd: 0, cooldowns: {},
     cast: null, aoeTimer: room.aoe?.first ?? 0, aoeWarned: false, pending: [],
-    stats: { healing: 0, overhealing: 0, manaSpent: 0, absorbed: 0, time: 0 }, outcome: null,
+    stats: { healing: 0, overhealing: 0, manaSpent: 0, absorbed: 0, time: 0, xp: 0 }, outcome: null,
   };
   s.party = PARTY.map(def => ({ def, hp: def.maxHp, absorb: 0, hot: null, attackTimer: roll(s, 0, ATTACK_ANIM) }));
   s.enemies = room.enemies.map(def => ({
@@ -117,7 +117,7 @@ export function step(state: CombatState, dt = STEP): Result {
       m.attackTimer -= dt;
       if (m.attackTimer <= 0) { m.attackTimer = ATTACK_ANIM; ev.push({ type: 'memberAttack', member: i, enemy: targetIdx }); }
     });
-    if (tgt.hp <= 0) { tgt.hp = 0; tgt.dead = true; ev.push({ type: 'enemyDied', enemy: targetIdx }); }
+    if (tgt.hp <= 0) { tgt.hp = 0; tgt.dead = true; s.stats.xp += tgt.def.xp; ev.push({ type: 'enemyDied', enemy: targetIdx, xp: tgt.def.xp }); }
   }
 
   // Enemies.

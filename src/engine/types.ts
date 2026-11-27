@@ -47,6 +47,8 @@ export interface EnemyDef {
   kind: EnemyKind;
   name: string;
   hp: number;
+  /** XP for killing it (kept between runs). */
+  xp: number;
   /** Auto-attack on the tank. */
   hit: Range;
   every: number;
@@ -93,7 +95,7 @@ export interface PendingHit { target: number; damage: number; delay: number; sou
 
 export interface Cast { spell: SpellId; target: number; elapsed: number }
 
-export interface CombatStats { healing: number; overhealing: number; manaSpent: number; absorbed: number; time: number }
+export interface CombatStats { healing: number; overhealing: number; manaSpent: number; absorbed: number; time: number; xp: number }
 
 export type Outcome = 'clear' | 'wipe';
 
@@ -135,7 +137,7 @@ export type GameEvent =
   | { type: 'bolt'; enemy: number; target: number; travel: number }
   | { type: 'aoeWarning'; name: string; in: number }
   | { type: 'aoe'; name: string }
-  | { type: 'enemyDied'; enemy: number }
+  | { type: 'enemyDied'; enemy: number; xp: number }
   | { type: 'outcome'; outcome: Outcome };
 
 export interface Result { state: CombatState; events: GameEvent[] }

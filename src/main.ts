@@ -6,7 +6,8 @@ import './ui/style.css';
 import { ROOMS, SPELLS } from './data/content';
 import { STEP, cast, step } from './engine/combat';
 import { newSeed } from './engine/rng';
-import { enterRoom, finishRoom, isComplete, newRun, type RunState } from './engine/run';
+import { enterRoom, finishRoom, maxRunXp, newRun, type RunState } from './engine/run';
+import { addXp, loadProfile, recordRun, saveProfile } from './data/profile';
 import type { CombatState, GameEvent, SpellId } from './engine/types';
 import { buildFrames, buildSpells, floatText, overlay, statsHtml, updateHud } from './ui/hud';
 import { H, W, drawScene, fxFromEvents, newFx } from './ui/scene';
@@ -16,6 +17,7 @@ canvas.width = W; canvas.height = H;
 const cx = canvas.getContext('2d')!;
 
 let run: RunState = newRun(newSeed());
+let profile = loadProfile();
 let combat: CombatState | null = null;
 let active: SpellId = 'mend';
 let fx = newFx();
@@ -33,8 +35,13 @@ function startRoom() {
   acc = 0;
   warnUntil = 0;
   document.querySelector('#roomName')!.textContent = combat.room.name;
+  showXp();
   buildFrames(combat, tap);
   buildSpells(combat.known, k => (active = k));
+}
+
+function showXp() {
+  document.querySelector('#xp')!.textContent = `${run.totals.xp + (combat?.stats.xp ?? 0)} XP this run`;
 }
 
 function tap(i: number) {
@@ -54,6 +61,7 @@ function handle(events: GameEvent[]) {
         if (e.amount) floatText(e.target, `-${e.amount}`, '#ff7070');
         break;
       case 'heal': floatText(e.target, e.amount > 0 ? `+${Math.round(e.amount)}` : 'overheal', e.amount > 0 ? '#5ee08a' : '#8a8f99'); break;
+      case 'enemyDied': showXp(); break;
       case 'death': floatText(e.target, 'DIED', '#ff4040'); break;
       case 'rejected': if (e.reason === 'oom') warn('Not enough mana! Stop casting for a few seconds to regenerate faster.', 1.5); break;
       case 'enemyCastStart': warn(`⚠ ${combat.enemies[e.enemy].def.name} is winding up ${e.name} on ${combat.party[0].def.name}!`, e.duration); break;
@@ -63,18 +71,25 @@ function handle(events: GameEvent[]) {
   }
 }
 
+const xpHtml = () => `<div class="xpbox"><b>+${run.totals.xp} XP</b> this run<span>${profile.xp} XP in total</span></div>`;
+
 function finish(done: CombatState) {
   run = finishRoom(run, done);
-  if (done.outcome === 'wipe') {
+  // Bank XP as each room ends, so it's kept whatever happens next.
+  profile = addXp(profile, done.stats.xp);
+  if (run.ended) profile = recordRun(profile, run.ended === 'won');
+  saveProfile(profile);
+  const fresh = () => { run = newRun(newSeed()); startRoom(); };
+  if (run.ended === 'wiped') {
     const who = done.party[0].hp <= 0 ? `${done.party[0].def.name}, your tank, has fallen.` : 'You died, and nobody heals the healer.';
-    overlay(`<h2>Party wiped</h2><p>${who}</p>${statsHtml(done.stats)}<p>Tip: keep mana in reserve for the big hits. Casting keeps you on slow regen.</p>`, 'Try the room again', startRoom);
-  } else if (isComplete(run)) {
+    overlay(`<h2>Party wiped</h2><p>${who} The run is over, but you keep the XP you earned.</p>${xpHtml()}${statsHtml(done.stats)}`, 'Start a new run', fresh);
+  } else if (run.ended === 'won') {
     const boss = done.enemies[0].def.name;
-    overlay(`<h2>${boss} defeated!</h2><p>The dungeon is cleared. Your party lives to loot another day.</p>${statsHtml(run.totals)}`, 'Run it again', () => { run = newRun(newSeed()); startRoom(); });
+    overlay(`<h2>${boss} defeated!</h2><p>The dungeon is cleared. Your party lives to loot another day.</p>${xpHtml()}${statsHtml(run.totals)}`, 'Start a new run', fresh);
   } else {
     const next = ROOMS[run.room];
     const learn = next.unlock && !run.known.includes(next.unlock) ? SPELLS[next.unlock] : null;
-    overlay(`<h2>Room cleared!</h2>${statsHtml(done.stats)}${learn ? `<div class="newspell"><b>New spell: ${learn.name}</b><p>${learn.learnText}</p></div>` : ''}`,
+    overlay(`<h2>Room cleared!</h2>${xpHtml()}${statsHtml(done.stats)}${learn ? `<div class="newspell"><b>New spell: ${learn.name}</b><p>${learn.learnText}</p></div>` : ''}`,
       `Enter ${next.name.split(' · ')[0]}`, startRoom);
   }
 }
@@ -84,7 +99,9 @@ function intro() {
     <ul><li>Your party fights on its own. Your only job is to keep them alive.</li>
     <li>If the <b>tank</b> or <b>you</b> die, the party wipes.</li>
     <li>Mana regenerates slowly while you're casting and <b class="manaword">5× faster</b> after 4 seconds without casting. Only heal when it counts.</li>
-    <li>Clear 2 rooms and a boss, and learn a new spell after each room.</li></ul>`, 'Enter the dungeon', startRoom);
+    <li>Clear 2 rooms and a boss, and learn a new spell after each room.</li>
+    <li>Earn XP for every kill (up to ${maxRunXp()} a run). A wipe ends the run, but <b>you always keep your XP</b>.</li></ul>
+    ${profile.xp ? `<div class="xpbox"><b>${profile.xp} XP</b> earned so far<span>${profile.runs} run${profile.runs === 1 ? '' : 's'} · ${profile.wins} cleared</span></div>` : ''}`, 'Enter the dungeon', startRoom);
 }
 
 let last = 0;
@@ -112,7 +129,11 @@ const built = new Date(__BUILT_AT__);
 document.querySelector('#built')!.textContent = `Build ${built.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
 
 // Test hooks for scripts/shot.py (only with #autotest in the URL).
-if (location.hash === '#autotest') Object.assign(globalThis, { __combat: () => combat, __run: () => run });
+if (location.hash === '#autotest') Object.assign(globalThis, {
+  __combat: () => combat, __run: () => run, __profile: () => profile,
+  /** Change the fight for a test, e.g. __set(c => c.enemies.forEach(e => (e.hp = 1))). */
+  __set: (fn: (c: CombatState) => void) => { if (combat) { const c = structuredClone(combat); fn(c); combat = c; } },
+});
 
 intro();
 requestAnimationFrame(loop);
