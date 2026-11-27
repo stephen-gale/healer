@@ -18,6 +18,8 @@ export interface SpellDef {
   absorb?: number;
   /** Seconds before the spell can be cast again. */
   cooldown?: number;
+  /** Debuff it leaves on the target: the same spell can't be cast on them again until it wears off. */
+  lockout?: { name: string; seconds: number };
   /** One-line summary for the spell bar. */
   summary: string;
   /** Longer text shown when the spell is learned. */
@@ -74,6 +76,8 @@ export interface Member {
   hp: number;
   absorb: number;
   hot: Hot | null;
+  /** Seconds left on Ward Fatigue (can't be Warded again). */
+  wardLock: number;
   /** Counts down to the next attack animation (damage itself is continuous). */
   attackTimer: number;
 }
@@ -120,7 +124,7 @@ export interface CombatState {
   outcome: Outcome | null;
 }
 
-export type RejectReason = 'busy' | 'oom' | 'cooldown' | 'dead' | 'unknown' | 'over';
+export type RejectReason = 'busy' | 'oom' | 'cooldown' | 'locked' | 'dead' | 'unknown' | 'over';
 
 export type GameEvent =
   | { type: 'damage'; target: number; amount: number; absorbed: number; source: string }

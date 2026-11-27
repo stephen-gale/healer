@@ -1,6 +1,6 @@
 # Dungeon Healer
 
-A 2D pixel-art browser game where you play the healer in a five-person dungeon group. Your party fights on its own, and your only job is to keep them alive through the rooms and the boss without running out of mana.
+A World of Warcraft healer crossed with Hades: a 2D pixel-art browser game where you play the healer in a five-person dungeon group. Your party fights on its own, and your only job is to keep them alive through the rooms and the boss without running out of mana.
 
 **Play:** https://stephen-gale.github.io/healer/
 
@@ -32,7 +32,7 @@ Open the play link in Chrome on Android and choose **Install app** (or ⋮ → *
 |---|---|---|
 | Mend | 110 | Heals 280 · 1.5s cast |
 | Rejuvenate | 70 | Heals 250 over 10s · instant |
-| Ward | 90 | Absorbs 320 · instant · 8s cooldown |
+| Ward | 90 | Absorbs 320 · instant · leaves Ward Fatigue (can't be Warded again for 15s; heals still work) |
 
 ## Development
 

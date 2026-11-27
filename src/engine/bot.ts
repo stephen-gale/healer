@@ -13,7 +13,7 @@ export function botChoice(s: CombatState): { spell: SpellId; target: number } | 
   const alive = s.party.map((m, i) => ({ m, i, pct: m.hp / m.def.maxHp })).filter(x => x.m.hp > 0);
   const tank = s.party[TANK];
   const bigComing = s.enemies.some(e => e.casting);
-  if (bigComing && tank.absorb <= 0 && can(s, 'ward')) return { spell: 'ward', target: TANK };
+  if (bigComing && tank.absorb <= 0 && tank.wardLock <= 0 && can(s, 'ward')) return { spell: 'ward', target: TANK };
   const lowest = [...alive].sort((a, b) => a.pct - b.pct)[0];
   if (lowest && lowest.pct < 0.55 && can(s, 'mend')) return { spell: 'mend', target: lowest.i };
   const needsHot = alive.filter(x => x.pct < 0.85 && !x.m.hot).sort((a, b) => a.pct - b.pct)[0];

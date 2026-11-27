@@ -67,6 +67,7 @@ function handle(events: GameEvent[]) {
       case 'death': floatText(e.target, 'DIED', '#ff4040'); break;
       case 'rejected':
         if (e.reason === 'dead') warn(`${combat.party[target].def.name} is dead. Tap someone else to target them.`, 1.5);
+        if (e.reason === 'locked') warn(`${combat.party[target].def.name} has Ward Fatigue and can't be Warded yet. Heals still work.`, 1.5);
         if (e.reason === 'oom') warn('Not enough mana! Stop casting for a few seconds to regenerate faster.', 1.5); break;
       case 'enemyCastStart': warn(`⚠ ${combat.enemies[e.enemy].def.name} is winding up ${e.name} on ${combat.party[0].def.name}!`, e.duration); break;
       case 'aoeWarning': warn(`${e.name} incoming! Get Rejuvenate on people now.`, e.in); break;

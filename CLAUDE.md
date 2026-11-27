@@ -1,6 +1,7 @@
 # Working on healer (Dungeon Healer)
 
-A Hades-style roguelike where you play the healer for a five-person dungeon group. Design and roadmap: `docs/design.md`.
+A World of Warcraft healer crossed with Hades: you heal a five-person dungeon group. The **WoW Priest** inspires the
+spells and mechanics; **Hades** inspires the gameplay loop and progression. Design and roadmap: `docs/design.md`.
 Combat rules and numbers: `docs/mechanics.md`.
 
 - Merge changes to `main` straight away unless Steve says otherwise. Pushing to `main` deploys to GitHub Pages

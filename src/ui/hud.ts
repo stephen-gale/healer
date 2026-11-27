@@ -10,7 +10,7 @@ export function buildFrames(s: CombatState, onTap: (i: number) => void) {
   const root = $('#frames');
   root.innerHTML = s.party.map((m, i) => `<div class="fr" data-i="${i}" tabindex="0" role="button" aria-label="Target ${esc(m.def.name)}">
     <div class="nm" style="color:${m.def.colour}">${esc(m.def.name)}<small>${esc(m.def.role)}</small></div>
-    <div class="hp"><div class="f"></div><div class="ab"></div><span class="hot"></span><span class="tx"></span></div></div>`).join('');
+    <div class="hp"><div class="f"></div><div class="ab"></div><span class="hot"></span><span class="deb" title="Ward Fatigue: can't be Warded"></span><span class="tx"></span></div></div>`).join('');
   root.querySelectorAll<HTMLElement>('.fr').forEach(el => {
     const i = Number(el.dataset.i);
     el.addEventListener('pointerdown', () => onTap(i));
@@ -54,6 +54,7 @@ export function updateHud(s: CombatState, target: number, tip: string, warn: boo
     a.style.width = `${m.absorb > 0 ? Math.max(ab, 2) : 0}%`;
     $('.tx', el).textContent = m.hp > 0 ? `${Math.ceil(m.hp)} / ${m.def.maxHp}` : 'DEAD';
     $('.hot', el).textContent = m.hot ? `❋ ${Math.ceil(hotRemaining(m))}` : '';
+    $('.deb', el).textContent = m.wardLock > 0 ? `⊘ ${Math.ceil(m.wardLock)}` : '';
     el.classList.toggle('dead', m.hp <= 0);
     el.classList.toggle('low', m.hp > 0 && pct < 30);
     el.classList.toggle('target', target === i);
@@ -92,8 +93,11 @@ export function updateHud(s: CombatState, target: number, tip: string, warn: boo
     const k = b.dataset.k as SpellId, sp = SPELLS[k];
     if (b.disabled) return;
     b.classList.toggle('oom', s.mana < sp.cost);
-    const cd = $('.cd', b), left = s.cooldowns[k] ?? 0;
-    if (sp.cooldown && left > 0) { cd.style.display = 'block'; cd.style.transform = `scaleY(${left / sp.cooldown})`; }
+    // A spell's sweep shows its cooldown, or the debuff that blocks it on your current target.
+    const cd = $('.cd', b);
+    const left = sp.lockout ? (s.party[target]?.wardLock ?? 0) : (s.cooldowns[k] ?? 0);
+    const total = sp.lockout?.seconds ?? sp.cooldown ?? 0;
+    if (total && left > 0) { cd.style.display = 'block'; cd.style.transform = `scaleY(${left / total})`; }
     else cd.style.display = 'none';
   });
 }

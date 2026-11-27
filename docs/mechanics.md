@@ -35,11 +35,12 @@ numbers live in `src/data/content.ts`. Update both together.
 |---|---|---|---|
 | Mend | 110 | 1.5 s | Heals 280 when the cast finishes. Mana is taken at the end of the cast. |
 | Rejuvenate | 70 | Instant | Heals 250 over 10 ticks, one per second. Recasting replaces it. |
-| Ward | 90 | Instant | Absorbs the next 320 damage. Recasting replaces it. 8 s cooldown. |
+| Ward | 90 | Instant | Absorbs the next 320 damage. Leaves **Ward Fatigue** on the target for 15 s: they can't be Warded again until it wears off, but heals still land. No cooldown, so you can Ward different people back to back. |
 
 - Instant spells trigger a 1 s global cooldown; a finished cast a 0.3 s pause.
-- You can't start a spell while casting, during the global cooldown, on a dead target, without enough mana, or while
-  it's on cooldown.
+- You can't start a spell while casting, during the global cooldown, on a dead target, without enough mana, while
+  it's on cooldown, or (Ward) on someone with Ward Fatigue.
+- The frame shows Ward Fatigue as ⊘ with the seconds left, and the Ward button's sweep shows it for your current target.
 - Healing past full health counts as **overhealing**.
 
 ## Mana

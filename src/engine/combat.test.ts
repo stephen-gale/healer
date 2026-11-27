@@ -54,15 +54,30 @@ describe('spells', () => {
     expect(s.party[3].hp).toBeCloseTo(350);
     expect(s.party[3].hot).toBeNull();
   });
-  it('Ward absorbs damage and has a cooldown', () => {
+  it('Ward absorbs damage and leaves Ward Fatigue on its target only', () => {
     let s = createCombat(ROOMS[0], ALL, 1);
     s = cast(s, 'ward', TANK).state;
     expect(s.party[TANK].absorb).toBe(320);
+    expect(s.party[TANK].wardLock).toBe(15);
     s = run(s, 1.5);
-    expect(cast(s, 'ward', 1).events[0]).toMatchObject({ type: 'rejected', reason: 'cooldown' });
+    expect(cast(s, 'ward', TANK).events[0]).toMatchObject({ type: 'rejected', reason: 'locked' });
+    expect(cast(s, 'ward', 1).events[0]).toMatchObject({ type: 'instant', spell: 'ward', target: 1 });
     s = run(s, 4);
     expect(s.stats.absorbed).toBe(320);
     expect(s.party[TANK].absorb).toBe(0);
+  });
+  it('Ward Fatigue blocks Ward but not heals, and wears off after 15s', () => {
+    let s = hurt(createCombat(ROOMS[0], ALL, 1), 3, 100);
+    s = cast(s, 'ward', 3).state;
+    s = run(s, 1.05);
+    s = cast(s, 'rejuv', 3).state;
+    expect(s.party[3].hot).not.toBeNull();
+    s = run(s, 1.6);
+    s = cast(s, 'mend', 3).state;
+    expect(s.cast).toMatchObject({ spell: 'mend', target: 3 });
+    s = run(s, 12.5);
+    expect(s.party[3].wardLock).toBe(0);
+    expect(cast(s, 'ward', 3).events[0]).toMatchObject({ type: 'instant' });
   });
   it('rejects unknown spells, dead targets, busy casts and no mana', () => {
     let s = createCombat(ROOMS[0], ['mend'], 1);

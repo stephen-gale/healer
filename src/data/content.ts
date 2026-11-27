@@ -14,9 +14,10 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     learnText: 'Instant and cheap. Heals 250 over 10 seconds. Good for keeping the whole group topped up.',
   },
   ward: {
-    id: 'ward', name: 'Ward', cost: 90, cast: 0, absorb: 320, cooldown: 8,
-    summary: 'Shield · 8s cd',
-    learnText: 'Instant shield that absorbs 320 damage. Cast it on the tank before Crushing Blow lands.',
+    id: 'ward', name: 'Ward', cost: 90, cast: 0, absorb: 320,
+    lockout: { name: 'Ward Fatigue', seconds: 15 },
+    summary: 'Shield · 15s lock',
+    learnText: 'Instant shield that absorbs 320 damage. Leaves Ward Fatigue: the same person can\'t be Warded again for 15 seconds, though heals still land. Cast it on the tank just before Crushing Blow.',
   },
 };
 

@@ -1,8 +1,12 @@
 # Design and roadmap
 
-Dungeon Healer is a roguelike in the mould of **Hades**: short runs through a dungeon where each room offers a reward,
-and permanent upgrades between runs that make the next attempt stronger. You play the healer; the party fights on its
-own.
+Dungeon Healer is a **World of Warcraft healer crossed with Hades**:
+
+- **Spells and healing mechanics** take their inspiration from the **WoW Priest** (Holy and Discipline).
+- **Gameplay loop and progression** take theirs from **Hades**: short runs through a dungeon where each room offers a
+  reward, and permanent upgrades between runs that make the next attempt stronger.
+
+You play the healer; the party fights on its own.
 
 Names below are working names. Everything is original to this game (no names or art from World of Warcraft or Hades).
 
@@ -13,8 +17,38 @@ Names below are working names. Everything is original to this game (no names or 
 | 2026-11-27 | Roguelike structure inspired by Hades: permanent upgrades from a Mirror between runs; each room gives a boon, gold or something else. |
 | 2026-11-27 | On a wipe you keep **XP earned and resources found**. Everything else from the run (gear, boons, gold, spells learned in the run) is lost. |
 | 2026-11-27 | Hosted on GitHub Pages, installable as an app. |
+| 2026-11-27 | **WoW healer × Hades:** the WoW Priest inspires the spells and mechanics, Hades the gameplay and progression. |
+| 2026-11-27 | **Ward leaves a debuff** (like Weakened Soul): Ward Fatigue, 15 s, stops the same person being Warded again; heals still land. Ward's 8 s cooldown is gone. |
 | 2026-11-27 | **Target first, then spell** (like World of Warcraft): tap a party member, then the spell. Everything down to the spell bar must fit on Steve's phone screen without scrolling; tips float over the scene instead of taking a row. |
 | 2026-11-27 | **First release stays very simple:** the 2 mob rooms and the boss. A wipe ends the run; XP is kept after a wipe or a win (10 per basic mob, 100 for the boss). Everything else is added one piece at a time so each can be tested properly. |
+
+## Spells: inspired by the WoW Priest
+
+Our names are original; the Priest spell each one is modelled on is in brackets. ✅ = in the game.
+
+| Spell | Modelled on | Idea |
+|---|---|---|
+| ✅ Mend | Heal | Steady, efficient direct heal with a cast time. |
+| ✅ Rejuvenate | Renew | Instant heal over time. |
+| ✅ Ward | Power Word: Shield + Weakened Soul | Instant absorb; Ward Fatigue stops re-shielding the same person for 15 s. |
+| Swift Mend | Flash Heal | Fast cast, expensive: for emergencies. |
+| Greater Mend | Greater Heal | Slow, big, the most healing per mana. |
+| Echoing Prayer | Prayer of Mending | Heals whoever is hit next, then jumps to another party member. |
+| Radiant Circle | Circle of Healing | Instant heal on the most injured few; cooldown. |
+| Last Rite | Guardian Spirit | Stops the target dying once and boosts heals on them; long cooldown. |
+| Clarity | Inner Focus | Next spell costs no mana. |
+| Shade | Shadowfiend | Summons a shade that restores mana over a few seconds; long cooldown. |
+| Cleanse | Purify / Dispel Magic | Removes a harmful effect (for enemies that apply debuffs). |
+
+Mechanics from the Priest to draw on:
+
+- ✅ **Mana regen that rewards not casting** (the five-second rule): already how our mana works.
+- **Spirit of Redemption:** when you die you keep healing for a few seconds as a spirit, instead of an instant wipe.
+- **Atonement** (Discipline): damage you deal heals the party, a possible patron theme.
+- **Holy Words:** casting one spell shortens another's cooldown.
+
+Boon patrons (Hades' gods) can follow Priest themes, for example a Holy patron (direct and group heals), a Discipline
+patron (shields and Atonement) and a Shadow-touched patron (mana and damage-into-healing).
 
 ## The loop
 
