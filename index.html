@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Dungeon Healer</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Silkscreen&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#14111c">
 <meta name="description" content="Keep your dungeon party alive through every room and the boss, without running out of mana.">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,13 +13,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div id="app">
   <header><h1>Dungeon Healer</h1><div id="roomName"></div></header>
   <div class="screen">
-    <canvas id="cv" width="240" height="150"></canvas>
+    <canvas id="cv"></canvas>
     <div id="enemyBar"><i></i></div>
     <div id="bossCast"><span></span><b></b></div>
   </div>
@@ -31,12 +28,9 @@
   <div id="mana"><i></i><span></span></div>
   <div id="manaNote"></div>
   <div id="spells"></div>
-  <div class="foot">Pick a spell, then tap a party member to cast it.</div>
+  <div class="foot">Pick a spell, then tap a party member to cast it.<span id="built"></span></div>
   <div id="ov"></div>
 </div>
-<script src="js/data.js"></script>
-<script src="js/sprites.js"></script>
-<script src="js/game.js"></script>
-<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script type="module" src="/src/main.ts"></script>
 </body>
 </html>

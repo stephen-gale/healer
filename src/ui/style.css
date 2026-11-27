@@ -1,4 +1,5 @@
-/* VOICE: torchlit, tense, playful – a handheld dungeon crawler
+/* Dungeon Healer styles.
+   VOICE: torchlit, tense, playful – a handheld dungeon crawler
    IDEA: a pocket game console: scene on top, raid frames + spell bar below
    PICTURE: pixel-art dungeon with party vs enemies, live combat
    COLOUR: deep stone #14111c, torch amber #f2a541, heal green #5ee08a, blood #e04646
@@ -66,3 +67,6 @@ canvas{display:block;width:100%;aspect-ratio:240/150;image-rendering:pixelated}
 .btn:active{transform:translateY(2px);box-shadow:0 2px 0 #9a5f12}
 .foot{font-size:12px;color:var(--dim);text-align:center;margin-top:12px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.manaword{color:#8fc8ff}
+#built{display:block;margin-top:4px;opacity:.7}

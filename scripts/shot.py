@@ -1,0 +1,44 @@
+"""Headless smoke test: serves dist/, plays the start of the first room, screenshots it and checks the app installs.
+
+Run with `npm run shot` (builds first). Screenshots go to shots/ (git-ignored).
+Uses Playwright with the system Chrome; phone viewport 390 x 844 at scale 2.
+"""
+import http.server, os, socketserver, sys, threading
+from functools import partial
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.join(os.path.dirname(__file__), '..')
+DIST, SHOTS, PORT = os.path.join(ROOT, 'dist'), os.path.join(ROOT, 'shots'), 5190
+os.makedirs(SHOTS, exist_ok=True)
+
+handler = partial(http.server.SimpleHTTPRequestHandler, directory=DIST)
+handler.log_message = lambda *a: None
+srv = socketserver.TCPServer(('127.0.0.1', PORT), handler)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+ok = True
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'))
+    page = browser.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(f'http://127.0.0.1:{PORT}/#autotest')
+    page.wait_for_timeout(600)
+    page.screenshot(path=f'{SHOTS}/intro.png')
+    page.click('#go')
+    for _ in range(12):  # heal whoever is lowest, like a player would
+        page.wait_for_timeout(500)
+        low = page.evaluate("(() => { const c = __combat(); let b = -1, p = 1; c.party.forEach((m, i) => { const r = m.hp / m.def.maxHp; if (m.hp > 0 && r < p) { p = r; b = i; } }); return p < 0.7 ? b : -1; })()")
+        if low >= 0:
+            page.dispatch_event(f'.fr[data-i="{low}"]', 'pointerdown')
+    page.screenshot(path=f'{SHOTS}/room1.png', full_page=True)
+    state = page.evaluate("(() => { const c = __combat(); return { time: +c.time.toFixed(1), mana: Math.round(c.mana), outcome: c.outcome, healing: Math.round(c.stats.healing) }; })()")
+    print('room 1 after ~6s:', state)
+    cdp = page.context.new_cdp_session(page)
+    install = [e['errorId'] for e in cdp.send('Page.getInstallabilityErrors')['installabilityErrors'] if e['errorId'] != 'in-incognito']
+    print('installability problems:', install or 'none')
+    print('page errors:', errors or 'none')
+    ok = not errors and not install
+    browser.close()
+srv.shutdown()
+sys.exit(0 if ok else 1)

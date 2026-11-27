@@ -1,0 +1,68 @@
+# Combat mechanics
+
+How a room's fight works, with the numbers. The engine (`src/engine/combat.ts`) must match this file; content
+numbers live in `src/data/content.ts`. Update both together.
+
+## Time
+
+- The engine runs in fixed steps of 0.05 s (`STEP`). The UI feeds it real time in those steps, so a fight plays out
+  the same on any device, and a seed plus the same taps always gives the same result.
+- All randomness comes from the seeded generator in `src/engine/rng.ts`, kept in the state. Each room attempt gets its
+  own seed, derived from the run's seed, the room and the attempt number.
+
+## The party
+
+| # | Name | Role | HP | Damage/s | Notes |
+|---|---|---|---|---|---|
+| 0 | Brom | Tank | 1000 | 10 | Takes every auto-attack and big hit. If he dies, the party wipes. |
+| 1 | Kestrel | Rogue | 520 | 36 | Melee |
+| 2 | Ysolde | Mage | 460 | 40 | Ranged |
+| 3 | Fenn | Hunter | 500 | 34 | Ranged |
+| 4 | You | Healer | 480 | 0 | If you die, the party wipes. |
+
+- The party damages the first enemy still standing, continuously. A dead member deals no damage.
+- Attack animations play every 1.2 s per member; they're cosmetic.
+
+## Your spells
+
+| Spell | Cost | Cast | Effect |
+|---|---|---|---|
+| Mend | 110 | 1.5 s | Heals 280 when the cast finishes. Mana is taken at the end of the cast. |
+| Rejuvenate | 70 | Instant | Heals 250 over 10 ticks, one per second. Recasting replaces it. |
+| Ward | 90 | Instant | Absorbs the next 320 damage. Recasting replaces it. 8 s cooldown. |
+
+- Instant spells trigger a 1 s global cooldown; a finished cast a 0.3 s pause.
+- You can't start a spell while casting, during the global cooldown, on a dead target, without enough mana, or while
+  it's on cooldown.
+- Healing past full health counts as **overhealing**.
+
+## Mana
+
+- 1000 maximum, full at the start of each room.
+- Regenerates **5/s** for 4 s after you last spent mana, then **24/s** (fast regen, shown as a glow on the bar).
+
+## Enemies
+
+- Each enemy auto-attacks the tank on its own timer (first attack at a random point in its first interval).
+- **Big hit** (bosses): after its timer, the enemy winds up for the cast time (shown as a cast bar), pauses its auto
+  attacks, then hits the tank.
+- **Bolt**: hits a random living party member other than the tank after a short travel time.
+- **Room-wide attack**: hits everyone on a timer, with a warning shortly before.
+
+| Room | Enemies | Hits | Specials |
+|---|---|---|---|
+| 1 · Goblin Warren | 3 × Goblin, 800 HP | 45–65 every ~2 s | — |
+| 2 · Fungal Hollow | 3 × Sporeling, 900 HP | 40–58 every ~2.2 s | Spore Burst: 55–80 to everyone every 7 s (first at 5 s, warning 2 s before) |
+| Boss · Gorvak the Crusher | 3600 HP | 85–115 every 2 s | Crushing Blow: 520 to the tank, 2.5 s wind-up, every 13 s (first at 8 s). Shadow Bolt: 150–200 to a random non-tank every 6.5 s (first at 4 s). |
+
+## Winning and losing
+
+- **Wipe:** the tank or you die. The room can be retried (with a new seed).
+- **Clear:** every enemy is dead.
+
+## Balance checks
+
+`src/engine/combat.test.ts` plays each room 30 times with a simple healer bot (`src/engine/bot.ts`). The bot must clear
+each room at least 24 times, and a party with no healing must wipe. If a change breaks either, the room is too hard or
+too easy. Last measured (50 seeds): the bot cleared every room every time; with no healing, Room 1 was cleared 2 times
+out of 50 and the others never.

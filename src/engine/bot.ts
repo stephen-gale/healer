@@ -1,0 +1,38 @@
+// A simple healer AI, used by the balance tests (and handy for an auto-play demo later).
+// It plays sensibly but not perfectly: if it can't clear a room, the room is too hard.
+import { SPELLS, TANK } from '../data/content';
+import { cast, step } from './combat';
+import type { CombatState, Result, SpellId } from './types';
+
+const can = (s: CombatState, spell: SpellId) =>
+  s.known.includes(spell) && !s.cast && s.gcd <= 0 && (s.cooldowns[spell] ?? 0) <= 0 && s.mana >= SPELLS[spell].cost;
+
+/** The bot's choice this moment, if any. */
+export function botChoice(s: CombatState): { spell: SpellId; target: number } | null {
+  if (s.cast || s.gcd > 0) return null;
+  const alive = s.party.map((m, i) => ({ m, i, pct: m.hp / m.def.maxHp })).filter(x => x.m.hp > 0);
+  const tank = s.party[TANK];
+  const bigComing = s.enemies.some(e => e.casting);
+  if (bigComing && tank.absorb <= 0 && can(s, 'ward')) return { spell: 'ward', target: TANK };
+  const lowest = [...alive].sort((a, b) => a.pct - b.pct)[0];
+  if (lowest && lowest.pct < 0.55 && can(s, 'mend')) return { spell: 'mend', target: lowest.i };
+  const needsHot = alive.filter(x => x.pct < 0.85 && !x.m.hot).sort((a, b) => a.pct - b.pct)[0];
+  if (needsHot && s.mana > 300 && can(s, 'rejuv')) return { spell: 'rejuv', target: needsHot.i };
+  return null;
+}
+
+/** Play a fight to the end with the bot (or with no healing at all). */
+export function autoPlay(start: CombatState, heals = true, limit = 600): Result {
+  let s = start;
+  const events: Result['events'] = [];
+  while (!s.outcome && s.time < limit) {
+    if (heals) {
+      const c = botChoice(s);
+      if (c) { const r = cast(s, c.spell, c.target); s = r.state; events.push(...r.events); }
+    }
+    const r = step(s);
+    s = r.state;
+    events.push(...r.events);
+  }
+  return { state: s, events };
+}

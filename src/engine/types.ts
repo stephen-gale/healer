@@ -1,0 +1,141 @@
+// Shapes shared by the engine, the content tables and the UI.
+
+export type SpellId = 'mend' | 'rejuv' | 'ward';
+export type Range = readonly [number, number];
+
+export interface SpellDef {
+  id: SpellId;
+  name: string;
+  cost: number;
+  /** Cast time in seconds; 0 = instant. */
+  cast: number;
+  /** Direct heal when the cast finishes. */
+  heal?: number;
+  /** Heal over time: total healing, split into one tick per second. */
+  hot?: number;
+  ticks?: number;
+  /** Absorb shield. */
+  absorb?: number;
+  /** Seconds before the spell can be cast again. */
+  cooldown?: number;
+  /** One-line summary for the spell bar. */
+  summary: string;
+  /** Longer text shown when the spell is learned. */
+  learnText: string;
+}
+
+export type ClassId = 'tank' | 'rogue' | 'mage' | 'hunter' | 'healer';
+
+export interface MemberDef {
+  name: string;
+  role: string;
+  cls: ClassId;
+  maxHp: number;
+  /** Damage per second to the current enemy. */
+  dps: number;
+  melee: boolean;
+  colour: string;
+}
+
+export interface BigHitDef { name: string; every: number; cast: number; damage: number; first: number }
+export interface BoltDef { name: string; every: number; damage: Range; first: number; travel: number }
+export interface AoeDef { name: string; every: number; damage: Range; first: number; warnAt: number }
+
+export type EnemyKind = 'goblin' | 'shroom' | 'ogre';
+
+export interface EnemyDef {
+  kind: EnemyKind;
+  name: string;
+  hp: number;
+  /** Auto-attack on the tank. */
+  hit: Range;
+  every: number;
+  big?: BigHitDef;
+  bolt?: BoltDef;
+}
+
+export interface RoomDef {
+  id: string;
+  name: string;
+  tip: string;
+  boss?: boolean;
+  /** Spell learned on entering this room. */
+  unlock?: SpellId;
+  aoe?: AoeDef;
+  enemies: EnemyDef[];
+}
+
+export interface Hot { ticksLeft: number; tickTimer: number; perTick: number }
+
+export interface Member {
+  def: MemberDef;
+  hp: number;
+  absorb: number;
+  hot: Hot | null;
+  /** Counts down to the next attack animation (damage itself is continuous). */
+  attackTimer: number;
+}
+
+export interface Enemy {
+  def: EnemyDef;
+  hp: number;
+  maxHp: number;
+  dead: boolean;
+  attackTimer: number;
+  bigTimer: number;
+  boltTimer: number;
+  /** Winding up its big hit. */
+  casting: { elapsed: number } | null;
+}
+
+/** Damage on its way (a projectile in flight). */
+export interface PendingHit { target: number; damage: number; delay: number; source: string }
+
+export interface Cast { spell: SpellId; target: number; elapsed: number }
+
+export interface CombatStats { healing: number; overhealing: number; manaSpent: number; absorbed: number; time: number }
+
+export type Outcome = 'clear' | 'wipe';
+
+export interface CombatState {
+  rng: number;
+  time: number;
+  room: RoomDef;
+  known: SpellId[];
+  party: Member[];
+  enemies: Enemy[];
+  mana: number;
+  maxMana: number;
+  /** When mana was last spent (drives fast regen). */
+  lastSpend: number;
+  gcd: number;
+  cooldowns: Partial<Record<SpellId, number>>;
+  cast: Cast | null;
+  aoeTimer: number;
+  aoeWarned: boolean;
+  pending: PendingHit[];
+  stats: CombatStats;
+  outcome: Outcome | null;
+}
+
+export type RejectReason = 'busy' | 'oom' | 'cooldown' | 'dead' | 'unknown' | 'over';
+
+export type GameEvent =
+  | { type: 'damage'; target: number; amount: number; absorbed: number; source: string }
+  | { type: 'heal'; target: number; amount: number; overheal: number; source: string }
+  | { type: 'death'; target: number }
+  | { type: 'castStart'; spell: SpellId; target: number }
+  | { type: 'castEnd'; spell: SpellId; target: number }
+  | { type: 'instant'; spell: SpellId; target: number }
+  | { type: 'rejected'; spell: SpellId; reason: RejectReason }
+  | { type: 'memberAttack'; member: number; enemy: number }
+  | { type: 'enemyAttack'; enemy: number }
+  | { type: 'enemyCastStart'; enemy: number; name: string; duration: number }
+  | { type: 'bigHit'; enemy: number; name: string }
+  | { type: 'bolt'; enemy: number; target: number; travel: number }
+  | { type: 'aoeWarning'; name: string; in: number }
+  | { type: 'aoe'; name: string }
+  | { type: 'enemyDied'; enemy: number }
+  | { type: 'outcome'; outcome: Outcome };
+
+export interface Result { state: CombatState; events: GameEvent[] }

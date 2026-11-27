@@ -33,30 +33,31 @@ Open the play link in Chrome on Android and choose **Install app** (or ⋮ → *
 | Rejuvenate | 70 | Heals 250 over 10s · instant |
 | Ward | 90 | Absorbs 320 · instant · 8s cooldown |
 
+## Development
+
+```
+npm install
+npm run dev      # local dev server (also on your phone over Wi-Fi)
+npm test         # engine and balance tests
+npm run build    # dist/index.html (one self-contained file) plus the app files
+npm run shot     # build, play the start of Room 1 headlessly, screenshot into shots/
+```
+
+Pushing to `main` runs the tests and deploys to GitHub Pages.
+
 ## Project structure
 
 ```
-index.html        Page layout and HUD
-css/style.css     Styling
-js/data.js        Spells, party and rooms (add content here)
-js/sprites.js     Pixel-art maps, palettes and drawing
-js/game.js        Game loop, combat, UI and rendering
-manifest.webmanifest  App name, colours and icons for installing
-sw.js             Service worker (offline play; bump VERSION when files change)
-icons/            App icons
-docs/             README assets
-```
-
-There's no build step and no dependencies. Open `index.html` in a browser, or serve the folder:
-
-```
-python3 -m http.server
+src/engine/   Pure, seeded game logic: combat, runs, the balance bot (no DOM, no timing)
+src/data/     Content: spells, party, enemies, rooms
+src/ui/       Canvas scene, sprites, HUD and styles
+src/main.ts   Game loop: feeds the engine fixed steps and plays its events
+public/       App manifest, icons and service worker
+docs/         Design and roadmap, combat mechanics
+scripts/      Headless screenshot check
 ```
 
 ## Roadmap
 
-- More spells and a talent choice between runs
-- Tank mechanics (positioning, taunt swaps, standing in bad stuff)
-- Dispels and debuffs
-- More dungeons and bosses
-- Difficulty tuning and a score or ranking per run
+A Hades-style roguelike: pick a door by the reward behind it (boons, gold, gear, spells), keep XP and resources when you
+wipe, and spend them on permanent upgrades at the Mirror. See [docs/design.md](docs/design.md).

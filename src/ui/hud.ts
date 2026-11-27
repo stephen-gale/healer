@@ -1,0 +1,118 @@
+// The DOM around the scene: party frames, cast and mana bars, spell bar and the overlay screens.
+import { SPELLS, SPELL_ORDER } from '../data/content';
+import { hotRemaining, isFocused } from '../engine/combat';
+import type { CombatState, CombatStats, SpellId } from '../engine/types';
+
+const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
+const esc = (v: unknown) => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+export function buildFrames(s: CombatState, onTap: (i: number) => void) {
+  const root = $('#frames');
+  root.innerHTML = s.party.map((m, i) => `<div class="fr" data-i="${i}" tabindex="0" role="button" aria-label="Heal ${esc(m.def.name)}">
+    <div class="nm" style="color:${m.def.colour}">${esc(m.def.name)}<small>${esc(m.def.role)}</small></div>
+    <div class="hp"><div class="f"></div><div class="ab"></div><span class="hot"></span><span class="tx"></span></div></div>`).join('');
+  root.querySelectorAll<HTMLElement>('.fr').forEach(el => {
+    const i = Number(el.dataset.i);
+    el.addEventListener('pointerdown', () => onTap(i));
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap(i); } });
+  });
+}
+
+export function buildSpells(known: SpellId[], onPick: (k: SpellId) => void) {
+  const root = $('#spells');
+  root.innerHTML = SPELL_ORDER.map(k => {
+    const sp = SPELLS[k], locked = !known.includes(k);
+    return `<button class="sp${locked ? ' locked' : ''}" data-k="${k}" ${locked ? 'disabled' : ''}><div class="cd"></div>
+      <b>${locked ? 'Locked' : sp.name}</b><small>${locked ? 'Learn later' : sp.summary}</small><small class="cost">${locked ? '' : `${sp.cost} mana`}</small></button>`;
+  }).join('');
+  root.querySelectorAll<HTMLButtonElement>('.sp').forEach(b => b.addEventListener('pointerdown', () => { if (!b.disabled) onPick(b.dataset.k as SpellId); }));
+}
+
+export function floatText(i: number, text: string, colour: string) {
+  const fr = document.querySelectorAll('.fr')[i];
+  if (!fr) return;
+  const d = document.createElement('div');
+  d.className = 'ft'; d.textContent = text; d.style.color = colour;
+  d.style.left = `${110 + Math.random() * 120}px`; d.style.top = '6px';
+  fr.appendChild(d);
+  setTimeout(() => d.remove(), 900);
+}
+
+export function updateHud(s: CombatState, active: SpellId, tip: string, warn: boolean) {
+  const frames = document.querySelectorAll<HTMLElement>('.fr');
+  s.party.forEach((m, i) => {
+    const el = frames[i];
+    if (!el) return;
+    const pct = (m.hp / m.def.maxHp) * 100;
+    const ab = Math.min((m.absorb / m.def.maxHp) * 100, 100 - pct);
+    const f = $('.f', el);
+    f.style.width = `${pct}%`;
+    f.style.background = pct > 50 ? 'linear-gradient(#5fd07a,#2f8a45)' : pct > 25 ? 'linear-gradient(#e2c34a,#a78a1d)' : 'linear-gradient(#ea6060,#a32a2a)';
+    const a = $('.ab', el);
+    a.style.left = `${pct}%`;
+    a.style.width = `${m.absorb > 0 ? Math.max(ab, 2) : 0}%`;
+    $('.tx', el).textContent = m.hp > 0 ? `${Math.ceil(m.hp)} / ${m.def.maxHp}` : 'DEAD';
+    $('.hot', el).textContent = m.hot ? `❋ ${Math.ceil(hotRemaining(m))}` : '';
+    el.classList.toggle('dead', m.hp <= 0);
+    el.classList.toggle('low', m.hp > 0 && pct < 30);
+    el.classList.toggle('casting', !!s.cast && s.cast.target === i);
+  });
+
+  const left = s.enemies.reduce((t, e) => t + e.hp, 0), max = s.enemies.reduce((t, e) => t + e.maxHp, 0);
+  $('#enemyBar i').style.width = `${(left / max) * 100}%`;
+
+  const caster = s.enemies.find(e => e.casting);
+  const bc = $('#bossCast');
+  if (caster?.casting && caster.def.big && !s.outcome) {
+    bc.style.display = 'block';
+    $('span', bc).textContent = caster.def.big.name;
+    $('b', bc).style.width = `${(caster.casting.elapsed / caster.def.big.cast) * 100}%`;
+  } else bc.style.display = 'none';
+
+  const tipEl = $('#tip');
+  tipEl.textContent = tip;
+  tipEl.classList.toggle('warn', warn);
+
+  const ci = $('#castbar i'), cs = $('#castbar span');
+  if (s.cast) {
+    const sp = SPELLS[s.cast.spell];
+    ci.style.width = `${(s.cast.elapsed / sp.cast) * 100}%`;
+    cs.textContent = `${sp.name} → ${s.party[s.cast.target].def.name}`;
+  } else { ci.style.width = '0'; cs.textContent = ''; }
+
+  $('#mana i').style.width = `${(s.mana / s.maxMana) * 100}%`;
+  $('#mana span').textContent = `${Math.floor(s.mana)} / ${s.maxMana} mana`;
+  const focus = isFocused(s) && s.mana < s.maxMana;
+  $('#mana').classList.toggle('focus', focus);
+  $('#manaNote').textContent = s.mana >= s.maxMana ? 'Mana full' : focus ? "Fast regen: you haven't cast for 4 seconds" : 'Slow regen: casting recently';
+
+  document.querySelectorAll<HTMLButtonElement>('.sp').forEach(b => {
+    const k = b.dataset.k as SpellId, sp = SPELLS[k];
+    if (b.disabled) return;
+    b.classList.toggle('on', active === k);
+    b.classList.toggle('oom', s.mana < sp.cost);
+    const cd = $('.cd', b), left = s.cooldowns[k] ?? 0;
+    if (sp.cooldown && left > 0) { cd.style.display = 'block'; cd.style.transform = `scaleY(${left / sp.cooldown})`; }
+    else cd.style.display = 'none';
+  });
+}
+
+export function statsHtml(st: CombatStats) {
+  const total = st.healing + st.overhealing;
+  const oh = total ? Math.round((st.overhealing / total) * 100) : 0;
+  const rows: [string, string][] = [
+    ['Healing done', String(Math.round(st.healing))], ['Overhealing', `${oh}%`],
+    ['Damage absorbed', String(Math.round(st.absorbed))], ['Mana spent', String(Math.round(st.manaSpent))], ['Time', `${Math.round(st.time)}s`],
+  ];
+  return `<div class="stats">${rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>`;
+}
+
+/** Show the overlay with some content and one button. */
+export function overlay(html: string, button: string, onGo: () => void) {
+  const ov = $('#ov');
+  ov.innerHTML = `<div class="card">${html}<button class="btn" id="go">${esc(button)}</button></div>`;
+  ov.hidden = false;
+  const go = $<HTMLButtonElement>('#go', ov);
+  go.focus({ preventScroll: true });
+  go.addEventListener('click', () => { ov.hidden = true; onGo(); }, { once: true });
+}

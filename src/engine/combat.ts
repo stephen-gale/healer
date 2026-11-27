@@ -1,0 +1,214 @@
+// One room's fight. Pure: every function takes a state and returns a new state plus the events that happened,
+// with no DOM and no clock. The UI calls step() with a fixed timestep and plays the events.
+import { HEALER, PARTY, SPELLS, TANK } from '../data/content';
+import { roll } from './rng';
+import type { CombatState, GameEvent, Member, Result, RoomDef, SpellId } from './types';
+
+/** Fixed simulation timestep, in seconds. */
+export const STEP = 0.05;
+export const MAX_MANA = 1000;
+/** Seconds without spending mana before fast regen starts. */
+export const FOCUS_DELAY = 4;
+export const REGEN_SLOW = 5;
+export const REGEN_FAST = 24;
+/** Global cooldown after an instant spell, and the short pause after a cast finishes. */
+export const GCD = 1;
+export const CAST_RECOVERY = 0.3;
+/** Seconds between party attack animations. */
+export const ATTACK_ANIM = 1.2;
+
+export function createCombat(room: RoomDef, known: SpellId[], seed: number): CombatState {
+  const s: CombatState = {
+    rng: seed >>> 0, time: 0, room, known: [...known],
+    party: [], enemies: [],
+    mana: MAX_MANA, maxMana: MAX_MANA, lastSpend: -99, gcd: 0, cooldowns: {},
+    cast: null, aoeTimer: room.aoe?.first ?? 0, aoeWarned: false, pending: [],
+    stats: { healing: 0, overhealing: 0, manaSpent: 0, absorbed: 0, time: 0 }, outcome: null,
+  };
+  s.party = PARTY.map(def => ({ def, hp: def.maxHp, absorb: 0, hot: null, attackTimer: roll(s, 0, ATTACK_ANIM) }));
+  s.enemies = room.enemies.map(def => ({
+    def, hp: def.hp, maxHp: def.hp, dead: false, attackTimer: roll(s, 0.4, def.every),
+    bigTimer: def.big?.first ?? 0, boltTimer: def.bolt?.first ?? 0, casting: null,
+  }));
+  return s;
+}
+
+/** Fast regen is on: no mana spent for FOCUS_DELAY seconds. */
+export const isFocused = (s: CombatState) => s.time - s.lastSpend > FOCUS_DELAY;
+
+/** Seconds left on a heal over time, for display. */
+export const hotRemaining = (m: Member) => (m.hot ? m.hot.ticksLeft - m.hot.tickTimer : 0);
+
+/** Start casting a spell on a party member. */
+export function cast(state: CombatState, spell: SpellId, target: number): Result {
+  const s = structuredClone(state);
+  const ev: GameEvent[] = [];
+  const def = SPELLS[spell];
+  const m = s.party[target];
+  const reject = (reason: Extract<GameEvent, { type: 'rejected' }>['reason']) => ({ state, events: [{ type: 'rejected', spell, reason } as GameEvent] });
+  if (s.outcome) return reject('over');
+  if (!s.known.includes(spell)) return reject('unknown');
+  if (!m || m.hp <= 0) return reject('dead');
+  if (s.cast || s.gcd > 0) return reject('busy');
+  if ((s.cooldowns[spell] ?? 0) > 0) return reject('cooldown');
+  if (s.mana < def.cost) return reject('oom');
+
+  if (def.cast > 0) {
+    s.cast = { spell, target, elapsed: 0 };
+    ev.push({ type: 'castStart', spell, target });
+    return { state: s, events: ev };
+  }
+  spend(s, def.cost);
+  s.gcd = GCD;
+  if (def.cooldown) s.cooldowns[spell] = def.cooldown;
+  if (def.hot && def.ticks) m.hot = { ticksLeft: def.ticks, tickTimer: 0, perTick: def.hot / def.ticks };
+  if (def.absorb) m.absorb = def.absorb;
+  ev.push({ type: 'instant', spell, target });
+  return { state: s, events: ev };
+}
+
+/** Advance the fight by dt seconds (use STEP). */
+export function step(state: CombatState, dt = STEP): Result {
+  if (state.outcome) return { state, events: [] };
+  const s = structuredClone(state);
+  const ev: GameEvent[] = [];
+  s.time += dt;
+  s.stats.time += dt;
+
+  s.mana = Math.min(s.maxMana, s.mana + (isFocused(s) ? REGEN_FAST : REGEN_SLOW) * dt);
+  s.gcd = Math.max(0, s.gcd - dt);
+  for (const k of Object.keys(s.cooldowns) as SpellId[]) s.cooldowns[k] = Math.max(0, (s.cooldowns[k] ?? 0) - dt);
+
+  // Your cast.
+  if (s.cast) {
+    const def = SPELLS[s.cast.spell];
+    s.cast.elapsed += dt;
+    if (s.cast.elapsed >= def.cast) {
+      const { spell, target } = s.cast;
+      s.cast = null;
+      s.gcd = CAST_RECOVERY;
+      if (s.mana >= def.cost) {
+        spend(s, def.cost);
+        ev.push({ type: 'castEnd', spell, target });
+        if (def.heal) heal(s, ev, target, def.heal, spell);
+      }
+    }
+  }
+
+  // Heals over time.
+  s.party.forEach((m, i) => {
+    if (!m.hot) return;
+    m.hot.tickTimer += dt;
+    if (m.hot.tickTimer >= 1) {
+      m.hot.tickTimer -= 1;
+      m.hot.ticksLeft -= 1;
+      heal(s, ev, i, m.hot.perTick, 'rejuv');
+    }
+    if (m.hot && m.hot.ticksLeft <= 0) m.hot = null;
+  });
+
+  // The party fights the first enemy still standing.
+  const targetIdx = s.enemies.findIndex(e => !e.dead);
+  if (targetIdx >= 0) {
+    const tgt = s.enemies[targetIdx];
+    s.party.forEach((m, i) => {
+      if (m.hp <= 0 || !m.def.dps) return;
+      tgt.hp -= m.def.dps * dt;
+      m.attackTimer -= dt;
+      if (m.attackTimer <= 0) { m.attackTimer = ATTACK_ANIM; ev.push({ type: 'memberAttack', member: i, enemy: targetIdx }); }
+    });
+    if (tgt.hp <= 0) { tgt.hp = 0; tgt.dead = true; ev.push({ type: 'enemyDied', enemy: targetIdx }); }
+  }
+
+  // Enemies.
+  s.enemies.forEach((e, ei) => {
+    if (e.dead) return;
+    e.attackTimer -= dt;
+    if (e.attackTimer <= 0 && !e.casting) {
+      e.attackTimer = e.def.every;
+      ev.push({ type: 'enemyAttack', enemy: ei });
+      damage(s, ev, TANK, roll(s, ...e.def.hit), e.def.name);
+    }
+    const big = e.def.big;
+    if (big) {
+      if (e.casting) {
+        e.casting.elapsed += dt;
+        if (e.casting.elapsed >= big.cast) {
+          e.casting = null;
+          e.bigTimer = big.every;
+          ev.push({ type: 'bigHit', enemy: ei, name: big.name });
+          damage(s, ev, TANK, big.damage, big.name);
+        }
+      } else {
+        e.bigTimer -= dt;
+        if (e.bigTimer <= 0) { e.casting = { elapsed: 0 }; ev.push({ type: 'enemyCastStart', enemy: ei, name: big.name, duration: big.cast }); }
+      }
+    }
+    const bolt = e.def.bolt;
+    if (bolt) {
+      e.boltTimer -= dt;
+      if (e.boltTimer <= 0) {
+        e.boltTimer = bolt.every;
+        const pool = s.party.map((m, i) => ({ m, i })).filter(({ m, i }) => i !== TANK && m.hp > 0);
+        if (pool.length) {
+          const { i } = pool[Math.floor(roll(s) * pool.length)];
+          s.pending.push({ target: i, damage: roll(s, ...bolt.damage), delay: bolt.travel, source: bolt.name });
+          ev.push({ type: 'bolt', enemy: ei, target: i, travel: bolt.travel });
+        }
+      }
+    }
+  });
+
+  // Projectiles landing.
+  for (const p of s.pending) p.delay -= dt;
+  for (const p of s.pending.filter(p => p.delay <= 0)) damage(s, ev, p.target, p.damage, p.source);
+  s.pending = s.pending.filter(p => p.delay > 0);
+
+  // Room-wide attacks.
+  const aoe = s.room.aoe;
+  if (aoe && s.enemies.some(e => !e.dead)) {
+    s.aoeTimer -= dt;
+    if (!s.aoeWarned && s.aoeTimer <= aoe.warnAt) { s.aoeWarned = true; ev.push({ type: 'aoeWarning', name: aoe.name, in: s.aoeTimer }); }
+    if (s.aoeTimer <= 0) {
+      s.aoeTimer = aoe.every;
+      s.aoeWarned = false;
+      ev.push({ type: 'aoe', name: aoe.name });
+      s.party.forEach((_, i) => damage(s, ev, i, roll(s, ...aoe.damage), aoe.name));
+    }
+  }
+
+  // Outcome.
+  if (s.party[TANK].hp <= 0 || s.party[HEALER].hp <= 0) s.outcome = 'wipe';
+  else if (s.enemies.every(e => e.dead)) s.outcome = 'clear';
+  if (s.outcome) { s.cast = null; s.pending = []; ev.push({ type: 'outcome', outcome: s.outcome }); }
+  return { state: s, events: ev };
+}
+
+function spend(s: CombatState, cost: number) {
+  s.mana -= cost;
+  s.lastSpend = s.time;
+  s.stats.manaSpent += cost;
+}
+
+function heal(s: CombatState, ev: GameEvent[], target: number, amount: number, source: string) {
+  const m = s.party[target];
+  if (m.hp <= 0) return;
+  const eff = Math.min(amount, m.def.maxHp - m.hp);
+  m.hp += eff;
+  s.stats.healing += eff;
+  s.stats.overhealing += amount - eff;
+  ev.push({ type: 'heal', target, amount: eff, overheal: amount - eff, source });
+}
+
+function damage(s: CombatState, ev: GameEvent[], target: number, raw: number, source: string) {
+  const m = s.party[target];
+  if (m.hp <= 0) return;
+  let amount = Math.round(raw);
+  const absorbed = Math.min(m.absorb, amount);
+  m.absorb -= absorbed;
+  amount -= absorbed;
+  s.stats.absorbed += absorbed;
+  m.hp = Math.max(0, m.hp - amount);
+  ev.push({ type: 'damage', target, amount, absorbed, source });
+  if (m.hp <= 0) { m.hot = null; m.absorb = 0; ev.push({ type: 'death', target }); }
+}

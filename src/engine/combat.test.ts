@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import { HEALER, ROOMS, SPELLS, TANK } from '../data/content';
+import { autoPlay } from './bot';
+import { FOCUS_DELAY, MAX_MANA, REGEN_FAST, REGEN_SLOW, STEP, cast, createCombat, step } from './combat';
+import { enterRoom, finishRoom, isComplete, newRun } from './run';
+import type { CombatState, SpellId } from './types';
+
+const ALL: SpellId[] = ['mend', 'rejuv', 'ward'];
+const run = (s: CombatState, seconds: number) => { for (let t = 0; t < seconds - 1e-9; t += STEP) s = step(s).state; return s; };
+const hurt = (s: CombatState, i: number, hp: number) => { const c = structuredClone(s); c.party[i].hp = hp; return c; };
+
+describe('determinism', () => {
+  it('same seed, same fight', () => {
+    const a = autoPlay(createCombat(ROOMS[2], ALL, 42)).state;
+    const b = autoPlay(createCombat(ROOMS[2], ALL, 42)).state;
+    expect(a).toEqual(b);
+  });
+  it('different seeds differ', () => {
+    const a = autoPlay(createCombat(ROOMS[0], ALL, 1)).state;
+    const b = autoPlay(createCombat(ROOMS[0], ALL, 2)).state;
+    expect(a).not.toEqual(b);
+  });
+  it('does not change the state passed in', () => {
+    const s = createCombat(ROOMS[0], ALL, 7);
+    const copy = structuredClone(s);
+    step(s); cast(s, 'mend', TANK);
+    expect(s).toEqual(copy);
+  });
+});
+
+describe('spells', () => {
+  it('Mend casts for 1.5s, then heals and costs mana', () => {
+    let s = hurt(createCombat(ROOMS[0], ALL, 1), 3, 100); // the hunter takes no auto-attacks
+    const r = cast(s, 'mend', 3);
+    expect(r.events[0]).toMatchObject({ type: 'castStart', spell: 'mend' });
+    s = run(r.state, 1.4);
+    expect(s.party[3].hp).toBe(100);
+    s = run(s, 0.15);
+    expect(s.party[3].hp).toBe(380);
+    expect(s.stats.manaSpent).toBe(SPELLS.mend.cost);
+  });
+  it('counts overhealing', () => {
+    let s = hurt(createCombat(ROOMS[0], ALL, 1), 3, 450);
+    s = run(cast(s, 'mend', 3).state, 1.55);
+    expect(s.stats.healing).toBe(50);
+    expect(s.stats.overhealing).toBe(230);
+  });
+  it('Rejuvenate heals 250 over 10 ticks', () => {
+    let s = hurt(createCombat(ROOMS[0], ALL, 1), 3, 100);
+    s = cast(s, 'rejuv', 3).state;
+    expect(s.gcd).toBeGreaterThan(0);
+    s = run(s, 10.05);
+    expect(s.party[3].hp).toBeCloseTo(350);
+    expect(s.party[3].hot).toBeNull();
+  });
+  it('Ward absorbs damage and has a cooldown', () => {
+    let s = createCombat(ROOMS[0], ALL, 1);
+    s = cast(s, 'ward', TANK).state;
+    expect(s.party[TANK].absorb).toBe(320);
+    s = run(s, 1.5);
+    expect(cast(s, 'ward', 1).events[0]).toMatchObject({ type: 'rejected', reason: 'cooldown' });
+    s = run(s, 4);
+    expect(s.stats.absorbed).toBe(320);
+    expect(s.party[TANK].absorb).toBe(0);
+  });
+  it('rejects unknown spells, dead targets, busy casts and no mana', () => {
+    let s = createCombat(ROOMS[0], ['mend'], 1);
+    expect(cast(s, 'ward', TANK).events[0]).toMatchObject({ reason: 'unknown' });
+    expect(cast(hurt(s, 1, 0), 'mend', 1).events[0]).toMatchObject({ reason: 'dead' });
+    const casting = cast(s, 'mend', TANK).state;
+    expect(cast(casting, 'mend', 1).events[0]).toMatchObject({ reason: 'busy' });
+    s = structuredClone(s); s.mana = 50;
+    expect(cast(s, 'mend', TANK).events[0]).toMatchObject({ reason: 'oom' });
+  });
+});
+
+describe('mana', () => {
+  it('regenerates slowly after spending, fast after the delay', () => {
+    let s = createCombat(ROOMS[0], ALL, 1);
+    s = cast(s, 'rejuv', 3).state;
+    const after = s.mana;
+    s = run(s, 1);
+    expect(s.mana - after).toBeCloseTo(REGEN_SLOW, 0);
+    s = run(s, FOCUS_DELAY);
+    const before = s.mana;
+    s = run(s, 1);
+    expect(s.mana - before).toBeCloseTo(REGEN_FAST, 0);
+    expect(s.mana).toBeLessThanOrEqual(MAX_MANA);
+  });
+});
+
+describe('outcomes', () => {
+  it('wipes when the tank dies', () => {
+    expect(autoPlay(createCombat(ROOMS[0], ALL, 1), false).state.outcome).toBe('wipe');
+  });
+  it('wipes when the healer dies', () => {
+    const s = run(hurt(createCombat(ROOMS[1], ALL, 1), HEALER, 1), 8);
+    expect(s.outcome).toBe('wipe');
+  });
+  it('clears when every enemy is dead', () => {
+    const s = createCombat(ROOMS[0], ALL, 1);
+    s.enemies.forEach((e, i) => { e.hp = 1; e.dead = i > 0; });
+    const r = step(s);
+    expect(r.state.outcome).toBe('clear');
+    expect(r.events.at(-1)).toEqual({ type: 'outcome', outcome: 'clear' });
+  });
+  it('the boss telegraphs Crushing Blow before it lands', () => {
+    const r = autoPlay(createCombat(ROOMS[2], ALL, 3));
+    const types = r.events.map(e => e.type);
+    const start = types.indexOf('enemyCastStart');
+    expect(start).toBeGreaterThan(-1);
+    expect(types.indexOf('bigHit')).toBeGreaterThan(start);
+  });
+});
+
+describe('balance', () => {
+  // A decent healer should clear every room most of the time; nobody healing should never clear.
+  ROOMS.forEach((room, i) => {
+    const known = ALL.slice(0, i + 1);
+    it(`${room.name}: the bot clears it most of the time`, () => {
+      let wins = 0;
+      for (let seed = 1; seed <= 30; seed++) if (autoPlay(createCombat(room, known, seed)).state.outcome === 'clear') wins++;
+      expect(wins).toBeGreaterThanOrEqual(24);
+    });
+    it(`${room.name}: without healing, it's a wipe`, () => {
+      expect(autoPlay(createCombat(room, known, 5), false).state.outcome).toBe('wipe');
+    });
+  });
+});
+
+describe('run', () => {
+  it('learns spells on entering rooms and moves on after a clear', () => {
+    let r = newRun(9);
+    expect(enterRoom(r).combat.known).toEqual(['mend']);
+    for (let i = 0; i < ROOMS.length; i++) {
+      const { run: entered, combat } = enterRoom(r);
+      const done = autoPlay(combat).state;
+      r = finishRoom(entered, done);
+      if (done.outcome === 'wipe') { expect(r.room).toBe(i); i--; continue; }
+    }
+    expect(isComplete(r)).toBe(true);
+    expect(r.known).toEqual(['mend', 'rejuv', 'ward']);
+    expect(r.totals.healing).toBeGreaterThan(0);
+  });
+  it('a retry gets a different seed', () => {
+    const r = newRun(9);
+    expect(enterRoom(r).combat.rng).not.toBe(enterRoom({ ...r, attempt: 1 }).combat.rng);
+  });
+});

@@ -1,14 +1,11 @@
 // Service worker: lets the game install as an app and play offline.
 // Serves from cache straight away, then refreshes the cache in the background,
-// so a new version shows on the next launch. Bump VERSION when files are added or removed.
-const VERSION = 'healer-v1';
+// so a new version shows on the next launch. The game itself is one file (index.html, built
+// by vite-plugin-singlefile). Bump VERSION when files are added or removed.
+const VERSION = 'healer-v2';
 const SHELL = [
   './',
   'index.html',
-  'css/style.css',
-  'js/data.js',
-  'js/sprites.js',
-  'js/game.js',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
