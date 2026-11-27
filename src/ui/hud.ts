@@ -10,7 +10,7 @@ export function buildFrames(s: CombatState, onTap: (i: number) => void) {
   const root = $('#frames');
   root.innerHTML = s.party.map((m, i) => `<div class="fr" data-i="${i}" tabindex="0" role="button" aria-label="Target ${esc(m.def.name)}">
     <div class="nm" style="color:${m.def.colour}">${esc(m.def.name)}<small>${esc(m.def.role)}</small></div>
-    <div class="hp"><div class="f"></div><div class="ab"></div><span class="hot"></span><span class="deb" title="Ward Fatigue: can't be Warded"></span><span class="tx"></span></div></div>`).join('');
+    <div class="hp"><div class="f"></div><div class="ab"></div><span class="hot"></span><span class="deb" title="Weakened Soul: can't be shielded"></span><span class="tx"></span></div></div>`).join('');
   root.querySelectorAll<HTMLElement>('.fr').forEach(el => {
     const i = Number(el.dataset.i);
     el.addEventListener('pointerdown', () => onTap(i));
@@ -23,7 +23,7 @@ export function buildSpells(known: SpellId[], onPick: (k: SpellId) => void) {
   root.innerHTML = SPELL_ORDER.map(k => {
     const sp = SPELLS[k], locked = !known.includes(k);
     return `<button class="sp${locked ? ' locked' : ''}" data-k="${k}" ${locked ? 'disabled' : ''}><div class="cd"></div>
-      <b>${locked ? 'Locked' : sp.name}</b><small>${locked ? 'Learn later' : sp.summary}</small><small class="cost">${locked ? '' : `${sp.cost} mana`}</small></button>`;
+      <b>${locked ? 'Locked' : sp.short ?? sp.name}</b><small>${locked ? 'Learn later' : sp.summary}</small><small class="cost">${locked ? '' : `${sp.cost} mana`}</small></button>`;
   }).join('');
   root.querySelectorAll<HTMLButtonElement>('.sp').forEach(b => b.addEventListener('pointerdown', () => { if (!b.disabled) onPick(b.dataset.k as SpellId); }));
 }
@@ -54,7 +54,7 @@ export function updateHud(s: CombatState, target: number, tip: string, warn: boo
     a.style.width = `${m.absorb > 0 ? Math.max(ab, 2) : 0}%`;
     $('.tx', el).textContent = m.hp > 0 ? `${Math.ceil(m.hp)} / ${m.def.maxHp}` : 'DEAD';
     $('.hot', el).textContent = m.hot ? `❋ ${Math.ceil(hotRemaining(m))}` : '';
-    $('.deb', el).textContent = m.wardLock > 0 ? `⊘ ${Math.ceil(m.wardLock)}` : '';
+    $('.deb', el).textContent = m.weakenedSoul > 0 ? `⊘ ${Math.ceil(m.weakenedSoul)}` : '';
     el.classList.toggle('dead', m.hp <= 0);
     el.classList.toggle('low', m.hp > 0 && pct < 30);
     el.classList.toggle('target', target === i);
@@ -95,7 +95,7 @@ export function updateHud(s: CombatState, target: number, tip: string, warn: boo
     b.classList.toggle('oom', s.mana < sp.cost);
     // A spell's sweep shows its cooldown, or the debuff that blocks it on your current target.
     const cd = $('.cd', b);
-    const left = sp.lockout ? (s.party[target]?.wardLock ?? 0) : (s.cooldowns[k] ?? 0);
+    const left = sp.lockout ? (s.party[target]?.weakenedSoul ?? 0) : (s.cooldowns[k] ?? 0);
     const total = sp.lockout?.seconds ?? sp.cooldown ?? 0;
     if (total && left > 0) { cd.style.display = 'block'; cd.style.transform = `scaleY(${left / total})`; }
     else cd.style.display = 'none';
@@ -112,12 +112,15 @@ export function statsHtml(st: CombatStats) {
   return `<div class="stats">${rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>`;
 }
 
-/** Show the overlay with some content and one button. */
-export function overlay(html: string, button: string, onGo: () => void) {
+/** Show the overlay with some content, a main button and optionally a second, quieter one. */
+export function overlay(html: string, button: string, onGo: () => void, alt?: { label: string; onGo: () => void }) {
   const ov = $('#ov');
-  ov.innerHTML = `<div class="card">${html}<button class="btn" id="go">${esc(button)}</button></div>`;
+  ov.innerHTML = `<div class="card">${html}<button class="btn" id="go">${esc(button)}</button>${alt ? `<button class="btn alt" id="alt">${esc(alt.label)}</button>` : ''}</div>`;
   ov.hidden = false;
   const go = $<HTMLButtonElement>('#go', ov);
   go.focus({ preventScroll: true });
   go.addEventListener('click', () => { ov.hidden = true; onGo(); }, { once: true });
+  if (alt) $<HTMLButtonElement>('#alt', ov).addEventListener('click', () => { ov.hidden = true; alt.onGo(); }, { once: true });
 }
+
+export const overlayOpen = () => !$('#ov').hidden;

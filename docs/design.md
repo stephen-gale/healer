@@ -8,7 +8,7 @@ Dungeon Healer is a **World of Warcraft healer crossed with Hades**:
 
 You play the healer; the party fights on its own.
 
-Names below are working names. Everything is original to this game (no names or art from World of Warcraft or Hades).
+Spell names are the WoW Priest's own. Other names (patrons, places, the Mirror) are working names; all art is original.
 
 ## Decisions (Steve)
 
@@ -17,28 +17,29 @@ Names below are working names. Everything is original to this game (no names or 
 | 2026-11-27 | Roguelike structure inspired by Hades: permanent upgrades from a Mirror between runs; each room gives a boon, gold or something else. |
 | 2026-11-27 | On a wipe you keep **XP earned and resources found**. Everything else from the run (gear, boons, gold, spells learned in the run) is lost. |
 | 2026-11-27 | Hosted on GitHub Pages, installable as an app. |
-| 2026-11-27 | **WoW healer × Hades:** the WoW Priest inspires the spells and mechanics, Hades the gameplay and progression. |
-| 2026-11-27 | **Ward leaves a debuff** (like Weakened Soul): Ward Fatigue, 15 s, stops the same person being Warded again; heals still land. Ward's 8 s cooldown is gone. |
+| 2026-11-27 | **WoW healer × Hades:** the WoW Priest inspires the spells and mechanics, Hades the gameplay and progression. For now the only healer is a Priest; other healer classes may come later. Spells use the Priest's own names (Heal, Renew, Power Word: Shield, Weakened Soul). |
+| 2026-11-27 | **Pick up and play:** a pause button, and leaving the game (swiping away, locking the phone) pauses it. The run in progress is saved, so it comes back paused even if the phone unloaded the game. |
+| 2026-11-27 | **Power Word: Shield leaves Weakened Soul** (15 s): the same person can't be shielded again; heals still land. Its 8 s cooldown is gone. |
 | 2026-11-27 | **Target first, then spell** (like World of Warcraft): tap a party member, then the spell. Everything down to the spell bar must fit on Steve's phone screen without scrolling; tips float over the scene instead of taking a row. |
 | 2026-11-27 | **First release stays very simple:** the 2 mob rooms and the boss. A wipe ends the run; XP is kept after a wipe or a win (10 per basic mob, 100 for the boss). Everything else is added one piece at a time so each can be tested properly. |
 
-## Spells: inspired by the WoW Priest
+## Spells: the WoW Priest
 
-Our names are original; the Priest spell each one is modelled on is in brackets. ✅ = in the game.
+You play a Priest, and spells use the Priest's own names and work like them (Steve, 27 Nov 2026). ✅ = in the game.
 
-| Spell | Modelled on | Idea |
-|---|---|---|
-| ✅ Mend | Heal | Steady, efficient direct heal with a cast time. |
-| ✅ Rejuvenate | Renew | Instant heal over time. |
-| ✅ Ward | Power Word: Shield + Weakened Soul | Instant absorb; Ward Fatigue stops re-shielding the same person for 15 s. |
-| Swift Mend | Flash Heal | Fast cast, expensive: for emergencies. |
-| Greater Mend | Greater Heal | Slow, big, the most healing per mana. |
-| Echoing Prayer | Prayer of Mending | Heals whoever is hit next, then jumps to another party member. |
-| Radiant Circle | Circle of Healing | Instant heal on the most injured few; cooldown. |
-| Last Rite | Guardian Spirit | Stops the target dying once and boosts heals on them; long cooldown. |
-| Clarity | Inner Focus | Next spell costs no mana. |
-| Shade | Shadowfiend | Summons a shade that restores mana over a few seconds; long cooldown. |
-| Cleanse | Purify / Dispel Magic | Removes a harmful effect (for enemies that apply debuffs). |
+| Spell | Role |
+|---|---|
+| ✅ Heal | Steady, efficient direct heal with a cast time. |
+| ✅ Renew | Instant heal over time. |
+| ✅ Power Word: Shield | Instant absorb; leaves Weakened Soul (15 s), so the same person can't be shielded again. |
+| Flash Heal | Fast cast, expensive: for emergencies. |
+| Greater Heal | Slow, big, the most healing per mana. |
+| Prayer of Mending | Heals whoever is hit next, then jumps to another party member. |
+| Circle of Healing | Instant heal on the most injured few; cooldown. |
+| Guardian Spirit | Stops the target dying once and boosts heals on them; long cooldown. |
+| Inner Focus | Next spell costs no mana. |
+| Shadowfiend | Restores mana over a few seconds; long cooldown. |
+| Purify | Removes a harmful effect (for enemies that apply debuffs). |
 
 Mechanics from the Priest to draw on:
 
@@ -76,9 +77,9 @@ XP is earned from every room cleared (more for elites and bosses) and is always 
 Like Hades' gods: a few patrons, each with a theme, offering upgrades to your spells. Each offer is 3 boons from one
 patron, with rarities (common → rare → epic → legendary) that scale the numbers. Ideas:
 
-- **The Dawn** (direct healing): Mend heals more; Mend critical heals refund mana; Mend also heals a second target.
-- **The Grove** (heals over time): Rejuvenate lasts longer; it jumps to a new target when it ends; ticks can crit.
-- **The Tide** (mana and shields): Ward absorbs more; Ward breaking restores mana; faster regen after a Ward.
+- **The Dawn** (direct healing): Heal heals more; critical Heals refund mana; Heal also heals a second target.
+- **The Grove** (heals over time): Renew lasts longer; it jumps to a new target when it ends; ticks can crit.
+- **The Tide** (mana and shields): Power Word: Shield absorbs more; a shield breaking restores mana; faster regen after a shield.
 - Duo boons later, when you hold boons from two patrons.
 
 ## Stats and gear
@@ -91,7 +92,7 @@ patron, with rarities (common → rare → epic → legendary) that scale the nu
 ## The Mirror (permanent upgrades)
 
 Spend resources on permanent talents, each with several ranks, for example: more max mana, faster fast regen, start the
-run with Rejuvenate, a free revive for one party member per run, more choices when offered a boon, more gold. XP raises
+run with Renew, a free revive for one party member per run, more choices when offered a boon, more gold. XP raises
 your level, which unlocks more Mirror talents.
 
 ## Roadmap
@@ -108,6 +109,12 @@ before the next.
 5. **The hub and the Mirror.** Resources and XP kept on a wipe, permanent talents, saving (this browser, plus optional
    sync to the repo like ptcgp).
 6. **More.** Shops, elites, more wings and bosses, party variety (different tanks and damage dealers), more spells.
+
+## Later: other healer classes
+
+The game is Priest-only for now. Other healers (each with its own spell set and mechanics, inspired by another WoW
+healing class) could come later, chosen in the hub. Keep spells as data in `src/data/` so a second class is new content,
+not new engine code.
 
 ## Open questions
 

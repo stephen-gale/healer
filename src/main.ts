@@ -4,12 +4,13 @@ import '@fontsource/pixelify-sans/latin-700.css';
 import '@fontsource/silkscreen/latin-400.css';
 import './ui/style.css';
 import { ROOMS, SPELLS } from './data/content';
-import { STEP, cast, step } from './engine/combat';
+import { STEP, cast, concede, step } from './engine/combat';
 import { newSeed } from './engine/rng';
 import { enterRoom, finishRoom, maxRunXp, newRun, type RunState } from './engine/run';
 import { addXp, loadProfile, recordRun, saveProfile } from './data/profile';
+import { clearRunSave, loadRunSave, saveRun } from './data/runSave';
 import type { CombatState, GameEvent, SpellId } from './engine/types';
-import { buildFrames, buildSpells, floatText, overlay, statsHtml, updateHud } from './ui/hud';
+import { buildFrames, buildSpells, floatText, overlay, overlayOpen, statsHtml, updateHud } from './ui/hud';
 import { H, W, drawScene, fxFromEvents, newFx } from './ui/scene';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#cv')!;
@@ -23,6 +24,9 @@ let combat: CombatState | null = null;
 let target = 0;
 let fx = newFx();
 let acc = 0;
+/** The fight is frozen: by the pause button, or automatically when the game is hidden. */
+let paused = false;
+const pauseBtn = document.querySelector<HTMLButtonElement>('#pauseBtn')!;
 let warnText = '', warnUntil = 0, tipUntil = 0;
 const now = () => performance.now() / 1000;
 const warn = (text: string, seconds: number) => { warnText = text; warnUntil = now() + seconds; };
@@ -30,8 +34,16 @@ const warn = (text: string, seconds: number) => { warnText = text; warnUntil = n
 function startRoom() {
   const entered = enterRoom(run);
   run = entered.run;
-  combat = entered.combat;
-  target = 0;
+  mount(entered.combat, 0);
+  tipUntil = now() + 7;
+  saveRun(run, combat, target);
+}
+
+/** Show a fight (new, or restored from a save). */
+function mount(c: CombatState, t: number) {
+  combat = c;
+  target = t;
+  paused = false;
   fx = newFx();
   acc = 0;
   warnUntil = 0;
@@ -39,7 +51,21 @@ function startRoom() {
   showXp();
   buildFrames(combat, i => (target = i));
   buildSpells(combat.known, castOn);
-  tipUntil = now() + 7;
+  pauseBtn.hidden = false;
+}
+
+const fighting = () => !!combat && !combat.outcome;
+
+function pause(title = 'Paused') {
+  if (!fighting() || paused) return;
+  paused = true;
+  acc = 0;
+  saveRun(run, combat, target);
+  const c = combat!;
+  const left = c.enemies.filter(e => !e.dead).length;
+  overlay(`<h2>${title}</h2><p>${c.room.name}<br>${left} ${left === 1 ? 'enemy' : 'enemies'} left · ${run.totals.xp + c.stats.xp} XP this run</p>
+    <p class="hint">The fight is frozen until you carry on.</p>`, 'Resume', () => { paused = false; },
+    { label: 'Give up the run', onGo: () => { paused = false; if (combat) { const r = concede(combat); combat = r.state; handle(r.events); } } });
 }
 
 function showXp() {
@@ -67,10 +93,10 @@ function handle(events: GameEvent[]) {
       case 'death': floatText(e.target, 'DIED', '#ff4040'); break;
       case 'rejected':
         if (e.reason === 'dead') warn(`${combat.party[target].def.name} is dead. Tap someone else to target them.`, 1.5);
-        if (e.reason === 'locked') warn(`${combat.party[target].def.name} has Ward Fatigue and can't be Warded yet. Heals still work.`, 1.5);
+        if (e.reason === 'locked') warn(`${combat.party[target].def.name} has Weakened Soul and can't be shielded yet. Heals still work.`, 1.5);
         if (e.reason === 'oom') warn('Not enough mana! Stop casting for a few seconds to regenerate faster.', 1.5); break;
       case 'enemyCastStart': warn(`⚠ ${combat.enemies[e.enemy].def.name} is winding up ${e.name} on ${combat.party[0].def.name}!`, e.duration); break;
-      case 'aoeWarning': warn(`${e.name} incoming! Get Rejuvenate on people now.`, e.in); break;
+      case 'aoeWarning': warn(`${e.name} incoming! Get Renew on people now.`, e.in); break;
       case 'outcome': { const done = combat; setTimeout(() => finish(done), 400); break; }
     }
   }
@@ -79,15 +105,18 @@ function handle(events: GameEvent[]) {
 const xpHtml = () => `<div class="xpbox"><b>+${run.totals.xp} XP</b> this run<span>${profile.xp} XP in total</span></div>`;
 
 function finish(done: CombatState) {
+  pauseBtn.hidden = true;
   run = finishRoom(run, done);
+  if (run.ended) clearRunSave(); else saveRun(run, null, 0);
   // Bank XP as each room ends, so it's kept whatever happens next.
   profile = addXp(profile, done.stats.xp);
   if (run.ended) profile = recordRun(profile, run.ended === 'won');
   saveProfile(profile);
   const fresh = () => { run = newRun(newSeed()); startRoom(); };
   if (run.ended === 'wiped') {
-    const who = done.party[0].hp <= 0 ? `${done.party[0].def.name}, your tank, has fallen.` : 'You died, and nobody heals the healer.';
-    overlay(`<h2>Party wiped</h2><p>${who} The run is over, but you keep the XP you earned.</p>${xpHtml()}${statsHtml(done.stats)}`, 'Start a new run', fresh);
+    const who = done.party[0].hp <= 0 ? `${done.party[0].def.name}, your tank, has fallen.`
+      : done.party[4].hp <= 0 ? 'You died, and nobody heals the healer.' : 'You gave up the run.';
+    overlay(`<h2>${who === 'You gave up the run.' ? 'Run abandoned' : 'Party wiped'}</h2><p>${who} The run is over, but you keep the XP you earned.</p>${xpHtml()}${statsHtml(done.stats)}`, 'Start a new run', fresh);
   } else if (run.ended === 'won') {
     const boss = done.enemies[0].def.name;
     overlay(`<h2>${boss} defeated!</h2><p>The dungeon is cleared. Your party lives to loot another day.</p>${xpHtml()}${statsHtml(run.totals)}`, 'Start a new run', fresh);
@@ -115,7 +144,7 @@ let last = 0;
 function loop(ts: number) {
   const dt = Math.min(0.1, (ts - last) / 1000 || 0);
   last = ts;
-  if (combat && !combat.outcome) {
+  if (combat && !combat.outcome && !paused && !overlayOpen()) {
     acc += dt;
     while (acc >= STEP && !combat.outcome) {
       const r = step(combat);
@@ -124,7 +153,7 @@ function loop(ts: number) {
       acc -= STEP;
     }
   }
-  drawScene(cx, combat, fx, dt, ts / 1000);
+  drawScene(cx, combat, fx, paused ? 0 : dt, ts / 1000);
   if (combat) {
     // A warning beats the room's tip, which shows for the first few seconds of each room.
     const warning = now() < warnUntil;
@@ -143,7 +172,24 @@ if (location.hash === '#autotest') Object.assign(globalThis, {
   __set: (fn: (c: CombatState) => void) => { if (combat) { const c = structuredClone(combat); fn(c); combat = c; } },
 });
 
-intro();
+// Pick up and play: leaving the game (swiping away, locking the phone, switching tabs) pauses it and saves the run.
+pauseBtn.addEventListener('click', () => pause());
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (!fighting()) persist(); } });
+window.addEventListener('pagehide', persist);
+function persist() { if (!run.ended && (combat || run.room > 0)) saveRun(run, fighting() ? combat : null, target); }
+
+// Coming back after the phone unloaded the game: carry on exactly where the run was.
+const saved = loadRunSave();
+if (saved?.combat) {
+  run = saved.run;
+  mount(saved.combat, saved.target);
+  pause('Welcome back');
+} else if (saved) {
+  run = saved.run;
+  const next = ROOMS[run.room];
+  overlay(`<h2>Welcome back</h2><p>Your run is waiting at ${next.name}.</p><div class="xpbox"><b>${run.totals.xp} XP</b> this run<span>${profile.xp} XP in total</span></div>`,
+    `Enter ${next.name.split(' · ')[0]}`, startRoom);
+} else intro();
 requestAnimationFrame(loop);
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && import.meta.env.PROD) {

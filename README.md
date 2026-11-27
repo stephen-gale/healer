@@ -23,16 +23,16 @@ Open the play link in Chrome on Android and choose **Install app** (or ⋮ → *
 | Room | Threat | New spell |
 |---|---|---|
 | 1 · Goblin Warren | Three goblins hitting the tank | — |
-| 2 · Fungal Hollow | **Spore Burst** hits everyone every 7s | Rejuvenate |
-| Boss · Gorvak the Crusher | **Crushing Blow** (2.5s cast, 520 to tank) and **Shadow Bolt** on random party members | Ward |
+| 2 · Fungal Hollow | **Spore Burst** hits everyone every 7s | Renew |
+| Boss · Gorvak the Crusher | **Crushing Blow** (2.5s cast, 520 to tank) and **Shadow Bolt** on random party members | Power Word: Shield |
 
 ## Spells
 
 | Spell | Cost | Effect |
 |---|---|---|
-| Mend | 110 | Heals 280 · 1.5s cast |
-| Rejuvenate | 70 | Heals 250 over 10s · instant |
-| Ward | 90 | Absorbs 320 · instant · leaves Ward Fatigue (can't be Warded again for 15s; heals still work) |
+| Heal | 110 | Heals 280 · 1.5s cast |
+| Renew | 70 | Heals 250 over 10s · instant |
+| Power Word: Shield | 90 | Absorbs 320 · instant · leaves Weakened Soul (can't be shielded again for 15s; heals still work) |
 
 ## Development
 

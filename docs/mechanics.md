@@ -33,14 +33,14 @@ numbers live in `src/data/content.ts`. Update both together.
 
 | Spell | Cost | Cast | Effect |
 |---|---|---|---|
-| Mend | 110 | 1.5 s | Heals 280 when the cast finishes. Mana is taken at the end of the cast. |
-| Rejuvenate | 70 | Instant | Heals 250 over 10 ticks, one per second. Recasting replaces it. |
-| Ward | 90 | Instant | Absorbs the next 320 damage. Leaves **Ward Fatigue** on the target for 15 s: they can't be Warded again until it wears off, but heals still land. No cooldown, so you can Ward different people back to back. |
+| Heal | 110 | 1.5 s | Heals 280 when the cast finishes. Mana is taken at the end of the cast. |
+| Renew | 70 | Instant | Heals 250 over 10 ticks, one per second. Recasting replaces it. |
+| Power Word: Shield | 90 | Instant | Absorbs the next 320 damage. Leaves **Weakened Soul** on the target for 15 s: they can't be shielded again until it wears off, but heals still land. No cooldown, so you can Shield different people back to back. |
 
 - Instant spells trigger a 1 s global cooldown; a finished cast a 0.3 s pause.
 - You can't start a spell while casting, during the global cooldown, on a dead target, without enough mana, while
-  it's on cooldown, or (Ward) on someone with Ward Fatigue.
-- The frame shows Ward Fatigue as ⊘ with the seconds left, and the Ward button's sweep shows it for your current target.
+  it's on cooldown, or (Shield) on someone with Weakened Soul.
+- The frame shows Weakened Soul as ⊘ with the seconds left, and the Shield button's sweep shows it for your current target.
 - Healing past full health counts as **overhealing**.
 
 ## Mana
@@ -64,8 +64,18 @@ numbers live in `src/data/content.ts`. Update both together.
 
 ## Winning and losing
 
-- **Wipe:** the tank or you die. **The run ends**; the next run starts again from Room 1 with only Mend.
+- **Wipe:** the tank or you die. **The run ends**; the next run starts again from Room 1 with only Heal.
 - **Clear:** every enemy is dead. Clearing the boss wins the run.
+
+## Pause and saving
+
+- The pause button (top right) freezes the fight: no time passes until you tap Resume. **Give up the run** ends it as a
+  wipe (you keep the XP from kills so far).
+- Leaving the game (swiping away, locking the phone, switching tabs) pauses it automatically.
+- The run in progress is saved in this browser (`src/data/runSave.ts`, key `healer-run`): at the start of each room,
+  when pausing, when the game is hidden or closed, and between rooms. If the phone unloads the game, it comes back
+  paused exactly where it was ("Welcome back"). The save is cleared when the run ends, and ignored if it's from an older
+  version of the game (`SAVE_VERSION`).
 
 ## XP
 

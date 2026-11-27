@@ -35,10 +35,10 @@ export function fxFromEvents(fx: Fx, s: CombatState, events: GameEvent[]) {
   for (const e of events) {
     switch (e.type) {
       case 'damage': if (e.amount > 0) fx.flash[e.target] = 0.12; break;
-      case 'heal': if (e.source === 'mend') sparkle(fx, ...PARTY_POS[e.target], '#5ee08a', 12); break;
+      case 'heal': if (e.source === 'heal') sparkle(fx, ...PARTY_POS[e.target], '#5ee08a', 12); break;
       case 'instant': {
         const [x, y] = PARTY_POS[e.target];
-        sparkle(fx, x, y, e.spell === 'ward' ? '#cfe3ff' : '#5ee08a', e.spell === 'ward' ? 10 : 6);
+        sparkle(fx, x, y, e.spell === 'shield' ? '#cfe3ff' : '#5ee08a', e.spell === 'shield' ? 10 : 6);
         break;
       }
       case 'memberAttack': {

@@ -21,5 +21,6 @@ Combat rules and numbers: `docs/mechanics.md`.
   the spell bar must fit in 393 × 744 (his screen with Chrome's address bar) without scrolling; `npm run shot` checks it.
 - The build is one self-contained `dist/index.html` (shareable as a file) plus `public/` (manifest, icons, service
   worker). Bump `VERSION` in `public/sw.js` when adding or removing files in `public/`.
-- Original names and art only: World of Warcraft and Hades are inspiration, not sources.
+- Spells use the WoW Priest's own names and work like them (Steve's call). Everything else (enemies, places, patrons,
+  art) is our own; Hades is inspiration for the loop, not a source of names or art.
 - Uses UK English.

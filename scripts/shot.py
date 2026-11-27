@@ -9,12 +9,13 @@ from functools import partial
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.join(os.path.dirname(__file__), '..')
-DIST, SHOTS, PORT = os.path.join(ROOT, 'dist'), os.path.join(ROOT, 'shots'), 5190
+DIST, SHOTS = os.path.join(ROOT, 'dist'), os.path.join(ROOT, 'shots')
 os.makedirs(SHOTS, exist_ok=True)
 
 handler = partial(http.server.SimpleHTTPRequestHandler, directory=DIST)
 handler.log_message = lambda *a: None
-srv = socketserver.TCPServer(('127.0.0.1', PORT), handler)
+srv = socketserver.TCPServer(('127.0.0.1', 0), handler)  # any free port
+PORT = srv.server_address[1]
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 ok = True
@@ -39,6 +40,21 @@ with sync_playwright() as p:
     print(f'spell bar bottom: {bottom:.0f}px of 744 ({"fits" if fits else "DOES NOT FIT"})')
     state = page.evaluate("(() => { const c = __combat(); return { time: +c.time.toFixed(1), mana: Math.round(c.mana), outcome: c.outcome, healing: Math.round(c.stats.healing) }; })()")
     print('room 1 after ~6s:', state)
+    # Pause button, then auto-pause when the page is hidden, then reload: the run must come back paused.
+    page.click('#pauseBtn'); page.wait_for_timeout(300)
+    t0 = page.evaluate('__combat().time'); page.wait_for_timeout(800)
+    assert page.evaluate('__combat().time') == t0, 'pause did not freeze the fight'
+    page.screenshot(path=f'{SHOTS}/paused.png')
+    page.click('#go'); page.wait_for_timeout(500)
+    page.evaluate("Object.defineProperty(document, 'hidden', {value: true, configurable: true}); document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_timeout(200)
+    assert page.locator('#ov').is_visible(), 'hiding the page did not pause'
+    t1 = page.evaluate('__combat().time')
+    page.reload(); page.wait_for_timeout(700)
+    t2 = page.evaluate('__combat().time')
+    assert abs(t2 - t1) < 0.01 and page.locator('#ov h2').inner_text() == 'Welcome back', 'run was not restored'
+    print(f'pause: frozen at {t0:.1f}s; hidden -> paused; reload -> restored at {t2:.1f}s')
+    page.click('#go'); page.wait_for_timeout(300)
     # Finish Room 1 quickly to see the clear screen with XP, then wipe Room 2 for the wipe screen.
     page.evaluate("__set(c => c.enemies.forEach(e => { if (!e.dead) e.hp = 1; }))")
     page.wait_for_timeout(1500)

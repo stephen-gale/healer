@@ -19,7 +19,7 @@ export interface RunState {
 export const emptyStats = (): CombatStats => ({ healing: 0, overhealing: 0, manaSpent: 0, absorbed: 0, time: 0, xp: 0 });
 
 export function newRun(seed: number): RunState {
-  return { seed: seed >>> 0, room: 0, known: ['mend'], totals: emptyStats(), ended: null };
+  return { seed: seed >>> 0, room: 0, known: ['heal'], totals: emptyStats(), ended: null };
 }
 
 /** The spells known on entering the current room (learning its unlock). */

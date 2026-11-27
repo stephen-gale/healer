@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { HEALER, ROOMS, SPELLS, TANK } from '../data/content';
 import { autoPlay } from './bot';
-import { FOCUS_DELAY, MAX_MANA, REGEN_FAST, REGEN_SLOW, STEP, cast, createCombat, step } from './combat';
+import { FOCUS_DELAY, MAX_MANA, REGEN_FAST, REGEN_SLOW, STEP, cast, concede, createCombat, step } from './combat';
+import { SAVE_VERSION, parseRunSave } from '../data/runSave';
 import { enterRoom, finishRoom, maxRunXp, newRun } from './run';
 import { addXp, parseProfile, recordRun } from '../data/profile';
 import type { CombatState, SpellId } from './types';
 
-const ALL: SpellId[] = ['mend', 'rejuv', 'ward'];
+const ALL: SpellId[] = ['heal', 'renew', 'shield'];
 const run = (s: CombatState, seconds: number) => { for (let t = 0; t < seconds - 1e-9; t += STEP) s = step(s).state; return s; };
 const hurt = (s: CombatState, i: number, hp: number) => { const c = structuredClone(s); c.party[i].hp = hp; return c; };
 
@@ -24,76 +25,76 @@ describe('determinism', () => {
   it('does not change the state passed in', () => {
     const s = createCombat(ROOMS[0], ALL, 7);
     const copy = structuredClone(s);
-    step(s); cast(s, 'mend', TANK);
+    step(s); cast(s, 'heal', TANK);
     expect(s).toEqual(copy);
   });
 });
 
 describe('spells', () => {
-  it('Mend casts for 1.5s, then heals and costs mana', () => {
+  it('Heal casts for 1.5s, then heals and costs mana', () => {
     let s = hurt(createCombat(ROOMS[0], ALL, 1), 3, 100); // the hunter takes no auto-attacks
-    const r = cast(s, 'mend', 3);
-    expect(r.events[0]).toMatchObject({ type: 'castStart', spell: 'mend' });
+    const r = cast(s, 'heal', 3);
+    expect(r.events[0]).toMatchObject({ type: 'castStart', spell: 'heal' });
     s = run(r.state, 1.4);
     expect(s.party[3].hp).toBe(100);
     s = run(s, 0.15);
     expect(s.party[3].hp).toBe(380);
-    expect(s.stats.manaSpent).toBe(SPELLS.mend.cost);
+    expect(s.stats.manaSpent).toBe(SPELLS.heal.cost);
   });
   it('counts overhealing', () => {
     let s = hurt(createCombat(ROOMS[0], ALL, 1), 3, 450);
-    s = run(cast(s, 'mend', 3).state, 1.55);
+    s = run(cast(s, 'heal', 3).state, 1.55);
     expect(s.stats.healing).toBe(50);
     expect(s.stats.overhealing).toBe(230);
   });
-  it('Rejuvenate heals 250 over 10 ticks', () => {
+  it('Renew heals 250 over 10 ticks', () => {
     let s = hurt(createCombat(ROOMS[0], ALL, 1), 3, 100);
-    s = cast(s, 'rejuv', 3).state;
+    s = cast(s, 'renew', 3).state;
     expect(s.gcd).toBeGreaterThan(0);
     s = run(s, 10.05);
     expect(s.party[3].hp).toBeCloseTo(350);
     expect(s.party[3].hot).toBeNull();
   });
-  it('Ward absorbs damage and leaves Ward Fatigue on its target only', () => {
+  it('Power Word: Shield absorbs damage and leaves Weakened Soul on its target only', () => {
     let s = createCombat(ROOMS[0], ALL, 1);
-    s = cast(s, 'ward', TANK).state;
+    s = cast(s, 'shield', TANK).state;
     expect(s.party[TANK].absorb).toBe(320);
-    expect(s.party[TANK].wardLock).toBe(15);
+    expect(s.party[TANK].weakenedSoul).toBe(15);
     s = run(s, 1.5);
-    expect(cast(s, 'ward', TANK).events[0]).toMatchObject({ type: 'rejected', reason: 'locked' });
-    expect(cast(s, 'ward', 1).events[0]).toMatchObject({ type: 'instant', spell: 'ward', target: 1 });
+    expect(cast(s, 'shield', TANK).events[0]).toMatchObject({ type: 'rejected', reason: 'locked' });
+    expect(cast(s, 'shield', 1).events[0]).toMatchObject({ type: 'instant', spell: 'shield', target: 1 });
     s = run(s, 4);
     expect(s.stats.absorbed).toBe(320);
     expect(s.party[TANK].absorb).toBe(0);
   });
-  it('Ward Fatigue blocks Ward but not heals, and wears off after 15s', () => {
+  it('Weakened Soul blocks Shield but not heals, and wears off after 15s', () => {
     let s = hurt(createCombat(ROOMS[0], ALL, 1), 3, 100);
-    s = cast(s, 'ward', 3).state;
+    s = cast(s, 'shield', 3).state;
     s = run(s, 1.05);
-    s = cast(s, 'rejuv', 3).state;
+    s = cast(s, 'renew', 3).state;
     expect(s.party[3].hot).not.toBeNull();
     s = run(s, 1.6);
-    s = cast(s, 'mend', 3).state;
-    expect(s.cast).toMatchObject({ spell: 'mend', target: 3 });
+    s = cast(s, 'heal', 3).state;
+    expect(s.cast).toMatchObject({ spell: 'heal', target: 3 });
     s = run(s, 12.5);
-    expect(s.party[3].wardLock).toBe(0);
-    expect(cast(s, 'ward', 3).events[0]).toMatchObject({ type: 'instant' });
+    expect(s.party[3].weakenedSoul).toBe(0);
+    expect(cast(s, 'shield', 3).events[0]).toMatchObject({ type: 'instant' });
   });
   it('rejects unknown spells, dead targets, busy casts and no mana', () => {
-    let s = createCombat(ROOMS[0], ['mend'], 1);
-    expect(cast(s, 'ward', TANK).events[0]).toMatchObject({ reason: 'unknown' });
-    expect(cast(hurt(s, 1, 0), 'mend', 1).events[0]).toMatchObject({ reason: 'dead' });
-    const casting = cast(s, 'mend', TANK).state;
-    expect(cast(casting, 'mend', 1).events[0]).toMatchObject({ reason: 'busy' });
+    let s = createCombat(ROOMS[0], ['heal'], 1);
+    expect(cast(s, 'shield', TANK).events[0]).toMatchObject({ reason: 'unknown' });
+    expect(cast(hurt(s, 1, 0), 'heal', 1).events[0]).toMatchObject({ reason: 'dead' });
+    const casting = cast(s, 'heal', TANK).state;
+    expect(cast(casting, 'heal', 1).events[0]).toMatchObject({ reason: 'busy' });
     s = structuredClone(s); s.mana = 50;
-    expect(cast(s, 'mend', TANK).events[0]).toMatchObject({ reason: 'oom' });
+    expect(cast(s, 'heal', TANK).events[0]).toMatchObject({ reason: 'oom' });
   });
 });
 
 describe('mana', () => {
   it('regenerates slowly after spending, fast after the delay', () => {
     let s = createCombat(ROOMS[0], ALL, 1);
-    s = cast(s, 'rejuv', 3).state;
+    s = cast(s, 'renew', 3).state;
     const after = s.mana;
     s = run(s, 1);
     expect(s.mana - after).toBeCloseTo(REGEN_SLOW, 0);
@@ -151,10 +152,10 @@ describe('run', () => {
   };
   it('learns spells on entering rooms and is won after the boss', () => {
     let r = newRun(9);
-    expect(enterRoom(r).combat.known).toEqual(['mend']);
+    expect(enterRoom(r).combat.known).toEqual(['heal']);
     while (!r.ended) r = play(r);
     expect(r.ended).toBe('won');
-    expect(r.known).toEqual(['mend', 'rejuv', 'ward']);
+    expect(r.known).toEqual(['heal', 'renew', 'shield']);
     expect(r.totals.xp).toBe(maxRunXp());
   });
   it('a full clear is worth 160 XP: 10 per mob, 100 for the boss', () => {
@@ -180,5 +181,31 @@ describe('profile', () => {
     expect(parseProfile('{"xp":120.7,"runs":-3,"wins":"x"}')).toEqual({ xp: 120, runs: 0, wins: 0 });
     const p = recordRun(addXp(parseProfile('{"xp":40}'), 30), true);
     expect(p).toEqual({ xp: 70, runs: 1, wins: 1 });
+  });
+});
+
+describe('pause and saving', () => {
+  it('giving up ends the fight as a wipe and keeps XP from kills so far', () => {
+    let s = createCombat(ROOMS[0], ALL, 1);
+    s.enemies[0].hp = 1;
+    s = step(s).state;
+    const r = concede(s);
+    expect(r.events).toEqual([{ type: 'outcome', outcome: 'wipe' }]);
+    expect(finishRoom(newRun(1), r.state)).toMatchObject({ ended: 'wiped', totals: { xp: 10 } });
+  });
+  it('a saved fight round-trips through JSON and carries on identically', () => {
+    const { run: r, combat } = enterRoom(newRun(5));
+    const mid = run(combat, 3);
+    const back = parseRunSave(JSON.stringify({ v: SAVE_VERSION, run: r, combat: mid, target: 2 }))!;
+    expect(back.target).toBe(2);
+    expect(autoPlay(back.combat!).state).toEqual(autoPlay(mid).state);
+  });
+  it('ignores old, finished or broken saves', () => {
+    const { run: r, combat } = enterRoom(newRun(5));
+    expect(parseRunSave(null)).toBeNull();
+    expect(parseRunSave('{oops')).toBeNull();
+    expect(parseRunSave(JSON.stringify({ v: SAVE_VERSION - 1, run: r, combat, target: 0 }))).toBeNull();
+    expect(parseRunSave(JSON.stringify({ v: SAVE_VERSION, run: { ...r, ended: 'won' }, combat: null, target: 0 }))).toBeNull();
+    expect(parseRunSave(JSON.stringify({ v: SAVE_VERSION, run: r, combat: null, target: 0 }))).toMatchObject({ combat: null });
   });
 });

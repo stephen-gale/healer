@@ -74,7 +74,13 @@ canvas{display:block;width:100%;aspect-ratio:240/150;image-rendering:pixelated}
 
 .manaword{color:#8fc8ff}
 #built{display:block;font-size:12px;color:var(--dim);margin-top:10px}
-.where{text-align:right}
+.where{text-align:right;margin-left:auto}
+#pauseBtn{flex:none;width:44px;height:44px;margin:-4px -6px -4px 0;border:2px solid var(--edge);border-radius:9px;background:linear-gradient(#2c2440,#1b1628);display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer}
+#pauseBtn[hidden]{display:none}
+#pauseBtn i{display:block;width:5px;height:16px;background:var(--ink);border-radius:1px}
+#pauseBtn:active{transform:scale(.94)}
+.card .hint{font-size:13px;color:var(--dim)}
+.btn.alt{display:block;margin:14px auto 0;background:none;color:var(--dim);box-shadow:none;border:2px solid var(--edge);font-size:15px;padding:8px 18px;min-height:44px}
 #xp{font:12px Silkscreen,monospace;color:var(--gold);margin-top:2px}
 .xpbox{border:2px solid var(--gold);border-radius:10px;background:#2e2210;padding:8px 10px;margin:12px auto;max-width:260px}
 .xpbox b{display:block;color:var(--gold);font-size:22px;font-family:Silkscreen,monospace;font-weight:400}

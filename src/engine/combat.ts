@@ -25,7 +25,7 @@ export function createCombat(room: RoomDef, known: SpellId[], seed: number): Com
     cast: null, aoeTimer: room.aoe?.first ?? 0, aoeWarned: false, pending: [],
     stats: { healing: 0, overhealing: 0, manaSpent: 0, absorbed: 0, time: 0, xp: 0 }, outcome: null,
   };
-  s.party = PARTY.map(def => ({ def, hp: def.maxHp, absorb: 0, hot: null, wardLock: 0, attackTimer: roll(s, 0, ATTACK_ANIM) }));
+  s.party = PARTY.map(def => ({ def, hp: def.maxHp, absorb: 0, hot: null, weakenedSoul: 0, attackTimer: roll(s, 0, ATTACK_ANIM) }));
   s.enemies = room.enemies.map(def => ({
     def, hp: def.hp, maxHp: def.hp, dead: false, attackTimer: roll(s, 0.4, def.every),
     bigTimer: def.big?.first ?? 0, boltTimer: def.bolt?.first ?? 0, casting: null,
@@ -51,7 +51,7 @@ export function cast(state: CombatState, spell: SpellId, target: number): Result
   if (!m || m.hp <= 0) return reject('dead');
   if (s.cast || s.gcd > 0) return reject('busy');
   if ((s.cooldowns[spell] ?? 0) > 0) return reject('cooldown');
-  if (def.lockout && m.wardLock > 0) return reject('locked');
+  if (def.lockout && m.weakenedSoul > 0) return reject('locked');
   if (s.mana < def.cost) return reject('oom');
 
   if (def.cast > 0) {
@@ -64,7 +64,7 @@ export function cast(state: CombatState, spell: SpellId, target: number): Result
   if (def.cooldown) s.cooldowns[spell] = def.cooldown;
   if (def.hot && def.ticks) m.hot = { ticksLeft: def.ticks, tickTimer: 0, perTick: def.hot / def.ticks };
   if (def.absorb) m.absorb = def.absorb;
-  if (def.lockout) m.wardLock = def.lockout.seconds;
+  if (def.lockout) m.weakenedSoul = def.lockout.seconds;
   ev.push({ type: 'instant', spell, target });
   return { state: s, events: ev };
 }
@@ -99,13 +99,13 @@ export function step(state: CombatState, dt = STEP): Result {
 
   // Heals over time, and debuffs wearing off.
   s.party.forEach((m, i) => {
-    m.wardLock = Math.max(0, m.wardLock - dt);
+    m.weakenedSoul = Math.max(0, m.weakenedSoul - dt);
     if (!m.hot) return;
     m.hot.tickTimer += dt;
     if (m.hot.tickTimer >= 1) {
       m.hot.tickTimer -= 1;
       m.hot.ticksLeft -= 1;
-      heal(s, ev, i, m.hot.perTick, 'rejuv');
+      heal(s, ev, i, m.hot.perTick, 'renew');
     }
     if (m.hot && m.hot.ticksLeft <= 0) m.hot = null;
   });
@@ -187,6 +187,16 @@ export function step(state: CombatState, dt = STEP): Result {
   return { state: s, events: ev };
 }
 
+/** Give up the fight: it ends as a wipe (the run ends, XP from kills so far is kept). */
+export function concede(state: CombatState): Result {
+  if (state.outcome) return { state, events: [] };
+  const s = structuredClone(state);
+  s.outcome = 'wipe';
+  s.cast = null;
+  s.pending = [];
+  return { state: s, events: [{ type: 'outcome', outcome: 'wipe' }] };
+}
+
 function spend(s: CombatState, cost: number) {
   s.mana -= cost;
   s.lastSpend = s.time;
@@ -213,5 +223,5 @@ function damage(s: CombatState, ev: GameEvent[], target: number, raw: number, so
   s.stats.absorbed += absorbed;
   m.hp = Math.max(0, m.hp - amount);
   ev.push({ type: 'damage', target, amount, absorbed, source });
-  if (m.hp <= 0) { m.hot = null; m.absorb = 0; m.wardLock = 0; ev.push({ type: 'death', target }); }
+  if (m.hp <= 0) { m.hot = null; m.absorb = 0; m.weakenedSoul = 0; ev.push({ type: 'death', target }); }
 }

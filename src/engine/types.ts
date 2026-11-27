@@ -1,11 +1,13 @@
 // Shapes shared by the engine, the content tables and the UI.
 
-export type SpellId = 'mend' | 'rejuv' | 'ward';
+export type SpellId = 'heal' | 'renew' | 'shield';
 export type Range = readonly [number, number];
 
 export interface SpellDef {
   id: SpellId;
   name: string;
+  /** Shorter name for the spell button, if the full one is long. */
+  short?: string;
   cost: number;
   /** Cast time in seconds; 0 = instant. */
   cast: number;
@@ -76,8 +78,8 @@ export interface Member {
   hp: number;
   absorb: number;
   hot: Hot | null;
-  /** Seconds left on Ward Fatigue (can't be Warded again). */
-  wardLock: number;
+  /** Seconds left on Weakened Soul (can't be shielded again). */
+  weakenedSoul: number;
   /** Counts down to the next attack animation (damage itself is continuous). */
   attackTimer: number;
 }

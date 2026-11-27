@@ -1,28 +1,29 @@
 // Game content: spells, the party and the rooms of the first dungeon.
+// You play a Priest: spells use the WoW Priest's names and work like them.
 // The engine reads these tables; add content here rather than in the engine.
 import type { MemberDef, RoomDef, SpellDef, SpellId } from '../engine/types';
 
 export const SPELLS: Record<SpellId, SpellDef> = {
-  mend: {
-    id: 'mend', name: 'Mend', cost: 110, cast: 1.5, heal: 280,
+  heal: {
+    id: 'heal', name: 'Heal', cost: 110, cast: 1.5, heal: 280,
     summary: 'Big heal · 1.5s',
     learnText: 'Heals 280 after a 1.5 second cast.',
   },
-  rejuv: {
-    id: 'rejuv', name: 'Rejuvenate', cost: 70, cast: 0, hot: 250, ticks: 10,
+  renew: {
+    id: 'renew', name: 'Renew', cost: 70, cast: 0, hot: 250, ticks: 10,
     summary: 'Heal over 10s',
     learnText: 'Instant and cheap. Heals 250 over 10 seconds. Good for keeping the whole group topped up.',
   },
-  ward: {
-    id: 'ward', name: 'Ward', cost: 90, cast: 0, absorb: 320,
-    lockout: { name: 'Ward Fatigue', seconds: 15 },
+  shield: {
+    id: 'shield', name: 'Power Word: Shield', short: 'PW: Shield', cost: 90, cast: 0, absorb: 320,
+    lockout: { name: 'Weakened Soul', seconds: 15 },
     summary: 'Shield · 15s lock',
-    learnText: 'Instant shield that absorbs 320 damage. Leaves Ward Fatigue: the same person can\'t be Warded again for 15 seconds, though heals still land. Cast it on the tank just before Crushing Blow.',
+    learnText: 'Instant shield that absorbs 320 damage. Leaves Weakened Soul: the same person can\'t be shielded again for 15 seconds, though heals still land. Cast it on the tank just before Crushing Blow.',
   },
 };
 
 /** Spell bar order. */
-export const SPELL_ORDER: SpellId[] = ['mend', 'rejuv', 'ward'];
+export const SPELL_ORDER: SpellId[] = ['heal', 'renew', 'shield'];
 
 /** Party order matters: index 0 is the tank, index 4 is you (the healer). */
 export const PARTY: MemberDef[] = [
@@ -41,18 +42,18 @@ const shroom = (every: number) => ({ kind: 'shroom' as const, name: 'Sporeling',
 export const ROOMS: RoomDef[] = [
   {
     id: 'warren', name: 'Room 1 · Goblin Warren',
-    tip: 'Brom is targeted. Tap Mend once he has taken real damage: healing a nearly full bar wastes mana.',
+    tip: 'Brom is targeted. Tap Heal once he has taken real damage: healing a nearly full bar wastes mana.',
     enemies: [goblin(2), goblin(2.1), goblin(1.9)],
   },
   {
-    id: 'hollow', name: 'Room 2 · Fungal Hollow', unlock: 'rejuv',
-    tip: 'Spore Burst hits everyone. Target people and put Rejuvenate on them before it lands.',
+    id: 'hollow', name: 'Room 2 · Fungal Hollow', unlock: 'renew',
+    tip: 'Spore Burst hits everyone. Target people and put Renew on them before it lands.',
     aoe: { name: 'Spore Burst', every: 7, damage: [55, 80], first: 5, warnAt: 2 },
     enemies: [shroom(2.2), shroom(2.3), shroom(2.1)],
   },
   {
-    id: 'gorvak', name: 'Boss · Gorvak the Crusher', unlock: 'ward', boss: true,
-    tip: 'Watch the cast bar. Ward Brom just before Crushing Blow lands, not after.',
+    id: 'gorvak', name: 'Boss · Gorvak the Crusher', unlock: 'shield', boss: true,
+    tip: 'Watch the cast bar. Shield Brom just before Crushing Blow lands, not after.',
     enemies: [{
       kind: 'ogre', name: 'Gorvak', hp: 3600, xp: 100, hit: [85, 115], every: 2,
       big: { name: 'Crushing Blow', every: 13, cast: 2.5, damage: 520, first: 8 },
