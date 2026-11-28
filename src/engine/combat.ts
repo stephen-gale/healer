@@ -3,7 +3,7 @@
 import { HEALER, PARTY, SPELLS, TANK } from '../data/content';
 import { roll } from './rng';
 import { power, scaleMember, scaleRoom } from './scaling';
-import { spellAt } from './ranks';
+import { rankAt, spellRank } from './ranks';
 import type { CombatState, GameEvent, Member, Result, RoomDef, SpellId } from './types';
 
 /** Fixed simulation timestep, in seconds. */
@@ -65,8 +65,8 @@ export function createCombat(baseRoom: RoomDef, known: SpellId[], seed: number, 
   return s;
 }
 
-/** What a spell costs and does for you in this fight (your rank of it). */
-export const spellNow = (s: CombatState, spell: SpellId) => spellAt(spell, s.level);
+/** What a spell costs and does for you in this fight: a chosen rank, or by default your highest. */
+export const spellNow = (s: CombatState, spell: SpellId, rank?: number) => spellRank(spell, rank ?? rankAt(spell, s.level));
 
 /** Fast regen is on: no mana spent for FOCUS_DELAY seconds. */
 export const isFocused = (s: CombatState) => s.time - s.lastSpend > FOCUS_DELAY;
@@ -74,8 +74,8 @@ export const isFocused = (s: CombatState) => s.time - s.lastSpend > FOCUS_DELAY;
 /** Seconds left on a heal over time, for display. */
 export const hotRemaining = (m: Member) => (m.hot ? m.hot.ticksLeft - m.hot.tickTimer : 0);
 
-/** Start casting a spell on a party member. */
-export function cast(state: CombatState, spell: SpellId, target: number): Result {
+/** Start casting a spell on a party member: a chosen rank (from the spell bar), or your highest. */
+export function cast(state: CombatState, spell: SpellId, target: number, chosenRank?: number): Result {
   const s = structuredClone(state);
   const ev: GameEvent[] = [];
   const def = SPELLS[spell];
@@ -84,16 +84,17 @@ export function cast(state: CombatState, spell: SpellId, target: number): Result
   if (s.outcome) return reject('over');
   if (!healerAlive(s)) return reject('fallen');
   if (!s.known.includes(spell)) return reject('unknown');
+  if (chosenRank !== undefined && (chosenRank < 1 || chosenRank > rankAt(spell, s.level))) return reject('unknown');
   if (!m || m.hp <= 0) return reject('dead');
   if (s.cast || s.gcd > 0) return reject('busy');
   if ((s.cooldowns[spell] ?? 0) > 0) return reject('cooldown');
   if (def.lockout && m.weakenedSoul > 0) return reject('locked');
-  const rank = spellNow(s, spell);
+  const rank = spellNow(s, spell, chosenRank);
   if (s.mana < rank.cost) return reject('oom');
 
   if (def.cast > 0) {
-    s.cast = { spell, target, elapsed: 0 };
-    ev.push({ type: 'castStart', spell, target });
+    s.cast = { spell, rank: rank.rank, target, elapsed: 0 };
+    ev.push({ type: 'castStart', spell, rank: rank.rank, target });
     return { state: s, events: ev };
   }
   spend(s, rank.cost);
@@ -125,10 +126,10 @@ export function step(state: CombatState, dt = STEP): Result {
     const def = SPELLS[s.cast.spell];
     s.cast.elapsed += dt;
     if (s.cast.elapsed >= def.cast) {
-      const { spell, target } = s.cast;
+      const { spell, target, rank: castRank } = s.cast;
       s.cast = null;
       s.gcd = CAST_RECOVERY;
-      const rank = spellNow(s, spell);
+      const rank = spellRank(spell, castRank);
       if (s.mana >= rank.cost) {
         spend(s, rank.cost);
         ev.push({ type: 'castEnd', spell, target });

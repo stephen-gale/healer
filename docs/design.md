@@ -8,7 +8,7 @@ Dungeon Healer is a **World of Warcraft healer crossed with Hades**:
 
 You play the healer; the party fights on its own.
 
-Spell names are the WoW Priest's own. Other names (patrons, places) are working names; all art is original.
+Spells are modelled on the WoW Priest's, with our own names. Other names (patrons, places) are working names; all art is original.
 
 ## Decisions (Steve)
 
@@ -19,8 +19,11 @@ Spell names are the WoW Priest's own. Other names (patrons, places) are working 
 | 2026-11-27 | Hosted on GitHub Pages, installable as an app. |
 | 2026-11-27 | **WoW healer × Hades:** the WoW Priest inspires the spells and mechanics, Hades the gameplay and progression. For now the only healer is a Priest; other healer classes may come later. Spells use the Priest's own names (Heal, Renew, Power Word: Shield, Weakened Soul). |
 | 2026-11-28 | **Power levelling:** only you scale with your level; the tank and damage dealers are always at the dungeon's level. A level 20 in a level 1 dungeon finds healing very easy, but enemies aren't one-shot. |
+| 2026-11-28 | **Spells and ranks at the Classic Priest's levels**, level for level (Lesser Heal 1/4/10, Shield 6/12/18, Renew 8/14/20, Heal 16, Flash Heal 20), so they feel as spread out as WoW. Heal and Flash Heal added. |
+| 2026-11-28 | **Our own spell names** with the same feel: Lesser Mend, Mend, Rapid Mend, Renewal, Word of Warding, Frayed Soul. |
+| 2026-11-28 | **Spellbook:** every learned rank; place any rank in any of six slots (low and high ranks side by side). Open from Home and the pause menu. Learning a rank upgrades the bar like WoW. |
 | 2026-11-28 | **Spell ranks:** levelling up teaches higher ranks that heal more and cost more mana, scaled with level (Heal ranks at 1/5/9/13/17, Shield 2/6/10/14/18, Renew 4/8/12/16/20). Mana pool and regen grow with level. |
-| 2026-11-28 | **Spells learned by level** like a WoW class trainer: Heal 1, Power Word: Shield 2, Renew 4. No more learning spells during a run. |
+| 2026-11-28 | **Spells learned by level** like a WoW class trainer (levels later matched to Classic, see above). No more learning spells during a run. |
 | 2026-11-28 | **Dungeons with level brackets:** five themed dungeons (own mobs and boss), overlapping brackets so there are options; Start run picks one for your level (manual choice later). **Level cap 20 for now.** |
 | 2026-11-28 | **Time in dungeons** stat, shared across characters (alts later). |
 | 2026-11-28 | **Not instant game over:** a wipe is the whole party dying. If the tank falls, enemies plough through the damage dealers (no armour, 1.5× damage); if you fall, the party fights on without healing. A clear revives everyone at full health. |
@@ -31,23 +34,26 @@ Spell names are the WoW Priest's own. Other names (patrons, places) are working 
 | 2026-11-27 | **Target first, then spell** (like World of Warcraft): tap a party member, then the spell. Everything down to the spell bar must fit on Steve's phone screen without scrolling; tips float over the scene instead of taking a row. |
 | 2026-11-27 | **First release stays very simple:** the 2 mob rooms and the boss. A wipe ends the run; XP is kept after a wipe or a win (10 per basic mob, 100 for the boss). Everything else is added one piece at a time so each can be tested properly. |
 
-## Spells: the WoW Priest
+## Spells: modelled on the WoW Priest
 
-You play a Priest, and spells use the Priest's own names and work like them (Steve, 27 Nov 2026). ✅ = in the game.
+Spells work like the Classic WoW Priest's and are learned at the same levels, but have our own names that keep the feel
+(Steve, 28 Nov 2026). ✅ = in the game.
 
-| Spell | Role |
-|---|---|
-| ✅ Heal | Steady, efficient direct heal with a cast time. |
-| ✅ Renew | Instant heal over time. |
-| ✅ Power Word: Shield | Instant absorb; leaves Weakened Soul (15 s), so the same person can't be shielded again. |
-| Flash Heal | Fast cast, expensive: for emergencies. |
-| Greater Heal | Slow, big, the most healing per mana. |
-| Prayer of Mending | Heals whoever is hit next, then jumps to another party member. |
-| Circle of Healing | Instant heal on the most injured few; cooldown. |
-| Guardian Spirit | Stops the target dying once and boosts heals on them; long cooldown. |
-| Inner Focus | Next spell costs no mana. |
-| Shadowfiend | Restores mana over a few seconds; long cooldown. |
-| Purify | Removes a harmful effect (for enemies that apply debuffs). |
+| Ours | Modelled on | Learned at |
+|---|---|---|
+| ✅ Lesser Mend | Lesser Heal | 1 (ranks 4, 10) |
+| ✅ Word of Warding (+ Frayed Soul) | Power Word: Shield (+ Weakened Soul) | 6 (ranks 12, 18) |
+| ✅ Renewal | Renew | 8 (ranks 14, 20) |
+| ✅ Mend | Heal | 16 |
+| ✅ Rapid Mend | Flash Heal | 20 |
+| Greater Mend | Greater Heal | 40 (when the cap rises) |
+| Circle of Prayer | Prayer of Healing | 30 |
+| Echoing Prayer | Prayer of Mending | later |
+| Radiant Circle | Circle of Healing | later |
+| Spirit Ward | Guardian Spirit | later |
+| Clarity | Inner Focus | later |
+| Shade | Shadowfiend | later |
+| Cleanse | Purify / Dispel Magic | later |
 
 Mechanics from the Priest to draw on:
 
@@ -85,9 +91,9 @@ XP is earned from every room cleared (more for elites and bosses) and is always 
 Like Hades' gods: a few patrons, each with a theme, offering upgrades to your spells. Each offer is 3 boons from one
 patron, with rarities (common → rare → epic → legendary) that scale the numbers. Ideas:
 
-- **The Dawn** (direct healing): Heal heals more; critical Heals refund mana; Heal also heals a second target.
-- **The Grove** (heals over time): Renew lasts longer; it jumps to a new target when it ends; ticks can crit.
-- **The Tide** (mana and shields): Power Word: Shield absorbs more; a shield breaking restores mana; faster regen after a shield.
+- **The Dawn** (direct healing): Mend heals more; critical Mends refund mana; Mend also heals a second target.
+- **The Grove** (heals over time): Renewal lasts longer; it jumps to a new target when it ends; ticks can crit.
+- **The Tide** (mana and shields): Word of Warding absorbs more; a ward breaking restores mana; faster regen after a ward.
 - Duo boons later, when you hold boons from two patrons.
 
 ## Stats and gear

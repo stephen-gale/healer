@@ -15,7 +15,11 @@ export function botChoice(s: CombatState): { spell: SpellId; target: number } | 
   const bigComing = s.enemies.some(e => e.casting);
   if (bigComing && tank.absorb <= 0 && tank.weakenedSoul <= 0 && can(s, 'shield')) return { spell: 'shield', target: TANK };
   const lowest = [...alive].sort((a, b) => a.pct - b.pct)[0];
-  if (lowest && lowest.pct < 0.55 && can(s, 'heal')) return { spell: 'heal', target: lowest.i };
+  if (lowest && lowest.pct < 0.3 && can(s, 'flashHeal')) return { spell: 'flashHeal', target: lowest.i };
+  if (lowest && lowest.pct < 0.55) {
+    if (can(s, 'heal')) return { spell: 'heal', target: lowest.i };
+    if (can(s, 'lesserHeal')) return { spell: 'lesserHeal', target: lowest.i };
+  }
   const needsHot = alive.filter(x => x.pct < 0.85 && !x.m.hot).sort((a, b) => a.pct - b.pct)[0];
   if (needsHot && s.mana > 0.3 * s.maxMana && can(s, 'renew')) return { spell: 'renew', target: needsHot.i };
   return null;

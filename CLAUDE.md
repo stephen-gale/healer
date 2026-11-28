@@ -24,6 +24,7 @@ Combat rules and numbers: `docs/mechanics.md`.
   the spell bar must fit in 393 × 744 (his screen with Chrome's address bar) without scrolling; `npm run shot` checks it.
 - The build is one self-contained `dist/index.html` (shareable as a file) plus `public/` (manifest, icons, service
   worker). Bump `VERSION` in `public/sw.js` when adding or removing files in `public/`.
-- Spells use the WoW Priest's own names and work like them (Steve's call). Everything else (enemies, places, patrons,
-  art) is our own; Hades is inspiration for the loop, not a source of names or art.
+- Spells are modelled on the Classic WoW Priest's and learned at the same levels, but with **our own names** that keep
+  the feel (Lesser Mend, Mend, Rapid Mend, Renewal, Word of Warding, Frayed Soul): never reuse WoW's spell names.
+  Everything else (enemies, places, patrons, art) is our own too; Hades inspires the loop, not names or art.
 - Uses UK English.

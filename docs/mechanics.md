@@ -30,35 +30,40 @@ numbers live in `src/data/content.ts`. Update both together.
 
 ## Your spells
 
-Spells are **learned by level**, like visiting a WoW class trainer: Heal at level 1, **Power Word: Shield at level 2**,
-**Renew at level 4** (the Priest's own order). A run uses the spells you knew when it started; a spell learned mid-run is
-ready from the next run. Locked spells show their level on the spell bar; the home screen shows the next spell to learn,
-and the level-up banner announces new ones.
+Spells are modelled on the Classic WoW Priest's, with **our own names**, and you learn them, and every rank, at the same
+levels as a Classic Priest at the trainer (our cap of 20 is WoW's first 20 levels). Your level, spells and ranks update
+at the start of each room, so anything learned mid-run is ready for the next room.
 
-**Ranks.** Levelling up also teaches higher ranks of the spells you know, as in WoW (`src/engine/ranks.ts`). A rank heals
-(or shields) more and costs more mana, both scaled to the level it's learned at (power at a level, see Level scaling).
-The spell bar shows each spell's rank and cost; the level-up banner shows the new numbers.
-
-| Spell | Rank I | II | III | IV | V |
-|---|---|---|---|---|---|
-| Heal | level 1: 280 for 110 | 5: 392 for 154 | 9: 504 for 198 | 13: 616 for 242 | 17: 728 for 286 |
-| Power Word: Shield | 2: 352 for 99 | 6: 480 for 135 | 10: 608 for 171 | 14: 736 for 207 | 18: 864 for 243 |
-| Renew | 4: 325 for 91 | 8: 425 for 119 | 12: 525 for 147 | 16: 625 for 175 | 20: 725 for 203 |
-
-The tables below give the rank I numbers at level 1 (the base the ranks scale from).
-
-
-| Spell | Level | Cost | Cast | Effect |
+| Ours | Modelled on | Cast | Effect (rank I, level 1 numbers) | Ranks at levels |
 |---|---|---|---|---|
-| Heal | 1 | 110 | 1.5 s | Heals 280 when the cast finishes. Mana is taken at the end of the cast. |
-| Renew | 4 | 70 | Instant | Heals 250 over 10 ticks, one per second. Recasting replaces it. |
-| Power Word: Shield | 2 | 90 | Instant | Absorbs the next 320 damage. Leaves **Weakened Soul** on the target for 15 s: they can't be shielded again until it wears off, but heals still land. No cooldown, so you can Shield different people back to back. |
+| Lesser Mend | Lesser Heal | 1.5 s | Heals 280 for 110 mana | 1, 4, 10 |
+| Word of Warding | Power Word: Shield | Instant | Absorbs 320 for 90; leaves **Frayed Soul** (Weakened Soul): that person can't be warded again for 15 s, heals still land | 6, 12, 18 |
+| Renewal | Renew | Instant | Heals 250 over 10 ticks (one a second) for 70; recasting replaces it | 8, 14, 20 |
+| Mend | Heal | 2.5 s | Heals 600 for 200: the most healing per mana | 16 |
+| Rapid Mend | Flash Heal | 1 s | Heals 280 for 150: fast but expensive | 20 |
+
+Higher ranks of each come after 20 (Word of Warding 24, Renewal 26, Mend 22 and 28, Rapid Mend 26…) when the cap rises.
+
+**Ranks** (`src/engine/ranks.ts`): each rank heals or wards more and costs more mana, both scaled to the level it's learned
+at (power at that level, see Level scaling). For example Lesser Mend: rank I 280 for 110, rank II (level 4) 364 for 143,
+rank III (level 10) 532 for 209. Mana and costs are taken when a cast finishes.
 
 - Instant spells trigger a 1 s global cooldown; a finished cast a 0.3 s pause.
-- You can't start a spell while casting, during the global cooldown, on a dead target, without enough mana, while
-  it's on cooldown, or (Shield) on someone with Weakened Soul.
-- The frame shows Weakened Soul as ⊘ with the seconds left, and the Shield button's sweep shows it for your current target.
+- You can't start a spell while casting, during the global cooldown, on a dead target, without enough mana, while it's
+  on cooldown, a rank you haven't learned, or (Word of Warding) on someone with Frayed Soul.
+- The frame shows Frayed Soul as ⊘ with the seconds left; a Word of Warding button's sweep shows it for your target.
 - Healing past full health counts as **overhealing**.
+
+## Spellbook and spell bar
+
+- The spell bar has **six slots** (two rows of three). Each slot holds one rank of one spell, so a cheap low rank and an
+  expensive high rank of the same spell can sit side by side.
+- The **Spellbook** (from the home screen, or the pause menu mid-fight) lists every rank of every spell you've learned.
+  Tap a rank, then a slot, to place it; tap a spell on the bar to pick it up, then another slot to move it (swapping), or
+  **Remove from bar**. **Reset bar** goes back to one of each spell at its highest rank. Changes save as you make them
+  (`src/data/hotbar.ts`, saved with the character in `healer-profile`).
+- Like WoW, a new spell goes into the first empty slot, and a new rank upgrades slots holding the rank below it; a lower
+  rank you placed on purpose stays.
 
 ## Mana
 
@@ -84,7 +89,7 @@ See **Dungeons** below for every room's enemies.
 - **The tank falls:** the fight goes on. Enemies turn on whoever has the most threat: the hardest-hitting damage
   dealer still standing (Ysolde, then Kestrel, then Fenn), and you last. Hits meant for the tank do **1.5×** to anyone
   else (no armour), so damage dealers drop fast. Their frame shows ⚔ while they have aggro.
-- **You fall:** the party fights on, but nobody can heal them; spells are greyed out. A Heal being cast is lost.
+- **You fall:** the party fights on, but nobody can heal them; spells are greyed out. A spell being cast is lost.
 - After a clear, **everyone is revived at full health** (and you at full mana) for the next room.
 - **Clear:** every enemy is dead. Clearing the boss wins the run.
 

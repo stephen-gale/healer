@@ -8,11 +8,13 @@ import { addDungeonTime, formatDuration, loadAccount, saveAccount } from './data
 import { STEP, aggroTarget, cast, concede, step } from './engine/combat';
 import { HEALER, TANK } from './data/content';
 import { newSeed } from './engine/rng';
-import { enterRoom, finishRoom, newRun, runDungeon, type RunState } from './engine/run';
-import { addXp, bossDefeated, loadProfile, runStarted, saveProfile } from './data/profile';
+import { atLevel, enterRoom, finishRoom, newRun, runDungeon, type RunState } from './engine/run';
+import { openSpellbook } from './ui/spellbook';
+import type { Slot } from './data/hotbar';
+import { addXp, bossDefeated, loadProfile, runStarted, saveProfile, setHotbar } from './data/profile';
 import { levelFromXp } from './data/levels';
 import { clearRunSave, loadRunSave, saveRun } from './data/runSave';
-import type { CombatState, GameEvent, SpellId } from './engine/types';
+import type { CombatState, GameEvent } from './engine/types';
 import { buildFrames, buildSpells, floatText, levelHtml, menu, overlay, overlayOpen, statsHtml, updateHud } from './ui/hud';
 import { H, W, drawScene, fxFromEvents, newFx } from './ui/scene';
 
@@ -38,6 +40,7 @@ const now = () => performance.now() / 1000;
 const warn = (text: string, seconds: number) => { warnText = text; warnUntil = now() + seconds; };
 
 function startRoom() {
+  run = atLevel(run, levelFromXp(profile.xp).level);
   const entered = enterRoom(run);
   run = entered.run;
   mount(entered.combat, 0);
@@ -59,7 +62,7 @@ function mount(c: CombatState, t: number) {
   document.querySelector('#roomName')!.textContent = combat.room.name;
   showXp();
   buildFrames(combat, i => (target = i));
-  buildSpells(combat, castOn);
+  buildSpells(combat, profile.hotbar, castOn);
   pauseBtn.hidden = false;
 }
 
@@ -72,9 +75,21 @@ function pause(title = 'Paused') {
   saveRun(run, combat, target);
   const c = combat!;
   const left = c.enemies.filter(e => !e.dead).length;
-  overlay(`<h2>${title}</h2><p>${runDungeon(run).name}<br>${c.room.name}<br>${left} ${left === 1 ? 'enemy' : 'enemies'} left · ${run.totals.xp + c.stats.xp} XP this run</p>
-    <p class="hint">The fight is frozen until you carry on.</p>`, 'Resume', () => { paused = false; },
-    { label: 'Give up the run', onGo: () => { paused = false; if (combat) { const r = concede(combat); combat = r.state; handle(r.events); } } });
+  menu(`<h2>${title}</h2><p>${runDungeon(run).name}<br>${c.room.name}<br>${left} ${left === 1 ? 'enemy' : 'enemies'} left · ${run.totals.xp + c.stats.xp} XP this run</p>
+    <p class="hint">The fight is frozen until you carry on.</p>`, [
+    { id: 'go', label: 'Resume', onGo: () => { paused = false; } },
+    { id: 'book', label: 'Spellbook', onGo: () => spellbook(c.level, () => { paused = false; pause(title); }), kind: 'alt' },
+    { id: 'alt', label: 'Give up the run', onGo: () => { paused = false; if (combat) { const r = concede(combat); combat = r.state; handle(r.events); } }, kind: 'alt' },
+  ]);
+}
+
+/** Open the Spellbook; changes save as they're made and update the spell bar. */
+function spellbook(level: number, onDone: () => void) {
+  openSpellbook(profile.hotbar, level, bar => {
+    profile = setHotbar(profile, bar);
+    saveProfile(profile);
+    if (combat) buildSpells(combat, profile.hotbar, castOn);
+  }, onDone);
 }
 
 function showXp() {
@@ -82,9 +97,9 @@ function showXp() {
   document.querySelector('#xp')!.textContent = `Lv ${levelFromXp(profile.xp + room).level} · +${run.totals.xp + room} XP`;
 }
 
-function castOn(spell: SpellId) {
+function castOn(slot: Slot) {
   if (!combat || combat.outcome) return;
-  const r = cast(combat, spell, target);
+  const r = cast(combat, slot.spell, target, slot.rank);
   combat = r.state;
   handle(r.events);
 }
@@ -112,15 +127,15 @@ function handle(events: GameEvent[]) {
       case 'rejected':
         if (e.reason === 'fallen') warn("You've fallen and can't cast. Your party fights on without you.", 2);
         if (e.reason === 'dead') warn(`${combat.party[target].def.name} is dead. Tap someone else to target them.`, 1.5);
-        if (e.reason === 'locked') warn(`${combat.party[target].def.name} has Weakened Soul and can't be shielded yet. Heals still work.`, 1.5);
+        if (e.reason === 'locked') warn(`${combat.party[target].def.name} has Frayed Soul and can't be warded yet. Heals still work.`, 1.5);
         if (e.reason === 'oom') warn('Not enough mana! Stop casting for a few seconds to regenerate faster.', 1.5); break;
       case 'enemyCastStart': {
         const on = combat.party[aggroTarget(combat)].def.name;
-        warn(`⚠ ${combat.enemies[e.enemy].def.name} is winding up ${e.name} on ${on}!${combat.known.includes('shield') ? ' Shield them now.' : ''}`, e.duration);
+        warn(`⚠ ${combat.enemies[e.enemy].def.name} is winding up ${e.name} on ${on}!${combat.known.includes('shield') ? ' Ward them now.' : ''}`, e.duration);
         break;
       }
       // Warnings only suggest spells you know.
-      case 'aoeWarning': warn(`${e.name} incoming! ${combat.known.includes('renew') ? 'Get Renew on people now.' : 'Top people up now.'}`, e.in); break;
+      case 'aoeWarning': warn(`${e.name} incoming! ${combat.known.includes('renew') ? 'Get Renewal on people now.' : 'Top people up now.'}`, e.in); break;
       case 'outcome': { const done = combat; setTimeout(() => finish(done), 400); break; }
     }
   }
@@ -171,7 +186,7 @@ const HOW_TO_PLAY = `<details class="how"><summary>How to play</summary><ul>
   <li>The run ends only if the <b>whole party</b> falls. Lose the tank and the enemies tear through the damage dealers; fall yourself and nobody heals them.</li>
   <li>Mana regenerates slowly while you're casting and <b class="manaword">5× faster</b> after 4 seconds without casting. Only heal when it counts.</li>
   <li>Each run is a dungeon: 2 rooms and a boss. Start run picks a dungeon for your level.</li>
-  <li>You learn spells as you level up, like visiting your class trainer: Power Word: Shield at level 2, Renew at level 4.</li>
+  <li>You learn spells and higher ranks as you level up, like visiting your class trainer. Arrange them in the <b>Spellbook</b>: any rank in any of your six slots.</li>
   <li>Every kill earns XP, and <b>you always keep it</b>, win or wipe. Higher dungeons give more.</li>
   <li>Leaving the game pauses it. Your run is saved as you go.</li></ul></details>`;
 
@@ -184,6 +199,7 @@ function home() {
   menu(`<h2 class="title">Dungeon Healer</h2><p>Five go in. You're the reason they come out.</p>
     ${levelHtml(profile.xp)}`, [
     { id: 'start', label: 'Start run', sub: `${d.name} · levels ${d.minLevel}–${d.maxLevel}`, onGo: startRun, kind: 'menu' },
+    { id: 'book', label: 'Spellbook', sub: 'Set up your spell bar', onGo: () => spellbook(levelFromXp(profile.xp).level, home), kind: 'menu' },
     { id: 'talents', label: 'Talents', sub: 'Spend talent points', onGo: talents, kind: 'menu' },
     { id: 'stats', label: 'Stats', onGo: stats, kind: 'menu' },
   ], 'home');

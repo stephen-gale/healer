@@ -46,13 +46,17 @@ Your level (up to 20 for now) makes you stronger: more health and mana, higher s
 
 ## Spells
 
-You learn spells as you level up, like visiting your class trainer, and higher ranks of them every few levels: each rank heals more and costs more mana. Your mana pool grows with your level. The numbers below are rank I.
+Your spells are modelled on a WoW Priest's and learned at the same levels, with our own names. Every few levels you also
+learn a higher rank of a spell, which heals more and costs more mana. Arrange any rank of any spell on your six-slot bar
+in the **Spellbook** (from the home screen or the pause menu).
 
-| Spell | Learned at | Cost | Effect |
-|---|---|---|---|
-| Heal | Level 1 | 110 | Heals 280 · 1.5s cast |
-| Renew | Level 4 | 70 | Heals 250 over 10s · instant |
-| Power Word: Shield | Level 2 | 90 | Absorbs 320 · instant · leaves Weakened Soul (can't be shielded again for 15s; heals still work) |
+| Spell | Learned at | Effect (rank I) |
+|---|---|---|
+| Lesser Mend | Level 1 (ranks at 4, 10) | Heals 280 · 1.5s cast · 110 mana |
+| Word of Warding | Level 6 (ranks at 12, 18) | Absorbs 320 · instant · leaves Frayed Soul (can't be warded again for 15s; heals still work) |
+| Renewal | Level 8 (ranks at 14, 20) | Heals 250 over 10s · instant · 70 mana |
+| Mend | Level 16 | Big heal: 600 · 2.5s cast · 200 mana |
+| Rapid Mend | Level 20 | Fast heal: 280 · 1s cast · 150 mana |
 
 ## Development
 

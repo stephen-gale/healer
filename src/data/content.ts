@@ -3,27 +3,42 @@
 // The engine reads these tables; add content here rather than in the engine.
 import type { DungeonDef, EnemyDef, MemberDef, RoomDef, SpellDef, SpellId } from '../engine/types';
 
+// Spells are modelled on the Classic WoW Priest's, with our own names (Lesser Mend = Lesser Heal, Mend = Heal,
+// Rapid Mend = Flash Heal, Renewal = Renew, Word of Warding = Power Word: Shield, Frayed Soul = Weakened Soul).
+// The levels each rank is learned at follow the Classic Priest trainer, level for level (our cap of 20 is WoW's first
+// 20 levels): Lesser Mend 1/4/10, Word of Warding 6/12/18, Renewal 8/14/20, Mend 16, Rapid Mend 20.
+// Amounts and costs below are rank I at level 1; each rank is scaled to the level it's learned at (src/engine/ranks.ts).
 export const SPELLS: Record<SpellId, SpellDef> = {
-  heal: {
-    id: 'heal', name: 'Heal', level: 1, ranks: [1, 5, 9, 13, 17], cost: 110, cast: 1.5, heal: 280,
-    summary: 'Big heal · 1.5s',
-    learnText: 'Heals 280 after a 1.5 second cast.',
-  },
-  renew: {
-    id: 'renew', name: 'Renew', level: 4, ranks: [4, 8, 12, 16, 20], cost: 70, cast: 0, hot: 250, ticks: 10,
-    summary: 'Heal over 10s',
-    learnText: 'Instant and cheap. Heals 250 over 10 seconds. Good for keeping the whole group topped up before big hits.',
+  lesserHeal: {
+    id: 'lesserHeal', name: 'Lesser Mend', short: 'Lesser Mend', level: 1, ranks: [1, 4, 10], cost: 110, cast: 1.5, heal: 280,
+    summary: 'Heal · 1.5s',
+    learnText: 'A steady heal after a 1.5 second cast. Its last rank comes at level 10.',
   },
   shield: {
-    id: 'shield', name: 'Power Word: Shield', short: 'PW: Shield', level: 2, ranks: [2, 6, 10, 14, 18], cost: 90, cast: 0, absorb: 320,
-    lockout: { name: 'Weakened Soul', seconds: 15 },
-    summary: 'Shield · 15s lock',
-    learnText: 'Instant shield that absorbs 320 damage. Leaves Weakened Soul: the same person can\'t be shielded again for 15 seconds, though heals still land. Cast it on the tank just before a big hit lands.',
+    id: 'shield', name: 'Word of Warding', short: 'Warding', level: 6, ranks: [6, 12, 18], cost: 90, cast: 0, absorb: 320,
+    lockout: { name: 'Frayed Soul', seconds: 15 },
+    summary: 'Ward · 15s lock',
+    learnText: 'An instant ward that absorbs damage. Leaves Frayed Soul: the same person can\'t be warded again for 15 seconds, though heals still land. Cast it on the tank just before a big hit lands.',
+  },
+  renew: {
+    id: 'renew', name: 'Renewal', level: 8, ranks: [8, 14, 20], cost: 70, cast: 0, hot: 250, ticks: 10,
+    summary: 'Heal over 10s',
+    learnText: 'Instant and cheap: heals over 10 seconds. Good for keeping the whole group topped up before big hits.',
+  },
+  heal: {
+    id: 'heal', name: 'Mend', level: 16, ranks: [16], cost: 200, cast: 2.5, heal: 600,
+    summary: 'Big heal · 2.5s',
+    learnText: 'Your big heal: slow to cast, but the most healing for your mana. Replaces Lesser Mend for most jobs.',
+  },
+  flashHeal: {
+    id: 'flashHeal', name: 'Rapid Mend', level: 20, ranks: [20], cost: 150, cast: 1, heal: 280,
+    summary: 'Fast heal · 1s',
+    learnText: 'A quick heal for emergencies: only a 1 second cast, but expensive for what it heals.',
   },
 };
 
-/** Spell bar order. */
-export const SPELL_ORDER: SpellId[] = ['heal', 'shield', 'renew'];
+/** The default spell bar order. */
+export const SPELL_ORDER: SpellId[] = ['lesserHeal', 'shield', 'renew', 'heal', 'flashHeal'];
 
 /** Spells are learned by level, like visiting a WoW class trainer: everything at or below your level. */
 export const spellsForLevel = (level: number): SpellId[] =>
@@ -60,7 +75,7 @@ const treant = mob({ kind: 'treant', name: 'Treant', hp: 950, xp: 30, hit: [75, 
 const troll = mob({ kind: 'troll', name: 'Ice Troll', hp: 900, xp: 40, hit: [85, 115] });
 const wisp = mob({ kind: 'wisp', name: 'Frost Wisp', hp: 750, xp: 40, hit: [65, 85] });
 
-const TIP_ROOM1 = 'Brom is targeted. Tap Heal once he has taken real damage: healing a nearly full bar wastes mana.';
+const TIP_ROOM1 = 'Brom is targeted. Tap Lesser Mend once he has taken real damage: healing a nearly full bar wastes mana.';
 
 export const DUNGEONS: DungeonDef[] = [
   {
@@ -72,14 +87,14 @@ export const DUNGEONS: DungeonDef[] = [
       {
         id: 'hollow', name: 'Room 2 · Fungal Hollow',
         tip: 'Spore Burst hits everyone. Keep the party topped up before it lands.',
-        spellTips: { renew: 'Renew on people beforehand does it cheaply.' },
+        spellTips: { renew: 'Renewal on people beforehand does it cheaply.' },
         aoe: { name: 'Spore Burst', every: 7, damage: [55, 80], first: 5, warnAt: 2 },
         enemies: [sporeling(2.2), sporeling(2.3), sporeling(2.1)],
       },
       {
         id: 'gorvak', name: 'Boss · Gorvak the Crusher', boss: true,
         tip: 'Watch the cast bar: Crushing Blow hits Brom hard. Have him topped up before it lands.',
-        spellTips: { shield: 'Better still, shield him just before it lands.' },
+        spellTips: { shield: 'Better still, ward him just before it lands.' },
         enemies: [{
           kind: 'ogre', name: 'Gorvak', hp: 3600, xp: 100, hit: [110, 140], every: 2,
           big: { name: 'Crushing Blow', every: 13, cast: 2.5, damage: 520, first: 8 },
@@ -97,14 +112,14 @@ export const DUNGEONS: DungeonDef[] = [
       {
         id: 'tombs', name: 'Room 2 · Flooded Tombs',
         tip: 'Grave Chill hits everyone.',
-        spellTips: { renew: 'Keep Renew rolling on the party.' },
+        spellTips: { renew: 'Keep Renewal rolling on the party.' },
         aoe: { name: 'Grave Chill', every: 8, damage: [60, 85], first: 5, warnAt: 2 },
         enemies: [ghoul(1.9), ghoul(2), ghoul(2.1)],
       },
       {
         id: 'morvane', name: 'Boss · Lady Morvane', boss: true,
         tip: 'Death Bolts hit the party often. Soul Rend hits Brom hard.',
-        spellTips: { shield: 'Shield him before it lands.' },
+        spellTips: { shield: 'Ward him before it lands.' },
         enemies: [{
           kind: 'lich', name: 'Lady Morvane', hp: 3800, xp: 150, hit: [95, 125], every: 2.2,
           big: { name: 'Soul Rend', every: 12, cast: 2.5, damage: 500, first: 7 },
@@ -135,7 +150,7 @@ export const DUNGEONS: DungeonDef[] = [
       {
         id: 'kragg', name: 'Boss · Overseer Kragg', boss: true,
         tip: 'Hammerfall has a short wind-up, so be ready. Molten Floor burns everyone.',
-        spellTips: { shield: 'Shield Brom as soon as Hammerfall starts.' },
+        spellTips: { shield: 'Ward Brom as soon as Hammerfall starts.' },
         aoe: { name: 'Molten Floor', every: 10, damage: [60, 80], first: 8, warnAt: 2 },
         enemies: [{
           kind: 'overseer', name: 'Overseer Kragg', hp: 3900, xp: 250, hit: [110, 140], every: 2.2,
@@ -153,7 +168,7 @@ export const DUNGEONS: DungeonDef[] = [
       {
         id: 'grove', name: 'Room 2 · Bramble Grove',
         tip: 'Thorn Volley hits everyone.',
-        spellTips: { renew: 'Renew the party before it lands.' },
+        spellTips: { renew: 'Put Renewal on the party before it lands.' },
         aoe: { name: 'Thorn Volley', every: 7, damage: [55, 80], first: 5, warnAt: 2 },
         enemies: [treant(2.4), treant(2.5), treant(2.3)],
       },

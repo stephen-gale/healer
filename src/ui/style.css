@@ -118,3 +118,32 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .xpbox{border:2px solid var(--gold);border-radius:10px;background:#2e2210;padding:8px 10px;margin:12px auto;max-width:260px}
 .xpbox b{display:block;color:var(--gold);font-size:22px;font-family:Silkscreen,monospace;font-weight:400}
 .xpbox span{display:block;color:#d8ccb6;font-size:13px}
+
+/* Six-slot spell bar (two rows of three), set up in the Spellbook. */
+.sp{min-height:50px;padding:4px}
+.sp b{font-size:14px}
+.sp.empty{border-style:dashed;background:none;opacity:.45;cursor:default}
+.sp.empty small{color:var(--dim)}
+
+/* Spellbook */
+.card.book{max-width:420px;width:100%;text-align:left}
+.card.book h2{text-align:center}
+.card.book .hint{text-align:center;min-height:36px}
+.card.book .hint b{color:var(--gold)}
+.bbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.bslot{font:inherit;color:var(--ink);background:linear-gradient(#2c2440,#1b1628);border:2px solid var(--edge);border-radius:9px;min-height:48px;padding:4px;cursor:pointer;text-align:center}
+.bslot b{display:block;font-size:14px}.bslot small{display:block;font-size:11px;color:#8fc8ff}
+.bslot.empty{border-style:dashed;background:none}.bslot.empty small{color:var(--dim)}
+.bslot.held,.brank.held{border-color:var(--gold);box-shadow:0 0 0 2px #f2a54155}
+.bactions{display:flex;gap:8px;justify-content:center;margin:4px 0 10px}
+.btn.small{font-size:14px;padding:6px 12px;min-height:44px;margin:0}
+.btn.small:disabled{opacity:.35;cursor:default}
+.blist{display:grid;gap:10px;margin-bottom:14px}
+.bspell{background:var(--panel);border:2px solid var(--edge);border-radius:10px;padding:8px}
+.bspell.locked{opacity:.5}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
+.bhead b{color:var(--gold);font-size:16px}.bhead span{font-size:12px;color:var(--dim)}
+.brank{font:inherit;color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:4px;padding:6px 10px;background:#15111e;border:2px solid #2d2640;border-radius:8px;text-align:left;cursor:pointer}
+.brank b{font-size:14px}.brank b i{font-style:normal;font-size:11px;color:var(--heal);margin-left:4px}
+.brank span{font-size:12px;color:#8fc8ff;text-align:right}
+.brank.locked{opacity:.45;cursor:default}

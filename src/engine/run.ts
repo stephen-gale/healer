@@ -11,7 +11,7 @@ export type RunEnd = 'won' | 'wiped';
 export interface RunState {
   seed: number;
   dungeon: string;
-  /** Your level when the run started (it scales the party for the whole run). */
+  /** Your level, updated at the start of each room. */
   level: number;
   room: number;
   /** Spells known for this run: everything up to your level when it started. */
@@ -27,6 +27,9 @@ export function newRun(seed: number, dungeon: DungeonDef = DUNGEONS[0], level = 
 }
 
 export const runDungeon = (run: RunState) => dungeonById(run.dungeon);
+
+/** Bring the run up to your current level (done at the start of each room, so new spells and ranks arrive mid-run). */
+export const atLevel = (run: RunState, level: number): RunState => ({ ...run, level, known: spellsForLevel(level) });
 
 /** Set up the current room's fight with a seed derived from the run's seed and the room. */
 export function enterRoom(run: RunState): { run: RunState; combat: CombatState } {

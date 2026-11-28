@@ -1,6 +1,7 @@
 // The DOM around the scene: party frames, cast and mana bars, spell bar and the overlay screens.
-import { SPELLS, SPELL_ORDER } from '../data/content';
-import { ROMAN, nextRank, ranksLearned, spellAt } from '../engine/ranks';
+import { SPELLS } from '../data/content';
+import type { Hotbar, Slot } from '../data/hotbar';
+import { ROMAN, nextRank, rankAt, ranksLearned, spellAt } from '../engine/ranks';
 import { MAX_LEVEL, levelFromXp } from '../data/levels';
 import { aggroTarget, hotRemaining, isFocused, spellNow } from '../engine/combat';
 import type { CombatState, CombatStats, SpellId } from '../engine/types';
@@ -12,7 +13,7 @@ export function buildFrames(s: CombatState, onTap: (i: number) => void) {
   const root = $('#frames');
   root.innerHTML = s.party.map((m, i) => `<div class="fr" data-i="${i}" tabindex="0" role="button" aria-label="Target ${esc(m.def.name)}">
     <div class="nm" style="color:${m.def.colour}">${esc(m.def.name)}<small>${esc(m.def.role)}</small></div>
-    <div class="hp"><div class="f"></div><div class="ab"></div><span class="hot"></span><span class="deb" title="Weakened Soul: can't be shielded"></span><span class="tx"></span></div></div>`).join('');
+    <div class="hp"><div class="f"></div><div class="ab"></div><span class="hot"></span><span class="deb" title="Frayed Soul: can't be warded"></span><span class="tx"></span></div></div>`).join('');
   root.querySelectorAll<HTMLElement>('.fr').forEach(el => {
     const i = Number(el.dataset.i);
     el.addEventListener('pointerdown', () => onTap(i));
@@ -20,15 +21,18 @@ export function buildFrames(s: CombatState, onTap: (i: number) => void) {
   });
 }
 
-export function buildSpells(s: CombatState, onPick: (k: SpellId) => void) {
+/** The spell bar: your six hotbar slots, each one rank of one spell (set up in the Spellbook). */
+export function buildSpells(s: CombatState, bar: Hotbar, onPick: (slot: Slot) => void) {
   const root = $('#spells');
-  root.innerHTML = SPELL_ORDER.map(k => {
-    const sp = SPELLS[k], locked = !s.known.includes(k), r = spellNow(s, k);
-    return `<button class="sp${locked ? ' locked' : ''}" data-k="${k}" ${locked ? 'disabled' : ''}><div class="cd"></div>
-      <b>${sp.short ?? sp.name}</b><small>${locked ? `Learn at level ${sp.level}` : sp.summary}</small>
-      <small class="cost">${locked ? '' : `${r.rank ? `Rank ${ROMAN[r.rank]} · ` : ''}${r.cost} mana`}</small></button>`;
+  const usable = (slot: Slot | null): slot is Slot => !!slot && s.known.includes(slot.spell) && slot.rank <= rankAt(slot.spell, s.level);
+  root.innerHTML = bar.map((slot, i) => {
+    if (!usable(slot)) return `<button class="sp empty" disabled data-i="${i}"><small>Empty</small></button>`;
+    const sp = SPELLS[slot.spell], r = spellNow(s, slot.spell, slot.rank);
+    return `<button class="sp" data-i="${i}" data-k="${slot.spell}" data-rank="${slot.rank}"><div class="cd"></div>
+      <b>${sp.short ?? sp.name}</b><small class="cost">Rank ${ROMAN[slot.rank]} · ${r.cost}</small></button>`;
   }).join('');
-  root.querySelectorAll<HTMLButtonElement>('.sp').forEach(b => b.addEventListener('pointerdown', () => { if (!b.disabled) onPick(b.dataset.k as SpellId); }));
+  root.querySelectorAll<HTMLButtonElement>('.sp:not(.empty)').forEach(b => b.addEventListener('pointerdown', () =>
+    onPick({ spell: b.dataset.k as SpellId, rank: Number(b.dataset.rank) })));
 }
 
 export function floatText(i: number, text: string, colour: string) {
@@ -94,10 +98,9 @@ export function updateHud(s: CombatState, target: number, tip: string, warn: boo
   $('#mana span').textContent = `${Math.floor(s.mana)} / ${s.maxMana}${focus ? ' · fast regen' : ''}`;
   $('#mana').classList.toggle('focus', focus);
 
-  document.querySelectorAll<HTMLButtonElement>('.sp').forEach(b => {
+  document.querySelectorAll<HTMLButtonElement>('.sp:not(.empty)').forEach(b => {
     const k = b.dataset.k as SpellId, sp = SPELLS[k];
-    if (b.disabled) return;
-    b.classList.toggle('oom', s.mana < spellNow(s, k).cost);
+    b.classList.toggle('oom', s.mana < spellNow(s, k, Number(b.dataset.rank)).cost);
     // A spell's sweep shows its cooldown, or the debuff that blocks it on your current target.
     const cd = $('.cd', b);
     const left = sp.lockout ? (s.party[target]?.weakenedSoul ?? 0) : (s.cooldowns[k] ?? 0);
@@ -117,8 +120,8 @@ export function levelHtml(totalXp: number, gained?: number, from?: number) {
     ${learned.map(({ spell, rank, level }) => {
       const sp = SPELLS[spell];
       return rank === 1
-        ? `<div class="newspell"><b>New spell: ${sp.name}</b><p>${sp.learnText}</p><small>Ready from your next run.</small></div>`
-        : `<div class="newspell"><b>${sp.name} Rank ${ROMAN[rank]}</b><p>${rankText(spell, level)}</p><small>Ready from your next run.</small></div>`;
+        ? `<div class="newspell"><b>New spell: ${sp.name}</b><p>${sp.learnText}</p><small>Added to your spell bar, ready from the next room.</small></div>`
+        : `<div class="newspell"><b>${sp.name} Rank ${ROMAN[rank]}</b><p>${rankText(spell, level)}</p><small>Your spell bar is upgraded, ready from the next room.</small></div>`;
     }).join('')}
     <div class="lvl"><div class="lvtop"><b>Level ${l.level}</b>${gained !== undefined ? `<span>+${gained} XP</span>` : ''}</div>
     <div class="lvbar"><i style="width:${(l.progress * 100).toFixed(1)}%"></i></div>

@@ -17,15 +17,17 @@ export interface SpellRank {
   absorb: number;
 }
 
-/** What a spell does at your level (its highest rank you know). */
-export function spellAt(spell: SpellId, level: number): SpellRank {
+/** What a given rank of a spell does. Rank n is scaled to the level it's learned at.
+ * (Rank 0 only happens in tests that hand out spells early: base numbers.) */
+export function spellRank(spell: SpellId, rank: number): SpellRank {
   const def = SPELLS[spell];
-  const rank = rankAt(spell, level);
-  // Rank n is scaled to the level it's learned at. (Rank 0 only happens in tests that hand out spells early: base numbers.)
-  const f = rank ? power(def.ranks[rank - 1]) : 1;
+  const f = rank ? power(def.ranks[Math.min(rank, def.ranks.length) - 1]) : 1;
   const r = (n = 0) => Math.round(n * f);
   return { rank, cost: r(def.cost), heal: r(def.heal), hot: r(def.hot), absorb: r(def.absorb) };
 }
+
+/** What a spell does at your level (its highest rank you know). */
+export const spellAt = (spell: SpellId, level: number): SpellRank => spellRank(spell, rankAt(spell, level));
 
 /** New ranks (rank 1 = a new spell) learned on reaching a level after `from` and up to `to`, in level order. */
 export function ranksLearned(from: number, to: number): { spell: SpellId; rank: number; level: number }[] {

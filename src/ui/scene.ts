@@ -24,6 +24,7 @@ export interface Fx {
 
 export const newFx = (): Fx => ({ flash: [], lunge: [], enemyFlash: [], enemyLunge: [], particles: [], projectiles: [], texts: [], shake: 0 });
 
+const DIRECT_HEALS = ['lesserHeal', 'heal', 'flashHeal'];
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
 function sparkle(fx: Fx, x: number, y: number, col: string, n: number) {
@@ -35,7 +36,7 @@ export function fxFromEvents(fx: Fx, s: CombatState, events: GameEvent[]) {
   for (const e of events) {
     switch (e.type) {
       case 'damage': if (e.amount > 0) fx.flash[e.target] = 0.12; break;
-      case 'heal': if (e.source === 'heal') sparkle(fx, ...PARTY_POS[e.target], '#5ee08a', 12); break;
+      case 'heal': if (DIRECT_HEALS.includes(e.source)) sparkle(fx, ...PARTY_POS[e.target], '#5ee08a', 12); break;
       case 'instant': {
         const [x, y] = PARTY_POS[e.target];
         sparkle(fx, x, y, e.spell === 'shield' ? '#cfe3ff' : '#5ee08a', e.spell === 'shield' ? 10 : 6);

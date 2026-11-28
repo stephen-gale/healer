@@ -33,9 +33,9 @@ with sync_playwright() as p:
     for _ in range(12):  # heal whoever is lowest, like a player would
         page.wait_for_timeout(500)
         low = page.evaluate("(() => { const c = __combat(); let b = -1, p = 1; c.party.forEach((m, i) => { const r = m.hp / m.def.maxHp; if (m.hp > 0 && r < p) { p = r; b = i; } }); return p < 0.7 ? b : -1; })()")
-        if low >= 0:  # target them, then cast Heal
+        if low >= 0:  # target them, then cast Lesser Mend
             page.dispatch_event(f'.fr[data-i="{low}"]', 'pointerdown')
-            page.dispatch_event('.sp[data-k="heal"]', 'pointerdown')
+            page.dispatch_event('.sp[data-k="lesserHeal"]', 'pointerdown')
     page.screenshot(path=f'{SHOTS}/room1.png')
     bottom = page.evaluate("document.querySelector('#spells').getBoundingClientRect().bottom")
     fits = bottom <= 744

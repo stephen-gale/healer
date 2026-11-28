@@ -3,12 +3,13 @@ import { DUNGEONS, HEALER, ROOMS, SPELLS, TANK, dungeonForLevel, spellsForLevel,
 import { autoPlay } from './bot';
 import { FOCUS_DELAY, MAX_MANA, NO_ARMOUR, REGEN_FAST, REGEN_SLOW, STEP, aggroTarget, cast, concede, createCombat, step } from './combat';
 import { SAVE_VERSION, parseRunSave } from '../data/runSave';
-import { enterRoom, finishRoom, maxRunXp, newRun } from './run';
+import { atLevel, enterRoom, finishRoom, maxRunXp, newRun } from './run';
 import { nextRank, rankAt, ranksLearned, spellAt } from './ranks';
 import { addXp, bossDefeated, parseProfile, runStarted } from '../data/profile';
+import { applyLevelUp, defaultHotbar, place, swap } from '../data/hotbar';
 import type { CombatState, SpellId } from './types';
 
-const ALL: SpellId[] = ['heal', 'renew', 'shield'];
+const ALL: SpellId[] = ['lesserHeal', 'renew', 'shield'];
 const run = (s: CombatState, seconds: number) => { for (let t = 0; t < seconds - 1e-9; t += STEP) s = step(s).state; return s; };
 const hurt = (s: CombatState, i: number, hp: number) => { const c = structuredClone(s); c.party[i].hp = hp; return c; };
 
@@ -26,29 +27,29 @@ describe('determinism', () => {
   it('does not change the state passed in', () => {
     const s = createCombat(ROOMS[0], ALL, 7);
     const copy = structuredClone(s);
-    step(s); cast(s, 'heal', TANK);
+    step(s); cast(s, 'lesserHeal', TANK);
     expect(s).toEqual(copy);
   });
 });
 
 describe('spells', () => {
-  it('Heal casts for 1.5s, then heals and costs mana', () => {
+  it('Lesser Mend casts for 1.5s, then heals and costs mana', () => {
     let s = hurt(createCombat(ROOMS[0], ALL, 1), 3, 100); // the hunter takes no auto-attacks
-    const r = cast(s, 'heal', 3);
-    expect(r.events[0]).toMatchObject({ type: 'castStart', spell: 'heal' });
+    const r = cast(s, 'lesserHeal', 3);
+    expect(r.events[0]).toMatchObject({ type: 'castStart', spell: 'lesserHeal' });
     s = run(r.state, 1.4);
     expect(s.party[3].hp).toBe(100);
     s = run(s, 0.15);
     expect(s.party[3].hp).toBe(380);
-    expect(s.stats.manaSpent).toBe(SPELLS.heal.cost);
+    expect(s.stats.manaSpent).toBe(SPELLS.lesserHeal.cost);
   });
   it('counts overhealing', () => {
     let s = hurt(createCombat(ROOMS[0], ALL, 1), 3, 450);
-    s = run(cast(s, 'heal', 3).state, 1.55);
+    s = run(cast(s, 'lesserHeal', 3).state, 1.55);
     expect(s.stats.healing).toBe(50);
     expect(s.stats.overhealing).toBe(230);
   });
-  it('Renew heals 250 over 10 ticks', () => {
+  it('Renewal heals 250 over 10 ticks', () => {
     let s = hurt(createCombat(ROOMS[0], ALL, 1), 3, 100);
     s = cast(s, 'renew', 3).state;
     expect(s.gcd).toBeGreaterThan(0);
@@ -56,7 +57,7 @@ describe('spells', () => {
     expect(s.party[3].hp).toBeCloseTo(350);
     expect(s.party[3].hot).toBeNull();
   });
-  it('Power Word: Shield absorbs damage and leaves Weakened Soul on its target only', () => {
+  it('Word of Warding absorbs damage and leaves Frayed Soul on its target only', () => {
     let s = createCombat(ROOMS[0], ALL, 1);
     s = cast(s, 'shield', TANK).state;
     expect(s.party[TANK].absorb).toBe(320);
@@ -68,27 +69,27 @@ describe('spells', () => {
     expect(s.stats.absorbed).toBe(320);
     expect(s.party[TANK].absorb).toBe(0);
   });
-  it('Weakened Soul blocks Shield but not heals, and wears off after 15s', () => {
+  it('Frayed Soul blocks Warding but not heals, and wears off after 15s', () => {
     let s = hurt(createCombat(ROOMS[0], ALL, 1), 3, 100);
     s = cast(s, 'shield', 3).state;
     s = run(s, 1.05);
     s = cast(s, 'renew', 3).state;
     expect(s.party[3].hot).not.toBeNull();
     s = run(s, 1.6);
-    s = cast(s, 'heal', 3).state;
-    expect(s.cast).toMatchObject({ spell: 'heal', target: 3 });
+    s = cast(s, 'lesserHeal', 3).state;
+    expect(s.cast).toMatchObject({ spell: 'lesserHeal', target: 3 });
     s = run(s, 12.5);
     expect(s.party[3].weakenedSoul).toBe(0);
     expect(cast(s, 'shield', 3).events[0]).toMatchObject({ type: 'instant' });
   });
   it('rejects unknown spells, dead targets, busy casts and no mana', () => {
-    let s = createCombat(ROOMS[0], ['heal'], 1);
+    let s = createCombat(ROOMS[0], ['lesserHeal'], 1);
     expect(cast(s, 'shield', TANK).events[0]).toMatchObject({ reason: 'unknown' });
-    expect(cast(hurt(s, 1, 0), 'heal', 1).events[0]).toMatchObject({ reason: 'dead' });
-    const casting = cast(s, 'heal', TANK).state;
-    expect(cast(casting, 'heal', 1).events[0]).toMatchObject({ reason: 'busy' });
+    expect(cast(hurt(s, 1, 0), 'lesserHeal', 1).events[0]).toMatchObject({ reason: 'dead' });
+    const casting = cast(s, 'lesserHeal', TANK).state;
+    expect(cast(casting, 'lesserHeal', 1).events[0]).toMatchObject({ reason: 'busy' });
     s = structuredClone(s); s.mana = 50;
-    expect(cast(s, 'heal', TANK).events[0]).toMatchObject({ reason: 'oom' });
+    expect(cast(s, 'lesserHeal', TANK).events[0]).toMatchObject({ reason: 'oom' });
   });
 });
 
@@ -129,13 +130,13 @@ describe('outcomes', () => {
   });
   it('when you fall, the party fights on but you can\'t cast', () => {
     let s = hurt(createCombat(ROOMS[0], ALL, 1), HEALER, 0);
-    expect(cast(s, 'heal', TANK).events[0]).toMatchObject({ reason: 'fallen' });
+    expect(cast(s, 'lesserHeal', TANK).events[0]).toMatchObject({ reason: 'fallen' });
     s = run(s, 3);
     expect(s.outcome).toBeNull();
     expect(s.enemies[0].hp).toBeLessThan(800);
   });
   it('a Heal being cast stops if you fall', () => {
-    let s = cast(createCombat(ROOMS[0], ALL, 1), 'heal', TANK).state;
+    let s = cast(createCombat(ROOMS[0], ALL, 1), 'lesserHeal', TANK).state;
     s = run(hurt(s, HEALER, 0), 1.6);
     expect(s.cast).toBeNull();
     expect(s.stats.healing).toBe(0);
@@ -181,13 +182,15 @@ describe('balance', () => {
 
 describe('dungeons and levels', () => {
   it('room tips only mention spells you know', () => {
-    const names = Object.values(SPELLS).filter(sp => sp.level > 1).flatMap(sp => [sp.name, sp.short ?? sp.name, sp.name.split(' ').at(-1)!]).map(n => n.toLowerCase());
+    const always = Object.values(SPELLS).filter(sp => sp.level <= 1).map(sp => sp.name.toLowerCase());
+    const names = Object.values(SPELLS).filter(sp => sp.level > 1).flatMap(sp => [sp.name, sp.short ?? sp.name]).map(n => n.toLowerCase());
     for (const d of DUNGEONS) for (const r of d.rooms) {
-      for (const n of names) expect(r.tip.toLowerCase(), `${r.name}: "${n}" belongs in spellTips`).not.toContain(n);
+      const text = always.reduce((t, n) => t.split(n).join(''), r.tip.toLowerCase());
+      for (const n of names) expect(text, `${r.name}: "${n}" belongs in spellTips`).not.toMatch(new RegExp(`\\b${n}\\b`));
     }
     const gorvak = DUNGEONS[0].rooms[2];
-    expect(tipFor(gorvak, ['heal'])).not.toMatch(/shield/i);
-    expect(tipFor(gorvak, ['heal', 'shield'])).toMatch(/shield him/);
+    expect(tipFor(gorvak, ['lesserHeal'])).not.toMatch(/ward/i);
+    expect(tipFor(gorvak, ['lesserHeal', 'shield'])).toMatch(/ward him/);
   });
   it('brackets overlap, so there is a choice at most levels', () => {
     for (let k = 1; k < DUNGEONS.length; k++) expect(DUNGEONS[k].minLevel).toBeLessThanOrEqual(DUNGEONS[k - 1].maxLevel);
@@ -215,24 +218,34 @@ describe('dungeons and levels', () => {
     expect(high.party[HEALER].def.maxHp).toBe(960);
     expect(high.enemies[0].maxHp).toBe(1200);
     expect(high.maxMana).toBe(2000);
-    // Level 11 knows Heal rank 3 (learned at 9): 280 × 1.8 = 504, for 110 × 1.8 = 198 mana.
+    // Level 11 knows Lesser Mend rank 3 (learned at 10): 280 × 1.9 = 532, for 110 × 1.9 = 209 mana.
     let s = hurt(high, 3, 100);
-    s = run(cast(s, 'heal', 3).state, 1.55);
-    expect(s.party[3].hp).toBe(Math.min(100 + 504, s.party[3].def.maxHp));
-    expect(s.stats.manaSpent).toBe(198);
+    s = run(cast(s, 'lesserHeal', 3).state, 1.55);
+    expect(s.party[3].hp).toBe(Math.min(100 + 532, s.party[3].def.maxHp));
+    expect(s.stats.manaSpent).toBe(209);
     expect(base.party[TANK].def.maxHp).toBe(1000);
     expect(base.maxMana).toBe(1000);
   });
-  it('spell ranks: higher ranks heal more and cost more', () => {
-    expect([1, 4, 5, 9, 17, 20].map(l => rankAt('heal', l))).toEqual([1, 1, 2, 3, 5, 5]);
-    expect(rankAt('renew', 3)).toBe(0);
-    expect(spellAt('heal', 1)).toEqual({ rank: 1, cost: 110, heal: 280, hot: 0, absorb: 0 });
-    expect(spellAt('heal', 5)).toEqual({ rank: 2, cost: 154, heal: 392, hot: 0, absorb: 0 });
-    expect(spellAt('shield', 6)).toMatchObject({ rank: 2, cost: 135, absorb: 480 });
-    expect(spellAt('renew', 8)).toMatchObject({ rank: 2, cost: 119, hot: 425 });
-    for (const sp of ['heal', 'renew', 'shield'] as const) expect(SPELLS[sp].ranks[0]).toBe(SPELLS[sp].level);
-    expect(ranksLearned(4, 6).map(r => `${r.spell} ${r.rank}`)).toEqual(['heal 2', 'shield 2']);
-    expect(nextRank(1)).toMatchObject({ spell: 'shield', rank: 1, level: 2 });
+  it('spell ranks follow the Classic Priest trainer: higher ranks heal more and cost more', () => {
+    expect([1, 3, 4, 9, 10, 20].map(l => rankAt('lesserHeal', l))).toEqual([1, 1, 2, 2, 3, 3]);
+    expect([5, 6, 12, 18].map(l => rankAt('shield', l))).toEqual([0, 1, 2, 3]);
+    expect([7, 8, 14, 20].map(l => rankAt('renew', l))).toEqual([0, 1, 2, 3]);
+    expect([15, 16].map(l => rankAt('heal', l))).toEqual([0, 1]);
+    expect([19, 20].map(l => rankAt('flashHeal', l))).toEqual([0, 1]);
+    expect(spellAt('lesserHeal', 1)).toEqual({ rank: 1, cost: 110, heal: 280, hot: 0, absorb: 0 });
+    expect(spellAt('lesserHeal', 4)).toEqual({ rank: 2, cost: 143, heal: 364, hot: 0, absorb: 0 });
+    expect(spellAt('shield', 6)).toMatchObject({ rank: 1, cost: 135, absorb: 480 });
+    expect(spellAt('renew', 8)).toMatchObject({ rank: 1, cost: 119, hot: 425 });
+    for (const sp of Object.values(SPELLS)) expect(sp.ranks[0]).toBe(sp.level);
+    expect(ranksLearned(9, 12).map(r => `${r.spell} ${r.rank}`)).toEqual(['lesserHeal 3', 'shield 2']);
+    expect(nextRank(1)).toMatchObject({ spell: 'lesserHeal', rank: 2, level: 4 });
+  });
+  it('you can cast a lower rank on purpose, but not one you have not learned', () => {
+    let s = hurt(createCombat(ROOMS[0], ALL, 1, { party: 10, room: 1 }), 3, 100);
+    s = run(cast(s, 'lesserHeal', 3, 1).state, 1.55);
+    expect(s.stats.manaSpent).toBe(110);
+    expect(s.party[3].hp).toBe(380);
+    expect(cast(s, 'lesserHeal', 3, 4).events[0]).toMatchObject({ reason: 'unknown' });
   });
   it('mana regen grows with your mana pool', () => {
     let s = createCombat(ROOMS[0], ALL, 1, { party: 11, room: 1 });
@@ -272,19 +285,26 @@ describe('run', () => {
   };
   it('a level 1 run has only Heal all the way through, and is won after the boss', () => {
     let r = newRun(9);
-    expect(enterRoom(r).combat.known).toEqual(['heal']);
+    expect(enterRoom(r).combat.known).toEqual(['lesserHeal']);
     while (!r.ended) r = play(r);
     expect(r.ended).toBe('won');
-    expect(r.known).toEqual(['heal']);
+    expect(r.known).toEqual(['lesserHeal']);
     expect(r.totals.xp).toBe(maxRunXp());
   });
-  it('spells are learned by level: Heal 1, Power Word: Shield 2, Renew 4', () => {
-    expect(spellsForLevel(1)).toEqual(['heal']);
-    expect(spellsForLevel(2)).toEqual(['heal', 'shield']);
-    expect(spellsForLevel(3)).toEqual(['heal', 'shield']);
-    expect(spellsForLevel(4)).toEqual(['heal', 'shield', 'renew']);
-    expect(spellsLearned(1, 4).map(sp => sp.name)).toEqual(['Power Word: Shield', 'Renew']);
-    expect(newRun(1, DUNGEONS[0], 3).known).toEqual(['heal', 'shield']);
+  it('spells are learned at the Classic Priest levels: 1, 6, 8, 16, 20', () => {
+    expect(spellsForLevel(1)).toEqual(['lesserHeal']);
+    expect(spellsForLevel(6)).toEqual(['lesserHeal', 'shield']);
+    expect(spellsForLevel(8)).toEqual(['lesserHeal', 'shield', 'renew']);
+    expect(spellsForLevel(16)).toEqual(['lesserHeal', 'shield', 'renew', 'heal']);
+    expect(spellsForLevel(20)).toEqual(['lesserHeal', 'shield', 'renew', 'heal', 'flashHeal']);
+    expect(spellsLearned(1, 8).map(sp => sp.name)).toEqual(['Word of Warding', 'Renewal']);
+    expect(newRun(1, DUNGEONS[0], 7).known).toEqual(['lesserHeal', 'shield']);
+  });
+  it('the run catches up with your level at each room', () => {
+    const r = atLevel(newRun(1, DUNGEONS[0], 5), 6);
+    expect(r.level).toBe(6);
+    expect(r.known).toContain('shield');
+    expect(enterRoom(r).combat.level).toBe(6);
   });
   it('a full clear is worth 160 XP: 10 per mob, 100 for the boss', () => {
     expect(maxRunXp()).toBe(160);
@@ -303,17 +323,44 @@ describe('run', () => {
 });
 
 describe('profile', () => {
-  const empty = { xp: 0, runsStarted: 0, bossesDefeated: 0 };
+  const counts = { xp: 0, runsStarted: 0, bossesDefeated: 0 };
   it('reads saves safely', () => {
-    expect(parseProfile(null)).toEqual(empty);
-    expect(parseProfile('nonsense')).toEqual(empty);
-    expect(parseProfile('{"xp":120.7,"runsStarted":-3,"bossesDefeated":"x"}')).toEqual({ ...empty, xp: 120 });
+    expect(parseProfile(null)).toMatchObject(counts);
+    expect(parseProfile('nonsense')).toMatchObject(counts);
+    expect(parseProfile('{"xp":120.7,"runsStarted":-3,"bossesDefeated":"x"}')).toMatchObject({ ...counts, xp: 120 });
   });
   it('carries over saves from before the Stats page', () => {
-    expect(parseProfile('{"xp":40,"runs":3,"wins":1}')).toEqual({ xp: 40, runsStarted: 3, bossesDefeated: 1 });
+    expect(parseProfile('{"xp":40,"runs":3,"wins":1}')).toMatchObject({ xp: 40, runsStarted: 3, bossesDefeated: 1 });
   });
   it('counts XP, runs started and bosses defeated', () => {
-    expect(bossDefeated(runStarted(addXp(parseProfile('{"xp":40}'), 30)))).toEqual({ xp: 70, runsStarted: 1, bossesDefeated: 1 });
+    expect(bossDefeated(runStarted(addXp(parseProfile('{"xp":40}'), 30)))).toMatchObject({ xp: 70, runsStarted: 1, bossesDefeated: 1 });
+  });
+});
+
+describe('spell bar', () => {
+  it('a new character has Lesser Mend in the first slot', () => {
+    expect(parseProfile(null).hotbar).toEqual([{ spell: 'lesserHeal', rank: 1 }, null, null, null, null, null]);
+  });
+  it('levelling up places new spells and upgrades the top rank, leaving lower ranks placed on purpose', () => {
+    let bar = place(defaultHotbar(3), 3, { spell: 'lesserHeal', rank: 1 });
+    bar = place(bar, 0, { spell: 'lesserHeal', rank: 1 });
+    bar = applyLevelUp(applyLevelUp(bar, 3, 4), 4, 4);
+    expect(bar[0]).toEqual({ spell: 'lesserHeal', rank: 2 });
+    expect(bar[3]).toEqual({ spell: 'lesserHeal', rank: 2 });
+    let mixed = place(defaultHotbar(4), 1, { spell: 'lesserHeal', rank: 1 });
+    mixed = applyLevelUp(mixed, 4, 10);
+    expect(mixed.slice(0, 4)).toEqual([{ spell: 'lesserHeal', rank: 3 }, { spell: 'lesserHeal', rank: 1 }, { spell: 'shield', rank: 1 }, { spell: 'renew', rank: 1 }]);
+  });
+  it('XP that levels you up also updates the bar', () => {
+    const p = addXp(parseProfile('{"xp":90}'), 20);
+    expect(p.hotbar[0]).toEqual({ spell: 'lesserHeal', rank: 1 });
+    const q = addXp(parseProfile('{"xp":420}'), 20); // level 3 -> 4
+    expect(q.hotbar[0]).toEqual({ spell: 'lesserHeal', rank: 2 });
+  });
+  it('saved bars drop anything malformed or not learned yet', () => {
+    const p = parseProfile(JSON.stringify({ xp: 0, hotbar: [{ spell: 'lesserHeal', rank: 2 }, { spell: 'nope', rank: 1 }, { spell: 'lesserHeal', rank: 1 }, 'x'] }));
+    expect(p.hotbar).toEqual([null, null, { spell: 'lesserHeal', rank: 1 }, null, null, null]);
+    expect(swap(p.hotbar, 2, 0)[0]).toEqual({ spell: 'lesserHeal', rank: 1 });
   });
 });
 

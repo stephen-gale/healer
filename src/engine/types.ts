@@ -1,6 +1,6 @@
 // Shapes shared by the engine, the content tables and the UI.
 
-export type SpellId = 'heal' | 'renew' | 'shield';
+export type SpellId = 'lesserHeal' | 'heal' | 'flashHeal' | 'renew' | 'shield';
 export type Range = readonly [number, number];
 
 export interface SpellDef {
@@ -106,7 +106,7 @@ export interface Member {
   hp: number;
   absorb: number;
   hot: Hot | null;
-  /** Seconds left on Weakened Soul (can't be shielded again). */
+  /** Seconds left on Frayed Soul (can't be warded again). */
   weakenedSoul: number;
   /** Counts down to the next attack animation (damage itself is continuous). */
   attackTimer: number;
@@ -127,7 +127,7 @@ export interface Enemy {
 /** Damage on its way (a projectile in flight). */
 export interface PendingHit { target: number; damage: number; delay: number; source: string }
 
-export interface Cast { spell: SpellId; target: number; elapsed: number }
+export interface Cast { spell: SpellId; rank: number; target: number; elapsed: number }
 
 export interface CombatStats { healing: number; overhealing: number; manaSpent: number; absorbed: number; time: number; xp: number }
 
@@ -163,7 +163,7 @@ export type GameEvent =
   | { type: 'damage'; target: number; amount: number; absorbed: number; source: string }
   | { type: 'heal'; target: number; amount: number; overheal: number; source: string }
   | { type: 'death'; target: number }
-  | { type: 'castStart'; spell: SpellId; target: number }
+  | { type: 'castStart'; spell: SpellId; rank: number; target: number }
   | { type: 'castEnd'; spell: SpellId; target: number }
   | { type: 'instant'; spell: SpellId; target: number }
   | { type: 'rejected'; spell: SpellId; reason: RejectReason }
