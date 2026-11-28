@@ -1,8 +1,8 @@
 {
  "v": 1,
- "rev": 3,
- "savedAt": "2026-11-28T17:59:36.240Z",
- "profile": "{\"xp\":1565,\"runsStarted\":9,\"bossesDefeated\":8,\"hotbar\":[{\"spell\":\"lesserHeal\",\"rank\":2},{\"spell\":\"shield\",\"rank\":1},null,{\"spell\":\"lesserHeal\",\"rank\":1},null,null],\"lifetime\":{\"runsWon\":0,\"runsWiped\":0,\"runsLeft\":0,\"roomsCleared\":1,\"roomsWiped\":0,\"xpEarned\":45,\"healing\":2016,\"overhealing\":0,\"absorbed\":480,\"manaSpent\":927,\"timeInCombat\":21.300000000000168,\"biggestHeal\":364,\"casts\":{\"lesserHeal:2\":4,\"shield:1\":1,\"lesserHeal:1\":2},\"refused\":{\"busy\":4},\"kills\":{\"skeleton\":3},\"bossKills\":{},\"deaths\":{},\"damageTaken\":{\"Brom\":2384},\"healingReceived\":{\"Brom\":2016},\"wipesAt\":{},\"dungeons\":{\"crypt\":{\"runs\":0,\"won\":0,\"wiped\":0,\"left\":0,\"roomsCleared\":1,\"bestClear\":null}},\"history\":[]}}",
+ "rev": 4,
+ "savedAt": "2026-11-28T17:59:39.917Z",
+ "profile": "{\"xp\":1565,\"runsStarted\":9,\"bossesDefeated\":8,\"hotbar\":[{\"spell\":\"lesserHeal\",\"rank\":2},{\"spell\":\"shield\",\"rank\":1},null,{\"spell\":\"lesserHeal\",\"rank\":1},null,null],\"lifetime\":{\"runsWon\":0,\"runsWiped\":0,\"runsLeft\":1,\"roomsCleared\":1,\"roomsWiped\":0,\"xpEarned\":45,\"healing\":2016,\"overhealing\":0,\"absorbed\":480,\"manaSpent\":927,\"timeInCombat\":21.300000000000168,\"biggestHeal\":364,\"casts\":{\"lesserHeal:2\":4,\"shield:1\":1,\"lesserHeal:1\":2},\"refused\":{\"busy\":4},\"kills\":{\"skeleton\":3},\"bossKills\":{},\"deaths\":{},\"damageTaken\":{\"Brom\":2384},\"healingReceived\":{\"Brom\":2016},\"wipesAt\":{},\"dungeons\":{\"crypt\":{\"runs\":1,\"won\":0,\"wiped\":0,\"left\":1,\"roomsCleared\":1,\"bestClear\":null}},\"history\":[{\"at\":\"2026-11-28T17:59:39.916Z\",\"dungeon\":\"crypt\",\"level\":7,\"outcome\":\"left\",\"roomsCleared\":1,\"xp\":45,\"time\":21,\"healing\":2016,\"overhealing\":0,\"deaths\":0}]}}",
  "account": "{\"timeInDungeons\":458.85000000000394,\"firstPlayed\":\"2026-11-28T16:03:55.008Z\",\"lastPlayed\":\"2026-11-28T17:58:46.412Z\",\"sessions\":2}",
- "run": "{\"v\":7,\"run\":{\"seed\":732682786,\"dungeon\":\"crypt\",\"level\":7,\"room\":1,\"known\":[\"lesserHeal\",\"shield\"],\"totals\":{\"healing\":2016,\"overhealing\":0,\"manaSpent\":927,\"absorbed\":480,\"time\":21.300000000000168,\"xp\":45},\"ended\":null},\"combat\":null,\"target\":0}"
+ "run": null
 }
