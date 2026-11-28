@@ -93,6 +93,8 @@ See **Dungeons** below for every room's enemies.
 - **You fall:** the party fights on, but nobody can heal them; spells are greyed out. A spell being cast is lost.
 - After a clear, **everyone is revived at full health** (and you at full mana) for the next room.
 - **Clear:** every enemy is dead. Clearing the boss wins the run.
+- **Leave:** after any cleared room you can **Leave with your XP** instead of going on (also offered on the "Welcome back"
+  screen between rooms). The run ends safely; the XP is already banked as each room ends.
 
 ## Pause and saving
 

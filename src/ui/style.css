@@ -8,6 +8,8 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:radial-gradient(ellipse at top,#2a2140,#0c0a12 70%);color:var(--ink);font:16px/1.4 "Pixelify Sans",system-ui,sans-serif;min-height:100%;overflow-x:clip}
 body{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+/* The pixel font's ligatures garble words ("fi" reads as "A"), so keep every letter separate. */
+body,button,canvas{font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0}
 #app{max-width:480px;margin:0 auto;padding:6px 10px 10px;position:relative;min-height:100vh;min-height:100dvh}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 4px 6px}
 h1{font-size:19px;margin:0;color:var(--gold);letter-spacing:.5px;text-shadow:0 2px 0 #000}

@@ -6,7 +6,8 @@ import { next } from './rng';
 import { createCombat } from './combat';
 import type { CombatState, CombatStats, DungeonDef, SpellId } from './types';
 
-export type RunEnd = 'won' | 'wiped';
+/** How a run ended: the boss died, the party wiped, or you left between rooms with your XP. */
+export type RunEnd = 'won' | 'wiped' | 'left';
 
 export interface RunState {
   seed: number;
@@ -49,6 +50,9 @@ export function finishRoom(run: RunState, combat: CombatState): RunState {
   const room = run.room + 1;
   return { ...run, room, totals, ended: room >= runDungeon(run).rooms.length ? 'won' : null };
 }
+
+/** Leave the dungeon between rooms: the run ends safely (XP is already banked as each room ends). */
+export const leaveRun = (run: RunState): RunState => (run.ended ? run : { ...run, ended: 'left' });
 
 /** XP for clearing every room of a dungeon: the most one run there can earn. */
 export const maxRunXp = (d: DungeonDef = DUNGEONS[0]) =>

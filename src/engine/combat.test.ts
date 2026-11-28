@@ -3,7 +3,7 @@ import { DUNGEONS, HEALER, ROOMS, SPELLS, TANK, dungeonForLevel, spellsForLevel,
 import { autoPlay } from './bot';
 import { FOCUS_DELAY, MAX_MANA, NO_ARMOUR, REGEN_FAST, REGEN_SLOW, STEP, aggroTarget, cast, concede, createCombat, step } from './combat';
 import { SAVE_VERSION, parseRunSave } from '../data/runSave';
-import { atLevel, enterRoom, finishRoom, maxRunXp, newRun } from './run';
+import { atLevel, enterRoom, finishRoom, leaveRun, maxRunXp, newRun } from './run';
 import { nextRank, rankAt, ranksLearned, spellAt } from './ranks';
 import { addXp, bossDefeated, parseProfile, runStarted } from '../data/profile';
 import { applyLevelUp, defaultHotbar, place, swap } from '../data/hotbar';
@@ -314,6 +314,16 @@ describe('run', () => {
     expect(r.ended).toBe('wiped');
     expect(r.room).toBe(0);
     expect(r.totals.xp % 10).toBe(0);
+  });
+  it('leaving between rooms ends the run and keeps the XP so far', () => {
+    let r = newRun(9);
+    const { run: entered, combat } = enterRoom(r);
+    r = finishRoom(entered, autoPlay(combat).state);
+    expect(r.ended).toBeNull();
+    const left = leaveRun(r);
+    expect(left.ended).toBe('left');
+    expect(left.totals.xp).toBe(30);
+    expect(leaveRun({ ...r, ended: 'wiped' }).ended).toBe('wiped');
   });
   it('XP comes from each kill', () => {
     const r = autoPlay(createCombat(ROOMS[0], ALL, 4));

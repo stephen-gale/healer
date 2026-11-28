@@ -8,7 +8,7 @@ import { addDungeonTime, formatDuration, loadAccount, saveAccount } from './data
 import { STEP, aggroTarget, cast, concede, step } from './engine/combat';
 import { HEALER, TANK } from './data/content';
 import { newSeed } from './engine/rng';
-import { atLevel, enterRoom, finishRoom, newRun, runDungeon, type RunState } from './engine/run';
+import { atLevel, enterRoom, finishRoom, leaveRun, newRun, runDungeon, type RunState } from './engine/run';
 import { openSpellbook } from './ui/spellbook';
 import type { Slot } from './data/hotbar';
 import { addXp, bossDefeated, loadProfile, runStarted, saveProfile, setHotbar } from './data/profile';
@@ -167,8 +167,16 @@ function finish(done: CombatState) {
   } else {
     const next = runDungeon(run).rooms[run.room];
     overlay(`<h2>Room cleared!</h2>${done.party.some(m => m.hp <= 0) ? '<p>The fallen are back on their feet: everyone starts the next room at full health.</p>' : ''}${xpHtml()}${statsHtml(done.stats)}`,
-      `Enter ${next.name.split(' · ')[0]}`, startRoom);
+      `Enter ${next.name.split(' · ')[0]}`, startRoom, { label: 'Leave with your XP', onGo: leave });
   }
+}
+
+/** Finish the run between rooms and keep everything earned so far. */
+function leave() {
+  run = leaveRun(run);
+  clearRunSave();
+  overlay(`<h2>Run finished</h2><p>You lead the party out of ${runDungeon(run).name}. The XP you earned is yours to keep.</p>
+    ${levelHtml(profile.xp, run.totals.xp)}${statsHtml(run.totals)}`, 'Start a new run', startRun, { label: 'Home', onGo: home });
 }
 
 /** Start a fresh run from Room 1. */
@@ -271,8 +279,11 @@ if (saved?.combat) {
 } else if (saved) {
   run = saved.run;
   const next = runDungeon(run).rooms[run.room];
-  overlay(`<h2>Welcome back</h2><p>Your run is waiting in ${runDungeon(run).name}, at ${next.name}.</p>${levelHtml(profile.xp, run.totals.xp)}`,
-    `Enter ${next.name.split(' · ')[0]}`, startRoom, { label: 'Home', onGo: home });
+  menu(`<h2>Welcome back</h2><p>Your run is waiting in ${runDungeon(run).name}, at ${next.name}.</p>${levelHtml(profile.xp, run.totals.xp)}`, [
+    { id: 'go', label: `Enter ${next.name.split(' · ')[0]}`, onGo: startRoom },
+    { id: 'leave', label: 'Leave with your XP', onGo: leave, kind: 'alt' },
+    { id: 'alt', label: 'Home', onGo: home, kind: 'alt' },
+  ]);
 } else home();
 requestAnimationFrame(loop);
 
