@@ -6,6 +6,11 @@ A World of Warcraft healer crossed with Hades: a 2D pixel-art browser game where
 
 <img src="docs/screenshot.png" alt="Dungeon Healer gameplay" width="320">
 
+## Saving
+
+Progress saves on your device. Link a GitHub token in **Settings** to also save it to this repo (`saves` branch) and carry
+it between devices. See [docs/saving.md](docs/saving.md).
+
 ## Install as an app
 
 Open the play link in Chrome on Android and choose **Install app** (or ⋮ → **Add to Home screen**). On iPhone, use Safari's Share → **Add to Home Screen**. Once installed it opens full screen and works offline.

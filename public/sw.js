@@ -2,7 +2,7 @@
 // Serves from cache straight away, then refreshes the cache in the background,
 // so a new version shows on the next launch. The game itself is one file (index.html, built
 // by vite-plugin-singlefile). Bump VERSION when files are added or removed.
-const VERSION = 'healer-v2';
+const VERSION = 'healer-v3';
 const SHELL = [
   './',
   'index.html',
@@ -26,7 +26,8 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  // Only the game's own files: never cache other sites (GitHub saves must always be fresh).
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
     caches.open(VERSION).then(async cache => {
       const cached = await cache.match(e.request, { ignoreSearch: true });

@@ -19,6 +19,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-27 | Hosted on GitHub Pages, installable as an app. |
 | 2026-11-27 | **WoW healer × Hades:** the WoW Priest inspires the spells and mechanics, Hades the gameplay and progression. For now the only healer is a Priest; other healer classes may come later. Spells use the Priest's own names (Heal, Renew, Power Word: Shield, Weakened Soul). |
 | 2026-11-28 | **Power levelling:** only you scale with your level; the tank and damage dealers are always at the dungeon's level. A level 20 in a level 1 dungeon finds healing very easy, but enemies aren't one-shot. |
+| 2026-11-28 | **Track all useful data** for future features (lifetime records and run history, `docs/saving.md`). **Save progress to GitHub** with a linked token. |
 | 2026-11-28 | **Leave with your XP:** after any cleared room you can end the run and keep what you've earned. |
 | 2026-11-28 | **Spells and ranks at the Classic Priest's levels**, level for level (Lesser Heal 1/4/10, Shield 6/12/18, Renew 8/14/20, Heal 16, Flash Heal 20), so they feel as spread out as WoW. Heal and Flash Heal added. |
 | 2026-11-28 | **Our own spell names** with the same feel: Lesser Mend, Mend, Rapid Mend, Renewal, Word of Warding, Frayed Soul. |

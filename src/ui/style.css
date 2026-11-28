@@ -149,3 +149,13 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .brank b{font-size:14px}.brank b i{font-style:normal;font-size:11px;color:var(--heal);margin-left:4px}
 .brank span{font-size:12px;color:#8fc8ff;text-align:right}
 .brank.locked{opacity:.45;cursor:default}
+
+/* Settings */
+.card.settings{max-width:400px;width:100%}
+.settings h3{color:var(--gold);font-size:18px;margin:6px 0 4px}
+.settings p{font-size:15px}
+.settings .steps{text-align:left;font-size:14px;color:#d8ccb6;padding-left:20px}
+.settings input{width:100%;font:16px Silkscreen,monospace;padding:10px;border-radius:8px;border:2px solid var(--edge);background:#0c0a12;color:var(--ink);margin:6px 0 12px}
+.settings input:focus{outline:2px solid var(--gold)}
+.settings .status{min-height:20px;color:var(--gold);font-size:14px}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);max-width:360px;width:calc(100% - 32px);background:#2a1a1a;border:2px solid var(--hurt);color:#ffdede;border-radius:10px;padding:10px 12px;font-size:14px;z-index:20;text-align:center}

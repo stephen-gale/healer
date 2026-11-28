@@ -164,8 +164,8 @@ export type GameEvent =
   | { type: 'heal'; target: number; amount: number; overheal: number; source: string }
   | { type: 'death'; target: number }
   | { type: 'castStart'; spell: SpellId; rank: number; target: number }
-  | { type: 'castEnd'; spell: SpellId; target: number }
-  | { type: 'instant'; spell: SpellId; target: number }
+  | { type: 'castEnd'; spell: SpellId; rank: number; target: number }
+  | { type: 'instant'; spell: SpellId; rank: number; target: number }
   | { type: 'rejected'; spell: SpellId; reason: RejectReason }
   | { type: 'memberAttack'; member: number; enemy: number }
   | { type: 'enemyAttack'; enemy: number }

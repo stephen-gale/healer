@@ -103,7 +103,7 @@ export function cast(state: CombatState, spell: SpellId, target: number, chosenR
   if (rank.hot && def.ticks) m.hot = { ticksLeft: def.ticks, tickTimer: 0, perTick: rank.hot / def.ticks };
   if (rank.absorb) m.absorb = rank.absorb;
   if (def.lockout) m.weakenedSoul = def.lockout.seconds;
-  ev.push({ type: 'instant', spell, target });
+  ev.push({ type: 'instant', spell, rank: rank.rank, target });
   return { state: s, events: ev };
 }
 
@@ -132,7 +132,7 @@ export function step(state: CombatState, dt = STEP): Result {
       const rank = spellRank(spell, castRank);
       if (s.mana >= rank.cost) {
         spend(s, rank.cost);
-        ev.push({ type: 'castEnd', spell, target });
+        ev.push({ type: 'castEnd', spell, rank: castRank, target });
         if (rank.heal) heal(s, ev, target, rank.heal, spell);
       }
     }

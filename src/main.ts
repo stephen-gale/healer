@@ -4,14 +4,18 @@ import '@fontsource/pixelify-sans/latin-700.css';
 import '@fontsource/silkscreen/latin-400.css';
 import './ui/style.css';
 import { dungeonById, dungeonForLevel, tipFor } from './data/content';
-import { addDungeonTime, formatDuration, loadAccount, saveAccount } from './data/account';
+import { addDungeonTime, formatDuration, loadAccount, newSession, saveAccount } from './data/account';
 import { STEP, aggroTarget, cast, concede, step } from './engine/combat';
 import { HEALER, TANK } from './data/content';
 import { newSeed } from './engine/rng';
 import { atLevel, enterRoom, finishRoom, leaveRun, newRun, runDungeon, type RunState } from './engine/run';
 import { openSpellbook } from './ui/spellbook';
 import type { Slot } from './data/hotbar';
-import { addXp, bossDefeated, loadProfile, runStarted, saveProfile, setHotbar } from './data/profile';
+import { addXp, bossDefeated, loadProfile, runStarted, saveProfile, setHotbar, setLifetime } from './data/profile';
+import { emptyTally, foldRoom, foldRun, tallyEvents } from './data/tracking';
+import { applyBundle, isNewer, markSaved, onSync, pullBundle } from './data/cloud';
+import { getToken } from './data/github';
+import { openSettings } from './ui/settings';
 import { levelFromXp } from './data/levels';
 import { clearRunSave, loadRunSave, saveRun } from './data/runSave';
 import type { CombatState, GameEvent } from './engine/types';
@@ -24,7 +28,11 @@ const cx = canvas.getContext('2d')!;
 
 let run: RunState = newRun(newSeed());
 let profile = loadProfile();
-let account = loadAccount();
+let account = newSession(loadAccount());
+saveAccount(account);
+/** This fight's events, counted for the lifetime records; and party deaths across the run. */
+let tally = emptyTally();
+let runDeaths = 0;
 /** The current room's tip, shown over the scene for its first few seconds. */
 let roomTip = '';
 let combat: CombatState | null = null;
@@ -48,7 +56,7 @@ function startRoom() {
   const tip = tipFor(entered.combat.room, entered.combat.known);
   roomTip = run.room === 0 ? `${d.name} (levels ${d.minLevel}–${d.maxLevel}). ${tip}` : tip;
   tipUntil = now() + (run.room === 0 ? 9 : 7);
-  saveRun(run, combat, target);
+  saveRun(run, combat, target); markSaved();
 }
 
 /** Show a fight (new, or restored from a save). */
@@ -57,6 +65,7 @@ function mount(c: CombatState, t: number) {
   target = t;
   paused = false;
   fx = newFx();
+  tally = emptyTally();
   acc = 0;
   warnUntil = 0;
   document.querySelector('#roomName')!.textContent = combat.room.name;
@@ -72,7 +81,7 @@ function pause(title = 'Paused') {
   if (!fighting() || paused) return;
   paused = true;
   acc = 0;
-  saveRun(run, combat, target);
+  saveRun(run, combat, target); markSaved();
   const c = combat!;
   const left = c.enemies.filter(e => !e.dead).length;
   menu(`<h2>${title}</h2><p>${runDungeon(run).name}<br>${c.room.name}<br>${left} ${left === 1 ? 'enemy' : 'enemies'} left · ${run.totals.xp + c.stats.xp} XP this run</p>
@@ -87,7 +96,7 @@ function pause(title = 'Paused') {
 function spellbook(level: number, onDone: () => void) {
   openSpellbook(profile.hotbar, level, bar => {
     profile = setHotbar(profile, bar);
-    saveProfile(profile);
+    saveProfile(profile); markSaved();
     if (combat) buildSpells(combat, profile.hotbar, castOn);
   }, onDone);
 }
@@ -107,6 +116,7 @@ function castOn(slot: Slot) {
 function handle(events: GameEvent[]) {
   if (!combat) return;
   fxFromEvents(fx, combat, events);
+  tallyEvents(tally, events, combat);
   for (const e of events) {
     switch (e.type) {
       case 'damage':
@@ -152,10 +162,14 @@ function finish(done: CombatState) {
   // Bank XP as each room ends, so it's kept whatever happens next.
   banked = done.stats.xp;
   profile = addXp(profile, banked);
+  profile = setLifetime(profile, foldRoom(profile.lifetime, tally, done, run.dungeon));
+  runDeaths += Object.values(tally.deaths).reduce((a, b) => a + b, 0);
+  tally = emptyTally();
+  if (run.ended) profile = setLifetime(profile, foldRun(profile.lifetime, run, runDeaths));
   if (done.outcome === 'clear' && done.room.boss) profile = bossDefeated(profile);
   saveProfile(profile);
   account = addDungeonTime(account, done.stats.time);
-  saveAccount(account);
+  saveAccount(account); markSaved();
   const again = { label: 'Home', onGo: home };
   if (run.ended === 'wiped') {
     const gaveUp = done.party.some(m => m.hp > 0);
@@ -175,6 +189,8 @@ function finish(done: CombatState) {
 function leave() {
   run = leaveRun(run);
   clearRunSave();
+  profile = setLifetime(profile, foldRun(profile.lifetime, run, runDeaths));
+  saveProfile(profile); markSaved();
   overlay(`<h2>Run finished</h2><p>You lead the party out of ${runDungeon(run).name}. The XP you earned is yours to keep.</p>
     ${levelHtml(profile.xp, run.totals.xp)}${statsHtml(run.totals)}`, 'Home', home);
 }
@@ -183,8 +199,9 @@ function leave() {
 function startRun() {
   const level = levelFromXp(profile.xp).level;
   run = newRun(newSeed(), dungeonForLevel(level), level);
+  runDeaths = 0;
   profile = runStarted(profile);
-  saveProfile(profile);
+  saveProfile(profile); markSaved();
   startRoom();
 }
 
@@ -210,6 +227,7 @@ function home() {
     { id: 'book', label: 'Spellbook', sub: 'Set up your spell bar', onGo: () => spellbook(levelFromXp(profile.xp).level, home), kind: 'menu' },
     { id: 'talents', label: 'Talents', sub: 'Spend talent points', onGo: talents, kind: 'menu' },
     { id: 'stats', label: 'Stats', onGo: stats, kind: 'menu' },
+    { id: 'settings', label: 'Settings', onGo: () => openSettings(home), kind: 'alt' },
   ], 'home');
   document.querySelector('#ov .card')!.insertAdjacentHTML('beforeend', `${HOW_TO_PLAY}<span id="built">${buildLine}</span>`);
 }
@@ -268,7 +286,28 @@ if (location.hash === '#autotest') Object.assign(globalThis, {
 pauseBtn.addEventListener('click', () => pause());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (!fighting()) persist(); } });
 window.addEventListener('pagehide', persist);
-function persist() { if (!run.ended && (combat || run.room > 0)) saveRun(run, fighting() ? combat : null, target); }
+/** Set while the game reloads itself to load a save from GitHub, so the old state isn't saved over it on the way out. */
+let reloading = false;
+window.addEventListener('healer-reloading', () => (reloading = true));
+function persist() { if (reloading) return; if (!run.ended && (combat || run.room > 0)) { saveRun(run, fighting() ? combat : null, target); markSaved(); } }
+
+// Saving to GitHub: say so if an upload fails, and when the game opens, load GitHub's copy if it's newer.
+onSync(r => {
+  if (r === 'bad-token') toast('GitHub rejected your token. Link a new one in Settings.');
+  else if (r === 'failed') toast("Couldn't save to GitHub. It will try again after your next room.");
+});
+if (getToken()) {
+  pullBundle().then(remote => {
+    if (remote && isNewer(remote) && (!combat || paused)) { applyBundle(remote); reloading = true; location.reload(); }
+  }).catch(() => {});
+}
+
+function toast(text: string) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = text;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
 
 // Coming back after the phone unloaded the game: carry on exactly where the run was.
 const saved = loadRunSave();

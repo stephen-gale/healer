@@ -13,6 +13,9 @@ Combat rules and numbers: `docs/mechanics.md`.
 - Content (spells, party, enemies, rooms) lives in `src/data/`, not in the engine.
 - Tips and warnings only mention spells the player knows: put spell advice in a room's `spellTips`, never in `tip`
   (a test checks), and check `known` before suggesting a spell in a warning.
+- What's saved where (browser keys, GitHub `saves` branch, lifetime records): `docs/saving.md`. When adding something
+  worth knowing later, record it in `src/data/tracking.ts`. Bump `SAVE_VERSION` in `src/data/runSave.ts` when the run or
+  combat state changes shape.
 - Keep `docs/mechanics.md` in step with the engine, and record Steve's decisions in the table in `docs/design.md`.
 - Run `npm test` before shipping. The balance tests play every room with the bot in `src/engine/bot.ts`: if a change
   makes a room unwinnable for the bot, or winnable without healing, rebalance it.

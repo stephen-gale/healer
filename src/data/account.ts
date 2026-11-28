@@ -4,10 +4,15 @@
 export interface Account {
   /** Seconds spent fighting in dungeons, across all characters. */
   timeInDungeons: number;
+  /** When this device first opened the game, and most recently (ISO dates). */
+  firstPlayed: string | null;
+  lastPlayed: string | null;
+  /** Times the game has been opened. */
+  sessions: number;
 }
 
 const KEY = 'healer-account';
-const empty = (): Account => ({ timeInDungeons: 0 });
+const empty = (): Account => ({ timeInDungeons: 0, firstPlayed: null, lastPlayed: null, sessions: 0 });
 
 export function parseAccount(raw: string | null): Account {
   const a = empty();
@@ -15,6 +20,9 @@ export function parseAccount(raw: string | null): Account {
   try {
     const v = JSON.parse(raw) as Record<string, unknown>;
     if (typeof v.timeInDungeons === 'number' && Number.isFinite(v.timeInDungeons) && v.timeInDungeons >= 0) a.timeInDungeons = v.timeInDungeons;
+    if (typeof v.sessions === 'number' && Number.isFinite(v.sessions) && v.sessions >= 0) a.sessions = Math.floor(v.sessions);
+    if (typeof v.firstPlayed === 'string') a.firstPlayed = v.firstPlayed;
+    if (typeof v.lastPlayed === 'string') a.lastPlayed = v.lastPlayed;
   } catch { /* corrupt save: start fresh */ }
   return a;
 }
@@ -26,6 +34,9 @@ export function loadAccount(): Account {
 export function saveAccount(a: Account) {
   try { localStorage.setItem(KEY, JSON.stringify(a)); } catch { /* storage unavailable */ }
 }
+
+/** Count a new session (the game being opened). */
+export const newSession = (a: Account, now = new Date()): Account => ({ ...a, sessions: a.sessions + 1, firstPlayed: a.firstPlayed ?? now.toISOString(), lastPlayed: now.toISOString() });
 
 export const addDungeonTime = (a: Account, seconds: number): Account => ({ ...a, timeInDungeons: a.timeInDungeons + Math.max(0, seconds) });
 

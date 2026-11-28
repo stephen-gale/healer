@@ -1,15 +1,16 @@
 // One character, saved in this browser: XP, the Stats page's counts and the spell bar.
 import { type Hotbar, applyLevelUp, defaultHotbar, parseHotbar } from './hotbar';
 import { levelFromXp } from './levels';
+import { type Lifetime, emptyLifetime, parseLifetime } from './tracking';
 // XP is banked as soon as each room ends (clear or wipe), so closing the game mid-run loses at most the room in progress.
 
-export interface Profile { xp: number; runsStarted: number; bossesDefeated: number; hotbar: Hotbar }
+export interface Profile { xp: number; runsStarted: number; bossesDefeated: number; hotbar: Hotbar; lifetime: Lifetime }
 
 type Count = 'xp' | 'runsStarted' | 'bossesDefeated';
 const COUNTS: Count[] = ['xp', 'runsStarted', 'bossesDefeated'];
 
 const KEY = 'healer-profile';
-const empty = (): Profile => ({ xp: 0, runsStarted: 0, bossesDefeated: 0, hotbar: defaultHotbar(1) });
+const empty = (): Profile => ({ xp: 0, runsStarted: 0, bossesDefeated: 0, hotbar: defaultHotbar(1), lifetime: emptyLifetime() });
 /** Earlier saves used other names for the counts. */
 const OLD_NAMES: Partial<Record<Count, string>> = { runsStarted: 'runs', bossesDefeated: 'wins' };
 
@@ -24,6 +25,7 @@ export function parseProfile(raw: string | null): Profile {
       if (typeof n === 'number' && Number.isFinite(n) && n >= 0) p[k] = Math.floor(n);
     }
     p.hotbar = parseHotbar(v.hotbar, levelFromXp(p.xp).level);
+    p.lifetime = parseLifetime(v.lifetime);
   } catch { /* corrupt save: start fresh */ }
   return p;
 }
@@ -43,5 +45,6 @@ export function addXp(p: Profile, xp: number): Profile {
 }
 
 export const setHotbar = (p: Profile, hotbar: Hotbar): Profile => ({ ...p, hotbar });
+export const setLifetime = (p: Profile, lifetime: Lifetime): Profile => ({ ...p, lifetime });
 export const runStarted = (p: Profile): Profile => ({ ...p, runsStarted: p.runsStarted + 1 });
 export const bossDefeated = (p: Profile): Profile => ({ ...p, bossesDefeated: p.bossesDefeated + 1 });
