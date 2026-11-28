@@ -198,16 +198,18 @@ describe('dungeons and levels', () => {
       expect(l).toBeLessThanOrEqual(d.maxLevel);
     }
   });
-  it('your level scales the party, your mana and your spell ranks; the dungeon scales its enemies', () => {
+  it('your level scales you (health, mana, spell ranks); the dungeon scales its enemies and the rest of the party', () => {
     const base = createCombat(ROOMS[0], ALL, 1);
     const high = createCombat(ROOMS[0], ALL, 1, { party: 11, room: 6 });
-    expect(high.party[TANK].def.maxHp).toBe(2000);
+    expect(high.party[TANK].def.maxHp).toBe(1500);
+    expect(high.party[2].def.dps).toBeCloseTo(60);
+    expect(high.party[HEALER].def.maxHp).toBe(960);
     expect(high.enemies[0].maxHp).toBe(1200);
     expect(high.maxMana).toBe(2000);
     // Level 11 knows Heal rank 3 (learned at 9): 280 × 1.8 = 504, for 110 × 1.8 = 198 mana.
     let s = hurt(high, 3, 100);
     s = run(cast(s, 'heal', 3).state, 1.55);
-    expect(s.party[3].hp).toBe(100 + 504);
+    expect(s.party[3].hp).toBe(Math.min(100 + 504, s.party[3].def.maxHp));
     expect(s.stats.manaSpent).toBe(198);
     expect(base.party[TANK].def.maxHp).toBe(1000);
     expect(base.maxMana).toBe(1000);
@@ -229,6 +231,15 @@ describe('dungeons and levels', () => {
     const before = s.mana;
     s = run(s, 1);
     expect(s.mana - before).toBeCloseTo(REGEN_FAST * 2, 0);
+  });
+  it('a level 20 in a level 1 dungeon: healing is easy, but fights take just as long', () => {
+    const boss = DUNGEONS[0].rooms[2];
+    const low = autoPlay(createCombat(boss, ALL, 4, { party: 1, room: 1 })).state;
+    const high = autoPlay(createCombat(boss, ALL, 4, { party: 20, room: 1 })).state;
+    expect(high.outcome).toBe('clear');
+    expect(high.time).toBeCloseTo(low.time, 0);
+    expect(high.stats.manaSpent / high.maxMana).toBeLessThan(0.5 * (low.stats.manaSpent / low.maxMana));
+    expect(high.party[TANK].def.maxHp).toBe(1000);
   });
   it('out-levelling a dungeon makes it easier', () => {
     const d = DUNGEONS[1], boss = d.rooms[2];

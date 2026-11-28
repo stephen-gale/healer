@@ -135,11 +135,12 @@ That's about 4–8 full clears per bracket, roughly 30 from level 1 to 20.
 
 Like levelling in WoW (`src/engine/scaling.ts`): power at a level = 1 + 0.1 × (level − 1).
 
-- **Your level** multiplies the party's health and damage, your mana pool and regen. Your spells grow in steps instead,
-  through their ranks (above).
-- **The dungeon's level** multiplies its enemies' health and damage.
-- So at a dungeon's own level a fight plays exactly as written in `content.ts`, and out-levelling a dungeon makes it
-  easier. Your level is fixed for the whole run (levelling up mid-run counts from the next run).
+- **Your level** multiplies **your** health, mana pool and regen. Your spells grow in steps, through their ranks (above).
+- **The dungeon's level** multiplies its enemies' health and damage, **and the rest of your party's** (the tank and the
+  damage dealers are always at the dungeon's level, as if you're power-levelling them).
+- So at a dungeon's own level a fight plays exactly as written in `content.ts`. Out-levelling a dungeon makes healing
+  easy (bigger heals and more mana against the same damage), but enemies aren't one-shot: nobody else hits harder, so
+  fights take just as long. Your level is fixed for the whole run (levelling up mid-run counts from the next run).
 
 ## Levels
 

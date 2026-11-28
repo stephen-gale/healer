@@ -34,7 +34,7 @@ Each run is a dungeon: two rooms of mobs, then a boss. Start run picks one for y
 | Thornwood Hollow | 12–17 | The Elder Thornback |
 | Frostspire Keep | 15–20 | Queen Hrimvale |
 
-Your level (up to 20 for now) makes your party and spells stronger; each dungeon's enemies are set to its own level.
+Your level (up to 20 for now) makes you stronger: more health and mana, higher spell ranks. Each dungeon's enemies, and the rest of your party, are set to the dungeon's level, so going back to an easy dungeon makes healing easy without the fights becoming one-hit.
 
 ## The first dungeon
 

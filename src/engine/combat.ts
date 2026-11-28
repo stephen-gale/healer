@@ -36,17 +36,18 @@ export function aggroTarget(s: CombatState): number {
 export const healerAlive = (s: CombatState) => s.party[HEALER].hp > 0;
 
 export interface Levels {
-  /** Your level: scales the party and your spells. */
+  /** Your level: scales you (your health, mana and spell ranks). */
   party?: number;
-  /** The dungeon's level: scales its enemies. */
+  /** The dungeon's level: scales its enemies and the rest of your party, who are always at the dungeon's level. */
   room?: number;
 }
 
 export function createCombat(baseRoom: RoomDef, known: SpellId[], seed: number, levels: Levels = {}): CombatState {
-  const room = scaleRoom(baseRoom, power(levels.room ?? 1));
+  const roomPower = power(levels.room ?? 1);
+  const room = scaleRoom(baseRoom, roomPower);
   const level = levels.party ?? 1;
-  const partyPower = power(level);
-  const maxMana = Math.round(MAX_MANA * partyPower);
+  const yourPower = power(level);
+  const maxMana = Math.round(MAX_MANA * yourPower);
   const s: CombatState = {
     rng: seed >>> 0, time: 0, room, known: [...known], level,
     party: [], enemies: [],
@@ -54,7 +55,9 @@ export function createCombat(baseRoom: RoomDef, known: SpellId[], seed: number, 
     cast: null, aoeTimer: room.aoe?.first ?? 0, aoeWarned: false, pending: [],
     stats: { healing: 0, overhealing: 0, manaSpent: 0, absorbed: 0, time: 0, xp: 0 }, outcome: null,
   };
-  s.party = PARTY.map(base => scaleMember(base, partyPower)).map(def => ({ def, hp: def.maxHp, absorb: 0, hot: null, weakenedSoul: 0, attackTimer: roll(s, 0, ATTACK_ANIM) }));
+  // Power levelling: the tank and damage dealers are at the dungeon's level, only you grow with yours. Out-levelling a
+  // dungeon makes healing easy, but fights still take as long, because nobody else hits harder.
+  s.party = PARTY.map((base, i) => scaleMember(base, i === HEALER ? yourPower : roomPower)).map(def => ({ def, hp: def.maxHp, absorb: 0, hot: null, weakenedSoul: 0, attackTimer: roll(s, 0, ATTACK_ANIM) }));
   s.enemies = room.enemies.map(def => ({
     def, hp: def.hp, maxHp: def.hp, dead: false, attackTimer: roll(s, 0.4, def.every),
     bigTimer: def.big?.first ?? 0, boltTimer: def.bolt?.first ?? 0, casting: null,
