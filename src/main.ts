@@ -13,8 +13,8 @@ import { atLevel, enterRoom, finishRoom, leaveRun, newRun, runDungeon, type RunS
 import { openSpellbook } from './ui/spellbook';
 import type { Slot } from './data/hotbar';
 import { addLoot, addXp, bossDefeated, loadProfile, runStarted, saveProfile, setHotbar, setLifetime } from './data/profile';
-import { healPower } from './data/items';
-import { lootHtml, openInventory } from './ui/inventory';
+import { gearMods } from './data/items';
+import { lootHtml, openCharacter } from './ui/character';
 import type { Item } from './engine/types';
 import { emptyTally, foldRoom, foldRun, tallyEvents } from './data/tracking';
 import { applyBundle, isNewer, markSaved, onSync, pullBundle } from './data/cloud';
@@ -55,7 +55,7 @@ const warn = (text: string, seconds: number) => { warnText = text; warnUntil = n
 
 function startRoom() {
   run = atLevel(run, levelFromXp(profile.xp).level);
-  const entered = enterRoom(run, healPower(profile.equipped, run.level));
+  const entered = enterRoom(run, gearMods(profile.equipped, run.level));
   run = entered.run;
   mount(entered.combat, 0);
   const tip = tipFor(entered.combat.room, entered.combat.known);
@@ -92,14 +92,14 @@ function pause(title = 'Paused') {
   menu(`<h2>${title}</h2><p>${c.room.name} · ${left} left</p>`, [
     { id: 'go', label: 'Resume', onGo: () => { paused = false; } },
     { id: 'book', label: 'Spellbook', onGo: () => spellbook(c.level, () => { paused = false; pause(title); }), kind: 'alt' },
-    { id: 'inv', label: 'Inventory', onGo: () => inventory(c.level, () => { paused = false; pause(title); }, 'Changes apply next room.'), kind: 'alt' },
+    { id: 'inv', label: 'Character', onGo: () => character(c.level, () => { paused = false; pause(title); }, 'Changes apply next room.'), kind: 'alt' },
     { id: 'alt', label: 'Give up the run', onGo: () => { paused = false; if (combat) { const r = concede(combat); combat = r.state; handle(r.events); } }, kind: 'alt' },
   ]);
 }
 
-/** Open the Inventory; changes save as they're made. */
-function inventory(level: number, onDone: () => void, note = '') {
-  openInventory(() => profile, p => { profile = p; saveProfile(profile); markSaved(); }, level, onDone, note);
+/** Open the Character screen; changes save as they're made. */
+function character(level: number, onDone: () => void, note = '') {
+  openCharacter(() => profile, p => { profile = p; saveProfile(profile); markSaved(); }, level, onDone, note);
 }
 
 /** Open the Spellbook; changes save as they're made and update the spell bar. */
@@ -238,7 +238,7 @@ function home() {
     ${levelHtml(profile.xp)}`, [
     { id: 'start', label: last ? 'Run again' : 'Start run', sub: `${d.name} · levels ${d.minLevel}–${d.maxLevel}`, onGo: () => startRun(), kind: 'menu' },
     ...(choices.length > 1 ? [{ id: 'select', label: 'Dungeon select', onGo: dungeonSelect, kind: 'menu' as const }] : []),
-    { id: 'inv', label: 'Inventory', onGo: () => inventory(levelFromXp(profile.xp).level, home), kind: 'menu' },
+    { id: 'inv', label: 'Character', onGo: () => character(levelFromXp(profile.xp).level, home), kind: 'menu' },
     { id: 'book', label: 'Spellbook', onGo: () => spellbook(levelFromXp(profile.xp).level, home), kind: 'menu' },
     { id: 'talents', label: 'Talents', onGo: talents, kind: 'menu' },
     { id: 'stats', label: 'Stats', onGo: stats, kind: 'menu' },

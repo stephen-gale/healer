@@ -1,12 +1,13 @@
-// Gear: six slots, WoW's rarities, an item level, and a name. Gear raises your healing power (how much your heals and
-// wards do). The numbers are set so that, at your level:
-//   just the starting grey robe ≈ 0.8× healing  → dungeons feel hard
-//   a full set of uncommon (green) ≈ 1.0×        → medium: the balance every dungeon is tuned and tested at
-//   a full set of rare (blue) ≈ 1.25×            → easy
-//   a full set of legendary ≈ 1.8×               → very easy (end-game bosses still ask for it)
-// Items made for a lower level count for less as you level up, because each item's value scales with its level.
+// Gear: six slots, WoW's rarities, an item level, a name and attribute points (Spirit, Intellect, Spell Power, Haste).
+// Your attributes are a base from your level plus your gear's points. Each attribute's effect is set against "par",
+// what a full set of uncommon (green) gear of your level gives, so at your level:
+//   just the starting grey robe → dungeons feel hard
+//   a full set of green          → medium: every attribute exactly 1×, the balance every dungeon is tuned at
+//   a full set of blue           → easy
+//   a full set of legendary      → very easy (the level 20 end-game boss, to come, will still ask for it)
+// Spell Power counts the most; Intellect, Spirit and Haste about half as much each.
 import { power } from '../engine/scaling';
-import type { Item, Rarity, Slot } from '../engine/types';
+import type { Attr, Item, Mods, Rarity, Slot } from '../engine/types';
 
 export const SLOTS: Slot[] = ['head', 'shoulders', 'chest', 'weapon', 'hands', 'feet'];
 
@@ -33,27 +34,60 @@ export const RARITY: Record<Rarity, { label: string; colour: string; value: numb
   legendary: { label: 'Legendary', colour: '#ff8000', value: 0.36 },
 };
 
-/** Your healing power with no gear at all, in the same units as item ratings (per level of power). */
-const BASE = 200;
-const UNCOMMON_SET = TOTAL_WEIGHT * RARITY.uncommon.value * 100; // 58.4
+export const ATTRS: Attr[] = ['spr', 'int', 'sp', 'hst'];
+export const ATTR_INFO: Record<Attr, { name: string; short: string; does: string }> = {
+  spr: { name: 'Spirit', short: 'Spr', does: 'Mana regen' },
+  int: { name: 'Intellect', short: 'Int', does: 'Max mana' },
+  sp: { name: 'Spell Power', short: 'SP', does: 'Healing' },
+  hst: { name: 'Haste', short: 'Hst', does: 'Cast speed' },
+};
 
-/** An item's healing rating, shown on the item ("+12 healing"). */
-export const itemRating = (item: Item) => Math.round(SLOT_INFO[item.slot].weight * RARITY[item.rarity].value * power(item.level) * 100);
+/** Attribute points an item of a slot, rarity and level carries (at least 1). */
+const POINTS_PER = 16.7;
+export const itemBudget = (slot: Slot, rarity: Rarity, level: number) =>
+  Math.max(1, Math.round(SLOT_INFO[slot].weight * RARITY[rarity].value * power(level) * POINTS_PER));
+
+/** How many different attributes an item of a rarity spreads its points across. */
+export const ATTR_COUNT: Record<Rarity, [number, number]> = { poor: [1, 1], common: [1, 1], uncommon: [1, 2], rare: [2, 2], epic: [3, 3], legendary: [4, 4] };
+
+/** Points per attribute a full green set of a level gives ("par"). */
+export const par = (level: number) => (TOTAL_WEIGHT * RARITY.uncommon.value * power(level) * POINTS_PER) / ATTRS.length;
+/** Your base attributes at a level, before gear: relative to par, Spell Power's base is smallest so gear moves it most. */
+const BASE_X: Record<Attr, number> = { sp: 4, int: 9, spr: 9, hst: 9 };
+export const baseAttr = (a: Attr, level: number) => BASE_X[a] * par(level);
+
+export const itemPoints = (item: Item) => ATTRS.reduce((t, a) => t + (item.stats[a] ?? 0), 0);
 
 export type Equipped = Record<Slot, Item | null>;
 
-/** Your gear's multiplier on healing and wards at a level: 1 = a full uncommon set of that level. */
-export function healPower(equipped: Equipped, level: number): number {
-  const p = power(level);
-  const rating = SLOTS.reduce((t, s) => t + (equipped[s] ? itemRating(equipped[s]!) : 0), 0);
-  return (BASE * p + rating) / ((BASE + UNCOMMON_SET) * p);
+/** Gear's points per attribute. */
+export function gearAttrs(equipped: Equipped): Record<Attr, number> {
+  const out = { spr: 0, int: 0, sp: 0, hst: 0 };
+  for (const s of SLOTS) { const i = equipped[s]; if (i) for (const a of ATTRS) out[a] += i.stats[a] ?? 0; }
+  return out;
 }
+
+/** Your attribute totals (base + gear) at a level. */
+export function attributes(equipped: Equipped, level: number): Record<Attr, number> {
+  const g = gearAttrs(equipped);
+  return { spr: baseAttr('spr', level) + g.spr, int: baseAttr('int', level) + g.int, sp: baseAttr('sp', level) + g.sp, hst: baseAttr('hst', level) + g.hst };
+}
+
+/** An attribute's effect: 1 at par (full green set of your level). */
+const effect = (a: Attr, total: number, level: number) => total / (baseAttr(a, level) + par(level));
+
+/** What your gear does in a fight, at your level. */
+export function gearMods(equipped: Equipped, level: number): Mods {
+  const t = attributes(equipped, level);
+  return { heal: effect('sp', t.sp, level), mana: effect('int', t.int, level), regen: effect('spr', t.spr, level), haste: effect('hst', t.hst, level) };
+}
+
+/** One number for how strong your gear makes your healing (1 = full green set): heal × a share of mana, regen, speed. */
+export const gearScore = (m: Mods) => m.heal * (0.5 + 0.25 * m.mana + 0.25 * m.regen) * (0.8 + 0.2 * m.haste);
 
 export type GearFeel = 'Hard' | 'Medium' | 'Easy' | 'Very easy';
 /** How dungeons of your level will feel with this gear. */
-export function gearFeel(hp: number): GearFeel {
-  return hp < 0.92 ? 'Hard' : hp < 1.12 ? 'Medium' : hp < 1.45 ? 'Easy' : 'Very easy';
-}
+export const gearFeel = (score: number): GearFeel => (score < 0.9 ? 'Hard' : score < 1.15 ? 'Medium' : score < 1.6 ? 'Easy' : 'Very easy');
 
 // Names. Bases per slot; rarer items get grander names; legendaries are one of a kind per slot.
 const BASES: Record<Slot, string[]> = {
@@ -95,19 +129,54 @@ export function itemName(slot: Slot, rarity: Rarity, a: number, b: number, c: nu
 }
 
 /** What every new character starts with. */
-export const STARTING_ROBE: Item = { id: 'start-robe', slot: 'chest', rarity: 'poor', level: 1, name: 'Tattered Robe' };
+export const STARTING_ROBE: Item = { id: 'start-robe', slot: 'chest', rarity: 'poor', level: 1, name: 'Tattered Robe', stats: { int: 1 } };
 export const emptyEquipped = (): Equipped => ({ head: null, shoulders: null, chest: null, weapon: null, hands: null, feet: null });
 export const startingGear = (): Equipped => ({ ...emptyEquipped(), chest: STARTING_ROBE });
 
-/** A full set of one rarity at a level (for tests and the balance checks). */
+/** Split a budget of points across attributes, from numbers in [0, 1). Staves always carry Spell Power. */
+export function rollStats(slot: Slot, rarity: Rarity, level: number, r: () => number): Partial<Record<Attr, number>> {
+  const budget = itemBudget(slot, rarity, level);
+  const [lo, hi] = ATTR_COUNT[rarity];
+  const count = Math.min(budget, lo + Math.floor(r() * (hi - lo + 1)));
+  const pool = [...ATTRS];
+  const picks: Attr[] = [];
+  if (slot === 'weapon') { picks.push('sp'); pool.splice(pool.indexOf('sp'), 1); }
+  while (picks.length < count) picks.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+  // Every chosen attribute gets a point, the rest are shared out at random.
+  const stats: Partial<Record<Attr, number>> = {};
+  picks.forEach(a => (stats[a] = 1));
+  for (let k = count; k < budget; k++) { const a = picks[Math.floor(r() * picks.length)]; stats[a] = (stats[a] ?? 0) + 1; }
+  return stats;
+}
+
+/** Even split of a budget across all four attributes (for test sets: no randomness). */
+function evenStats(slot: Slot, rarity: Rarity, level: number): Partial<Record<Attr, number>> {
+  const b = itemBudget(slot, rarity, level), out: Partial<Record<Attr, number>> = {};
+  ATTRS.forEach((a, k) => (out[a] = Math.floor(b / 4) + (k < b % 4 ? 1 : 0)));
+  return out;
+}
+
+/** A full set of one rarity at a level, points spread evenly (for tests and balance checks). */
 export function fullSet(rarity: Rarity, level: number): Equipped {
   const e = emptyEquipped();
-  for (const s of SLOTS) e[s] = { id: `${rarity}-${s}`, slot: s, rarity, level, name: itemName(s, rarity, 0, 0, 0) };
+  for (const s of SLOTS) e[s] = { id: `${rarity}-${s}`, slot: s, rarity, level, name: itemName(s, rarity, 0, 0, 0), stats: evenStats(s, rarity, level) };
   return e;
 }
 
-/** Is this a well-formed item (for reading saves)? */
-export function isItem(v: unknown): v is Item {
+/** Points for an item saved before attributes existed, made up from its id so they never change. */
+export function legacyStats(item: Omit<Item, 'stats'>): Partial<Record<Attr, number>> {
+  let h = 2166136261;
+  for (const ch of item.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const r = () => ((h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0) / 4294967296);
+  return rollStats(item.slot, item.rarity, item.level, r);
+}
+
+/** Read a saved item: null if it's malformed; items from before attributes get theirs. */
+export function readItem(v: unknown): Item | null {
   const i = v as Item;
-  return !!i && typeof i.id === 'string' && SLOTS.includes(i.slot) && RARITIES.includes(i.rarity) && Number.isInteger(i.level) && i.level >= 1 && typeof i.name === 'string';
+  if (!i || typeof i.id !== 'string' || !SLOTS.includes(i.slot) || !RARITIES.includes(i.rarity) || !Number.isInteger(i.level) || i.level < 1 || typeof i.name !== 'string') return null;
+  const stats: Partial<Record<Attr, number>> = {};
+  if (i.stats && typeof i.stats === 'object') for (const a of ATTRS) { const n = (i.stats as Record<string, unknown>)[a]; if (typeof n === 'number' && n > 0) stats[a] = Math.floor(n); }
+  const base = { id: i.id, slot: i.slot, rarity: i.rarity, level: i.level, name: i.name };
+  return { ...base, stats: Object.keys(stats).length ? stats : i.id === STARTING_ROBE.id ? STARTING_ROBE.stats : legacyStats(base) };
 }

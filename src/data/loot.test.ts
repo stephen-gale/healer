@@ -4,34 +4,55 @@ import { autoPlay } from '../engine/bot';
 import { cast, createCombat, step } from '../engine/combat';
 import { enterRoom, lootLevel, newRun } from '../engine/run';
 import { MOB_DROP_CHANCE } from '../engine/loot';
-import { RARITIES, STARTING_ROBE, fullSet, gearFeel, healPower, itemRating, startingGear } from './items';
+import { ATTRS, RARITIES, STARTING_ROBE, fullSet, gearFeel, gearMods, gearScore, itemBudget, itemPoints, readItem, rollStats, startingGear } from './items';
 import { addLoot, discard, equip, parseProfile, unequip } from './profile';
 import type { Item } from '../engine/types';
 
-describe('gear power', () => {
-  it('grey robe ≈ hard, full greens = 1 (medium), full blues easy, full legendaries very easy, at any level', () => {
+describe('attributes', () => {
+  const feel = (eq: ReturnType<typeof startingGear>, L: number) => gearFeel(gearScore(gearMods(eq, L)));
+  it('grey robe = hard, full greens ≈ par (medium), full blues easy, full legendaries very easy, at any level', () => {
     for (const L of [1, 8, 20]) {
-      expect(gearFeel(healPower(startingGear(), L))).toBe('Hard');
-      expect(healPower(fullSet('uncommon', L), L)).toBeCloseTo(1, 2);
-      expect(gearFeel(healPower(fullSet('uncommon', L), L))).toBe('Medium');
-      expect(gearFeel(healPower(fullSet('rare', L), L))).toBe('Easy');
-      expect(gearFeel(healPower(fullSet('legendary', L), L))).toBe('Very easy');
+      expect(feel(startingGear(), L)).toBe('Hard');
+      expect(feel(fullSet('uncommon', L), L)).toBe('Medium');
+      expect(feel(fullSet('rare', L), L)).toBe('Easy');
+      expect(feel(fullSet('legendary', L), L)).toBe('Very easy');
     }
+    const m = gearMods(fullSet('uncommon', 20), 20);
+    for (const v of Object.values(m)) expect(v).toBeCloseTo(1, 1);
   });
-  it('rarer and higher-level items rate higher; old gear counts for less as you level', () => {
-    const it = (rarity: Item['rarity'], level: number): Item => ({ id: 'x', slot: 'weapon', rarity, level, name: 'x' });
-    for (let k = 1; k < RARITIES.length; k++) expect(itemRating(it(RARITIES[k], 5))).toBeGreaterThan(itemRating(it(RARITIES[k - 1], 5)));
-    expect(itemRating(it('rare', 10))).toBeGreaterThan(itemRating(it('rare', 5)));
-    expect(healPower(fullSet('uncommon', 5), 10)).toBeLessThan(1);
+  it('low gear has 1 or 2 points in one attribute; better gear spreads more points across more attributes', () => {
+    let r = 0.37; const rnd = () => (r = (r * 9301 + 49297) % 233280 / 233280);
+    expect(STARTING_ROBE.stats).toEqual({ int: 1 });
+    for (const slot of ['head', 'feet', 'chest'] as const) {
+      const st = rollStats(slot, 'common', 2, rnd);
+      expect(Object.keys(st)).toHaveLength(1);
+      expect(Object.values(st)[0]).toBeLessThanOrEqual(2);
+    }
+    expect(Object.keys(rollStats('chest', 'rare', 10, rnd))).toHaveLength(2);
+    expect(Object.keys(rollStats('chest', 'epic', 15, rnd))).toHaveLength(3);
+    expect(Object.keys(rollStats('chest', 'legendary', 20, rnd)).sort()).toEqual([...ATTRS].sort());
+    expect(rollStats('weapon', 'uncommon', 5, rnd).sp).toBeGreaterThan(0);
+    for (let k = 1; k < RARITIES.length; k++) expect(itemBudget('weapon', RARITIES[k], 10)).toBeGreaterThan(itemBudget('weapon', RARITIES[k - 1], 10));
+    expect(itemBudget('chest', 'rare', 15)).toBeGreaterThan(itemBudget('chest', 'rare', 5));
   });
-  it('gear multiplies your heals and wards', () => {
+  it('attributes do what they say in a fight', () => {
     const room = DUNGEONS[0].rooms[0];
-    const a = createCombat(room, ['lesserHeal'], 1, { healPower: 1 });
-    const b = createCombat(room, ['lesserHeal'], 1, { healPower: 1.5 });
-    a.party[3].hp = 50; b.party[3].hp = 50;
-    const heal = (s: typeof a) => { let x = s; x = cast(x, 'lesserHeal', 3).state; for (let t = 0; t < 32; t++) x = step(x).state; return x.party[3].hp - 50; };
-    expect(heal(a)).toBe(280);
-    expect(heal(b)).toBe(420);
+    const base = createCombat(room, ['lesserHeal'], 1);
+    expect(createCombat(room, ['lesserHeal'], 1, { mods: { mana: 1.2 } }).maxMana).toBe(1200);
+    const healed = (mods: object) => { let x = createCombat(room, ['lesserHeal'], 1, { mods }); x.party[3].hp = 50; x = cast(x, 'lesserHeal', 3).state; let t = 0; while (x.cast) { x = step(x).state; t += 0.05; } return { gain: x.party[3].hp - 50, t }; };
+    expect(healed({}).gain).toBe(280);
+    expect(healed({ heal: 1.5 }).gain).toBe(420);
+    expect(healed({ haste: 1.5 }).t).toBeLessThan(healed({}).t * 0.75);
+    let a = { ...base, mana: 500, lastSpend: -99 }, b = { ...createCombat(room, ['lesserHeal'], 1, { mods: { regen: 2 } }), mana: 500, lastSpend: -99 };
+    for (let k = 0; k < 20; k++) { a = step(a).state; b = step(b).state; }
+    expect(b.mana - 500).toBeCloseTo(2 * (a.mana - 500), 0);
+  });
+  it('items saved before attributes get them, and keep them', () => {
+    const old = { id: 'abc', slot: 'head', rarity: 'rare', level: 6, name: 'Hallowed Cowl' };
+    const a = readItem(old)!, b = readItem(old)!;
+    expect(itemPoints(a)).toBe(itemBudget('head', 'rare', 6));
+    expect(a.stats).toEqual(b.stats);
+    expect(readItem({ id: 'start-robe', slot: 'chest', rarity: 'poor', level: 1, name: 'Tattered Robe' })!.stats).toEqual({ int: 1 });
   });
 });
 
@@ -65,13 +86,13 @@ describe('drops', () => {
     expect(lootLevel(newRun(1, DUNGEONS[1], 3))).toBe(4);
     expect(lootLevel(newRun(1, DUNGEONS[1], 7))).toBe(7);
     expect(lootLevel(newRun(1, DUNGEONS[0], 15))).toBe(6);
-    expect(enterRoom(newRun(1, DUNGEONS[1], 7), 1.2).combat).toMatchObject({ lootLevel: 7, healPower: 1.2 });
+    expect(enterRoom(newRun(1, DUNGEONS[1], 7), { heal: 1.2 }).combat).toMatchObject({ lootLevel: 7, mods: { heal: 1.2, mana: 1 } });
   });
 });
 
 describe('inventory', () => {
-  const helm: Item = { id: 'h1', slot: 'head', rarity: 'uncommon', level: 3, name: 'Cowl of Light' };
-  const robe: Item = { id: 'r1', slot: 'chest', rarity: 'rare', level: 3, name: 'Hallowed Robe' };
+  const helm: Item = { id: 'h1', slot: 'head', rarity: 'uncommon', level: 3, name: 'Cowl of Light', stats: { spr: 2 } };
+  const robe: Item = { id: 'r1', slot: 'chest', rarity: 'rare', level: 3, name: 'Hallowed Robe', stats: { int: 2, sp: 2 } };
   it('a new character wears only the grey robe and has an empty bag', () => {
     const p = parseProfile(null);
     expect(p.equipped.chest).toEqual(STARTING_ROBE);
@@ -101,17 +122,17 @@ describe('inventory', () => {
 
 describe('balance with gear', () => {
   it('in just the grey robe, Gorvak\'s Den is hard but still beatable', () => {
-    const hp = healPower(startingGear(), 1);
+    const mods = gearMods(startingGear(), 1);
     for (const room of DUNGEONS[0].rooms) {
       let wins = 0;
-      for (let seed = 1; seed <= 20; seed++) if (autoPlay(createCombat(room, ['lesserHeal'], seed, { healPower: hp })).state.outcome === 'clear') wins++;
+      for (let seed = 1; seed <= 20; seed++) if (autoPlay(createCombat(room, ['lesserHeal'], seed, { mods })).state.outcome === 'clear') wins++;
       expect(wins).toBeGreaterThanOrEqual(16);
     }
   });
   it('better gear leaves more mana in the tank', () => {
     const d = DUNGEONS[2], boss = d.rooms[2];
-    const left = (hp: number) => { let t = 0; for (let seed = 1; seed <= 10; seed++) { const s = autoPlay(createCombat(boss, spellsForLevel(d.level), seed, { party: d.level, room: d.level, healPower: hp })).state; t += s.mana / s.maxMana; } return t; };
-    expect(left(healPower(fullSet('rare', d.level), d.level))).toBeGreaterThan(left(1));
-    expect(left(healPower(fullSet('legendary', d.level), d.level))).toBeGreaterThan(left(healPower(fullSet('rare', d.level), d.level)));
+    const left = (r: 'uncommon' | 'rare' | 'legendary') => { const mods = gearMods(fullSet(r, d.level), d.level); let t = 0; for (let seed = 1; seed <= 10; seed++) { const s = autoPlay(createCombat(boss, spellsForLevel(d.level), seed, { party: d.level, room: d.level, mods })).state; t += s.mana / s.maxMana; } return t; };
+    expect(left('rare')).toBeGreaterThan(left('uncommon'));
+    expect(left('legendary')).toBeGreaterThan(left('rare'));
   });
 });

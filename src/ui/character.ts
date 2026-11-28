@@ -1,14 +1,26 @@
-// Inventory: what you're wearing in each slot and everything in your bag. Tap a bag item to compare it with what you
-// wear, then Equip or Discard it; tap a worn item to take it off. Changes save as you make them.
+// Character: your attributes, what you wear in each slot and everything in your bag. Tap a bag item to compare it with
+// what you wear, then Equip or Discard it; tap a worn item to take it off. Changes save as you make them.
 import { iconSvg } from './icons';
-import { SLOTS, SLOT_INFO, gearFeel, healPower, itemRating } from '../data/items';
+import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, gearFeel, gearMods, gearScore } from '../data/items';
 import { type Profile, discard, equip, unequip } from '../data/profile';
-import type { Item, Slot } from '../engine/types';
+import type { Attr, Item, Mods, Slot } from '../engine/types';
 
 const esc = (v: unknown) => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 /** An item's name in its rarity's colour. */
 export const itemHtml = (i: Item) => `<span class="item r-${i.rarity}">${esc(i.name)}</span>`;
+
+/** An item's attributes, short: "+2 Int +1 SP". */
+export const statsLine = (i: Item) => ATTRS.filter(a => i.stats[a]).map(a => `+${i.stats[a]} ${ATTR_INFO[a].short}`).join(' ');
+
+/** Attribute changes if you wore this instead: "+1 SP −2 Int" (empty if identical). */
+function diffLine(i: Item, worn: Item | null) {
+  const parts = ATTRS.map(a => [a, (i.stats[a] ?? 0) - (worn?.stats[a] ?? 0)] as const).filter(([, d]) => d)
+    .map(([a, d]) => `<b class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d)} ${ATTR_INFO[a].short}</b>`);
+  return parts.length ? parts.join(' ') : 'same as worn';
+}
+
+const MOD: Record<Attr, keyof Mods> = { spr: 'regen', int: 'mana', sp: 'heal', hst: 'haste' };
 
 /** A list of items found, for end-of-room screens. */
 export function lootHtml(items: Item[], title = 'Loot') {
@@ -18,13 +30,14 @@ export function lootHtml(items: Item[], title = 'Loot') {
 
 type Picked = { from: 'bag'; id: string } | { from: 'worn'; slot: Slot } | null;
 
-export function openInventory(get: () => Profile, set: (p: Profile) => void, level: number, onDone: () => void, note = '') {
+export function openCharacter(get: () => Profile, set: (p: Profile) => void, level: number, onDone: () => void, note = '') {
   const ov = document.querySelector<HTMLElement>('#ov')!;
   let picked: Picked = null;
 
   const render = () => {
     const p = get();
-    const hp = healPower(p.equipped, level);
+    const mods = gearMods(p.equipped, level);
+    const totals = attributes(p.equipped, level);
     const pk = picked;
     const pickedItem = pk?.from === 'bag' ? p.bag.find(i => i.id === pk.id) ?? null : pk?.from === 'worn' ? p.equipped[pk.slot] : null;
     const worn = SLOTS.map(s => {
@@ -32,21 +45,22 @@ export function openInventory(get: () => Profile, set: (p: Profile) => void, lev
       const on = picked?.from === 'worn' && picked.slot === s;
       return `<button class="irow${on ? ' held' : ''}${i ? '' : ' empty'}" data-slot="${s}">
         <span class="islot">${SLOT_INFO[s].label}</span>
-        ${i ? `${itemHtml(i)}<small>Item level ${i.level} · +${itemRating(i)} healing</small>` : '<small>Empty</small>'}</button>`;
+        ${i ? `${itemHtml(i)}<small>${statsLine(i)} · ilvl ${i.level}</small>` : '<small>Empty</small>'}</button>`;
     }).join('');
     const bag = p.bag.length ? p.bag.map(i => {
       const on = picked?.from === 'bag' && picked.id === i.id;
       const cur = p.equipped[i.slot];
-      const diff = itemRating(i) - (cur ? itemRating(cur) : 0);
       return `<button class="irow${on ? ' held' : ''}" data-id="${esc(i.id)}">
         <span class="islot">${SLOT_INFO[i.slot].label}</span>${itemHtml(i)}
-        <small>Item level ${i.level} · +${itemRating(i)} healing · <b class="${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${diff > 0 ? `+${diff}` : diff} vs worn</b></small></button>`;
+        <small>${statsLine(i)} · ilvl ${i.level}${on ? `<br>${diffLine(i, cur)}` : ''}</small></button>`;
     }).join('') : '<p class="hint">Empty</p>';
     let actions = '';
     if (pickedItem && picked?.from === 'bag') actions = `<button class="btn main small" id="iequip">Equip</button><button class="btn alt small" id="idiscard">Discard</button>`;
     if (pickedItem && picked?.from === 'worn') actions = `<button class="btn alt small" id="iunequip">Take off</button>`;
-    ov.innerHTML = `<div class="card inv"><h2>Inventory</h2>
-      <div class="gear"><b>Healing power ${Math.round(hp * 100)}%</b><span>Difficulty: <b>${gearFeel(hp)}</b></span>${note ? `<small>${note}</small>` : ''}</div>
+    const attrs = ATTRS.map(a => `<div class="attr"><b>${ATTR_INFO[a].name}</b><span class="n">${Math.round(totals[a])}</span>
+      <small>${ATTR_INFO[a].does} ${Math.round(mods[MOD[a]] * 100)}%</small></div>`).join('');
+    ov.innerHTML = `<div class="card inv"><h2>Character</h2>
+      <div class="gear"><div class="attrs">${attrs}</div><span>Difficulty: <b>${gearFeel(gearScore(mods))}</b></span>${note ? `<small>${note}</small>` : ''}</div>
       <h3>Wearing</h3><div class="ilist">${worn}</div>
       <div class="bactions">${actions}</div>
       <h3>Bag (${p.bag.length})</h3><div class="ilist">${bag}</div>

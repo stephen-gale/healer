@@ -1,7 +1,7 @@
 // Loot drops, seeded like everything else in the engine. A boss always drops one item; each other enemy has a small
 // chance. Rarity odds differ for bosses and mobs (WoW-like: greys and whites are common off mobs, bosses drop greens
 // and better). Items are made at the fight's loot level: your level, held within the dungeon's bracket.
-import { RARITIES, SLOTS, itemName } from '../data/items';
+import { RARITIES, SLOTS, itemName, rollStats } from '../data/items';
 import { roll } from './rng';
 import type { CombatState, Item, Rarity } from './types';
 
@@ -23,7 +23,8 @@ export function makeItem(s: CombatState, rarity: Rarity): Item {
   const slot = SLOTS[Math.floor(roll(s) * SLOTS.length)];
   const name = itemName(slot, rarity, roll(s), roll(s), roll(s));
   const id = `${s.lootLevel}-${Math.floor(roll(s) * 2 ** 32).toString(36)}`;
-  return { id, slot, rarity, level: s.lootLevel, name };
+  const stats = rollStats(slot, rarity, s.lootLevel, () => roll(s));
+  return { id, slot, rarity, level: s.lootLevel, name, stats };
 }
 
 /** Roll for a drop when an enemy dies. Only call on a state you own (a clone). */

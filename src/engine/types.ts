@@ -86,6 +86,9 @@ export interface RoomDef {
 export type Slot = 'head' | 'shoulders' | 'chest' | 'weapon' | 'hands' | 'feet';
 export type Rarity = 'poor' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 
+/** Attributes: Spirit (mana regen), Intellect (max mana), Spell Power (healing), Haste (cast speed). */
+export type Attr = 'spr' | 'int' | 'sp' | 'hst';
+
 export interface Item {
   id: string;
   slot: Slot;
@@ -93,6 +96,20 @@ export interface Item {
   /** Item level: the level it was made for. */
   level: number;
   name: string;
+  /** Attribute points it gives. */
+  stats: Partial<Record<Attr, number>>;
+}
+
+/** What your attributes do in a fight, as multipliers (1 = a full set of green gear of your level). */
+export interface Mods {
+  /** Healing and wards (Spell Power). */
+  heal: number;
+  /** Maximum mana (Intellect). */
+  mana: number;
+  /** Mana regen (Spirit). */
+  regen: number;
+  /** Cast speed (Haste): cast times are divided by this. */
+  haste: number;
 }
 
 /** Colours for a dungeon's backdrop. */
@@ -155,8 +172,8 @@ export interface CombatState {
   known: SpellId[];
   /** Your level: sets your spell ranks, mana pool and regen. */
   level: number;
-  /** Your gear's boost to healing and wards (1 = full uncommon set of your level). */
-  healPower: number;
+  /** Your attributes' effects (1 = a full set of green gear of your level). */
+  mods: Mods;
   /** Item level of drops (0 = none). */
   lootLevel: number;
   /** Items dropped so far in this fight. */

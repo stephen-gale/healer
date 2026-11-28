@@ -5,7 +5,7 @@ import { roll } from './rng';
 import { power, scaleMember, scaleRoom } from './scaling';
 import { rankAt, spellRank } from './ranks';
 import { rollDrop } from './loot';
-import type { CombatState, GameEvent, Member, Result, RoomDef, SpellId } from './types';
+import type { CombatState, GameEvent, Member, Mods, Result, RoomDef, SpellId } from './types';
 
 /** Fixed simulation timestep, in seconds. */
 export const STEP = 0.05;
@@ -41,8 +41,8 @@ export interface Levels {
   party?: number;
   /** The dungeon's level: scales its enemies and the rest of your party, who are always at the dungeon's level. */
   room?: number;
-  /** Your gear: multiplies your healing and wards. 1 = a full set of uncommon (green) gear of your level. */
-  healPower?: number;
+  /** Your attributes' effects (from level and gear). Missing = 1 each: a full set of green gear of your level. */
+  mods?: Partial<Mods>;
   /** Item level of anything that drops in this fight (0 = no drops, as in most tests). */
   lootLevel?: number;
 }
@@ -52,9 +52,10 @@ export function createCombat(baseRoom: RoomDef, known: SpellId[], seed: number, 
   const room = scaleRoom(baseRoom, roomPower);
   const level = levels.party ?? 1;
   const yourPower = power(level);
-  const maxMana = Math.round(MAX_MANA * yourPower);
+  const mods: Mods = { heal: 1, mana: 1, regen: 1, haste: 1, ...levels.mods };
+  const maxMana = Math.round(MAX_MANA * yourPower * mods.mana);
   const s: CombatState = {
-    rng: seed >>> 0, time: 0, room, known: [...known], level, healPower: levels.healPower ?? 1, lootLevel: levels.lootLevel ?? 0, loot: [],
+    rng: seed >>> 0, time: 0, room, known: [...known], level, mods, lootLevel: levels.lootLevel ?? 0, loot: [],
     party: [], enemies: [],
     mana: maxMana, maxMana, lastSpend: -99, gcd: 0, cooldowns: {},
     cast: null, aoeTimer: room.aoe?.first ?? 0, aoeWarned: false, pending: [],
@@ -73,9 +74,12 @@ export function createCombat(baseRoom: RoomDef, known: SpellId[], seed: number, 
 /** What a spell costs and does for you in this fight: a chosen rank, or by default your highest, boosted by your gear. */
 export function spellNow(s: CombatState, spell: SpellId, rank?: number) {
   const r = spellRank(spell, rank ?? rankAt(spell, s.level));
-  const g = (n: number) => Math.round(n * s.healPower);
+  const g = (n: number) => Math.round(n * s.mods.heal);
   return { ...r, heal: g(r.heal), hot: g(r.hot), absorb: g(r.absorb) };
 }
+
+/** A spell's cast time for you, sped up by Haste. */
+export const castTime = (s: CombatState, spell: SpellId) => SPELLS[spell].cast / s.mods.haste;
 
 /** Fast regen is on: no mana spent for FOCUS_DELAY seconds. */
 export const isFocused = (s: CombatState) => s.time - s.lastSpend > FOCUS_DELAY;
@@ -125,16 +129,16 @@ export function step(state: CombatState, dt = STEP): Result {
   s.stats.time += dt;
 
   // Regen grows with your mana pool (both scale with your level).
-  s.mana = Math.min(s.maxMana, s.mana + (isFocused(s) ? REGEN_FAST : REGEN_SLOW) * (s.maxMana / MAX_MANA) * dt);
+  // Regen grows with your level (as your mana pool does) and with Spirit.
+  s.mana = Math.min(s.maxMana, s.mana + (isFocused(s) ? REGEN_FAST : REGEN_SLOW) * power(s.level) * s.mods.regen * dt);
   s.gcd = Math.max(0, s.gcd - dt);
   for (const k of Object.keys(s.cooldowns) as SpellId[]) s.cooldowns[k] = Math.max(0, (s.cooldowns[k] ?? 0) - dt);
 
   // Your cast.
   if (s.cast && !healerAlive(s)) s.cast = null;
   if (s.cast) {
-    const def = SPELLS[s.cast.spell];
     s.cast.elapsed += dt;
-    if (s.cast.elapsed >= def.cast) {
+    if (s.cast.elapsed >= castTime(s, s.cast.spell)) {
       const { spell, target, rank: castRank } = s.cast;
       s.cast = null;
       s.gcd = CAST_RECOVERY;

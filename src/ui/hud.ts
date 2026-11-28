@@ -4,7 +4,7 @@ import type { Hotbar, Slot } from '../data/hotbar';
 import { iconFor, iconSvg, spellIcon } from './icons';
 import { ROMAN, nextRank, rankAt, ranksLearned, spellAt } from '../engine/ranks';
 import { MAX_LEVEL, levelFromXp } from '../data/levels';
-import { aggroTarget, hotRemaining, isFocused, spellNow } from '../engine/combat';
+import { aggroTarget, castTime, hotRemaining, isFocused, spellNow } from '../engine/combat';
 import type { CombatState, CombatStats, SpellId } from '../engine/types';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
@@ -90,7 +90,7 @@ export function updateHud(s: CombatState, target: number, tip: string, warn: boo
   const ci = $('#castbar i'), cs = $('#castbar span');
   if (s.cast) {
     const sp = SPELLS[s.cast.spell];
-    ci.style.width = `${(s.cast.elapsed / sp.cast) * 100}%`;
+    ci.style.width = `${(s.cast.elapsed / castTime(s, s.cast.spell)) * 100}%`;
     cs.textContent = `${sp.name} → ${s.party[s.cast.target].def.name}`;
   } else { ci.style.width = '0'; cs.textContent = ''; }
 

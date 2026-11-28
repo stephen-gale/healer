@@ -16,6 +16,11 @@ export const ICONS: Record<string, Icon> = {
     map: ['............', '....ssss....', '..ssssssss..', '.sssssssssS.', '.ssbbbbbbsS.', '.ssb.cc.bsS.', '.ssb.cc.bsS.', '.ssbbbbbbsS.', '.sssssssssS.', '..sssssssS..', '....SSSS....', '............'],
     pal: { s: '#9aa3b5', S: '#5a6070', b: '#3ab0ff', c: '#cfefff' },
   },
+  // Helm: character
+  helm: {
+    map: ['............', '....kkkk....', '...kKKKKk...', '..kKKKKKKk..', '..kKkkkkKk..', '..kKk..kKk..', '..kKk..kKk..', '..kKKKKKKk..', '...kKyyKk...', '....kyyk....', '............', '............'],
+    pal: { k: '#4a5164', K: '#a8b0c0', y: '#f2c14a' },
+  },
   // Backpack: inventory
   bag: {
     map: ['............', '....dddd....', '...d....d...', '....yyyy....', '...LLLLLL...', '..LLLLLLLL..', '.LLLLLLLLLL.', '.LLLLyyLLLL.', '.LLLLyyLLLL.', '.LLLLLLLLLL.', '..LDDDDDDL..', '............'],
@@ -152,7 +157,7 @@ export const DUNGEON_ICON: Record<string, string> = { den: 'goblin', crypt: 'sku
 /** An icon for a menu button, from its id or label. */
 export function iconFor(id: string, label: string): string {
   if (id.startsWith('dg-')) return DUNGEON_ICON[id.slice(3)] ?? 'swords';
-  const byId: Record<string, string> = { start: 'swords', select: 'map', inv: 'bag', book: 'book', talents: 'talent', stats: 'chart', settings: 'cog', leave: 'door', back: 'back' };
+  const byId: Record<string, string> = { start: 'swords', select: 'map', inv: 'helm', book: 'book', talents: 'talent', stats: 'chart', settings: 'cog', leave: 'door', back: 'back' };
   if (byId[id]) return byId[id];
   const l = label.toLowerCase();
   if (l.startsWith('home')) return 'hearth';
@@ -161,7 +166,7 @@ export function iconFor(id: string, label: string): string {
   if (l.startsWith('leave')) return 'door';
   if (l.startsWith('start') || l.startsWith('enter') || l.startsWith('run') || l.startsWith('try')) return 'swords';
   if (l.startsWith('spellbook')) return 'book';
-  if (l.startsWith('inventory')) return 'bag';
+  if (l.startsWith('character')) return 'helm';
   if (l.startsWith('back')) return 'back';
   if (l.startsWith('done')) return 'tick';
   return '';

@@ -214,3 +214,10 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .brank{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:8px}
 .brank .sicon .ico{width:24px;height:24px}
 .brank span{text-align:right}
+
+/* Character: attributes */
+.attrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin-bottom:6px}
+.attr{display:grid;grid-template-columns:1fr auto;align-items:baseline}
+.attr b{color:var(--gold);font-size:14px}
+.attr .n{font:16px Silkscreen,monospace;color:var(--ink)}
+.attr small{grid-column:span 2;font-size:11px;color:#d8ccb6}

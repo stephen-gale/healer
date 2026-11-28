@@ -2,7 +2,7 @@
 import { type Hotbar, applyLevelUp, defaultHotbar, parseHotbar } from './hotbar';
 import { levelFromXp } from './levels';
 import { DUNGEONS } from './content';
-import { type Equipped, SLOTS, emptyEquipped, isItem, startingGear } from './items';
+import { type Equipped, SLOTS, emptyEquipped, readItem, startingGear } from './items';
 import type { Item } from '../engine/types';
 import { type Lifetime, emptyLifetime, parseLifetime } from './tracking';
 // XP is banked as soon as each room ends (clear or wipe), so closing the game mid-run loses at most the room in progress.
@@ -40,9 +40,9 @@ export function parseProfile(raw: string | null): Profile {
     if (v.equipped && typeof v.equipped === 'object') {
       const e = v.equipped as Record<string, unknown>;
       p.equipped = emptyEquipped();
-      for (const s of SLOTS) if (isItem(e[s]) && (e[s] as Item).slot === s) p.equipped[s] = e[s] as Item;
+      for (const s of SLOTS) { const it = readItem(e[s]); if (it && it.slot === s) p.equipped[s] = it; }
     }
-    if (Array.isArray(v.bag)) p.bag = v.bag.filter(isItem);
+    if (Array.isArray(v.bag)) p.bag = v.bag.map(readItem).filter((i): i is Item => !!i);
   } catch { /* corrupt save: start fresh */ }
   return p;
 }
