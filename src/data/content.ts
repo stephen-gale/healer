@@ -216,6 +216,9 @@ export const DUNGEONS: DungeonDef[] = [
 
 export const dungeonById = (id: string) => DUNGEONS.find(d => d.id === id) ?? DUNGEONS[0];
 
+/** Dungeons open to you: every one whose bracket starts at or below your level (out-levelled ones included). */
+export const availableDungeons = (level: number) => DUNGEONS.filter(d => d.minLevel <= level);
+
 /** The dungeon Start run picks: the highest-level one at or below yours, so its enemies are never above you. */
 export function dungeonForLevel(level: number): DungeonDef {
   return [...DUNGEONS].reverse().find(d => d.level <= level) ?? DUNGEONS[0];

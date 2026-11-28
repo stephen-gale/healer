@@ -125,8 +125,13 @@ See **Dungeons** below for every room's enemies.
 
 ## Dungeons
 
-Each run is one dungeon: two rooms of mobs, then the boss. Brackets overlap, so most levels have a choice; for now
-**Start run** picks the highest-level dungeon at or below your level (manual choice comes later). All content is in
+Each run is one dungeon: two rooms of mobs, then the boss. Brackets overlap, so most levels have a choice.
+
+- A new character's **Start run** picks the highest-level dungeon at or below your level.
+- After that the button is **Run again**: the dungeon of your last run (saved with the character as `lastDungeon`).
+- **Dungeon select** (only shown when more than one is open) lists the dungeons open to you: every one whose bracket
+  starts at or below your level, out-levelled ones included. The suggested one is marked, and out-levelled ones say
+  "easy for you". All content is in
 `src/data/content.ts`.
 
 | Dungeon | Levels | Scaled to | Room 1 | Room 2 | Boss | Full clear |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUNGEONS, HEALER, ROOMS, SPELLS, TANK, dungeonForLevel, spellsForLevel, spellsLearned, tipFor } from '../data/content';
+import { DUNGEONS, HEALER, ROOMS, SPELLS, TANK, availableDungeons, dungeonForLevel, spellsForLevel, spellsLearned, tipFor } from '../data/content';
 import { autoPlay } from './bot';
 import { FOCUS_DELAY, MAX_MANA, NO_ARMOUR, REGEN_FAST, REGEN_SLOW, STEP, aggroTarget, cast, concede, createCombat, step } from './combat';
 import { SAVE_VERSION, parseRunSave } from '../data/runSave';
@@ -202,6 +202,14 @@ describe('dungeons and levels', () => {
     const perDungeon = DUNGEONS.map(d => new Set(d.rooms.flatMap(r => r.enemies.map(e => e.kind))));
     perDungeon.forEach((a, x) => perDungeon.forEach((b, y) => { if (x !== y) expect([...a].some(k => b.has(k))).toBe(false); }));
   });
+  it('dungeons open to you: every bracket that starts at or below your level', () => {
+    expect(availableDungeons(1).map(d => d.id)).toEqual(['den']);
+    expect(availableDungeons(3).map(d => d.id)).toEqual(['den']);
+    expect(availableDungeons(4).map(d => d.id)).toEqual(['den', 'crypt']);
+    expect(availableDungeons(20)).toHaveLength(5);
+    expect(parseProfile('{"lastDungeon":"crypt"}').lastDungeon).toBe('crypt');
+    expect(parseProfile('{"lastDungeon":"nowhere"}').lastDungeon).toBeNull();
+  });
   it('Start run picks the highest dungeon at or below your level', () => {
     expect([1, 4, 5, 8, 9, 13, 15, 16, 20].map(l => dungeonForLevel(l).id)).toEqual(['den', 'den', 'crypt', 'crypt', 'forge', 'thornwood', 'thornwood', 'frostspire', 'frostspire']);
     for (let l = 1; l <= 20; l++) {
@@ -343,7 +351,7 @@ describe('profile', () => {
     expect(parseProfile('{"xp":40,"runs":3,"wins":1}')).toMatchObject({ xp: 40, runsStarted: 3, bossesDefeated: 1 });
   });
   it('counts XP, runs started and bosses defeated', () => {
-    expect(bossDefeated(runStarted(addXp(parseProfile('{"xp":40}'), 30)))).toMatchObject({ xp: 70, runsStarted: 1, bossesDefeated: 1 });
+    expect(bossDefeated(runStarted(addXp(parseProfile('{"xp":40}'), 30), 'crypt'))).toMatchObject({ xp: 70, runsStarted: 1, bossesDefeated: 1, lastDungeon: 'crypt' });
   });
 });
 

@@ -29,7 +29,7 @@ The game opens on the home screen: **Start run**, **Talents** (coming soon) and 
 
 ## Dungeons
 
-Each run is a dungeon: two rooms of mobs, then a boss. Start run picks one for your level; the brackets overlap.
+Each run is a dungeon: two rooms of mobs, then a boss. Your first run picks one for your level; after that **Run again** repeats your last dungeon, and **Dungeon select** lets you pick any dungeon open to you (the brackets overlap).
 
 | Dungeon | Levels | Boss |
 |---|---|---|

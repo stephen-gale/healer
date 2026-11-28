@@ -3,7 +3,8 @@ import '@fontsource/pixelify-sans/latin-600.css';
 import '@fontsource/pixelify-sans/latin-700.css';
 import '@fontsource/silkscreen/latin-400.css';
 import './ui/style.css';
-import { dungeonById, dungeonForLevel, tipFor } from './data/content';
+import { availableDungeons, dungeonById, dungeonForLevel, tipFor } from './data/content';
+import type { DungeonDef } from './engine/types';
 import { addDungeonTime, formatDuration, loadAccount, newSession, saveAccount } from './data/account';
 import { STEP, aggroTarget, cast, concede, step } from './engine/combat';
 import { HEALER, TANK } from './data/content';
@@ -196,11 +197,13 @@ function leave() {
 }
 
 /** Start a fresh run from Room 1. */
-function startRun() {
+/** Start a fresh run: in the dungeon you chose, or else your last one, or else the one for your level. */
+function startRun(chosen?: DungeonDef) {
   const level = levelFromXp(profile.xp).level;
-  run = newRun(newSeed(), dungeonForLevel(level), level);
+  const d = chosen ?? (profile.lastDungeon ? dungeonById(profile.lastDungeon) : dungeonForLevel(level));
+  run = newRun(newSeed(), d, level);
   runDeaths = 0;
-  profile = runStarted(profile);
+  profile = runStarted(profile, d.id);
   saveProfile(profile); markSaved();
   startRoom();
 }
@@ -220,16 +223,35 @@ function home() {
   pauseBtn.hidden = true;
   document.querySelector('#roomName')!.textContent = '';
   document.querySelector('#xp')!.textContent = '';
-  const d = dungeonForLevel(levelFromXp(profile.xp).level);
+  const level = levelFromXp(profile.xp).level;
+  const last = profile.lastDungeon ? dungeonById(profile.lastDungeon) : null;
+  const d = last ?? dungeonForLevel(level);
+  const choices = availableDungeons(level);
   menu(`<h2 class="title">Dungeon Healer</h2><p>Five go in. You're the reason they come out.</p>
     ${levelHtml(profile.xp)}`, [
-    { id: 'start', label: 'Start run', sub: `${d.name} · levels ${d.minLevel}–${d.maxLevel}`, onGo: startRun, kind: 'menu' },
+    { id: 'start', label: last ? 'Run again' : 'Start run', sub: `${d.name} · levels ${d.minLevel}–${d.maxLevel}`, onGo: () => startRun(), kind: 'menu' },
+    ...(choices.length > 1 ? [{ id: 'select', label: 'Dungeon select', sub: `${choices.length} dungeons open to you`, onGo: dungeonSelect, kind: 'menu' as const }] : []),
     { id: 'book', label: 'Spellbook', sub: 'Set up your spell bar', onGo: () => spellbook(levelFromXp(profile.xp).level, home), kind: 'menu' },
     { id: 'talents', label: 'Talents', sub: 'Spend talent points', onGo: talents, kind: 'menu' },
     { id: 'stats', label: 'Stats', onGo: stats, kind: 'menu' },
     { id: 'settings', label: 'Settings', onGo: () => openSettings(home), kind: 'alt' },
   ], 'home');
   document.querySelector('#ov .card')!.insertAdjacentHTML('beforeend', `${HOW_TO_PLAY}<span id="built">${buildLine}</span>`);
+}
+
+/** Choose any dungeon open to you. */
+function dungeonSelect() {
+  const level = levelFromXp(profile.xp).level;
+  const best = dungeonForLevel(level);
+  menu(`<h2>Dungeon select</h2><p class="hint">Your level: ${level}. Out-levelled dungeons are easy on you, but the fights take as long as ever.</p>`, [
+    ...availableDungeons(level).reverse().map(dg => ({
+      id: `dg-${dg.id}`,
+      label: dg.name,
+      sub: `Levels ${dg.minLevel}–${dg.maxLevel}${dg.id === best.id ? ' · suggested' : level > dg.maxLevel ? ' · easy for you' : ''} · ${dg.blurb}`,
+      onGo: () => startRun(dg), kind: 'menu' as const,
+    })),
+    { id: 'back', label: 'Back', onGo: home, kind: 'alt' },
+  ], 'select');
 }
 
 function talents() {
