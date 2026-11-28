@@ -106,6 +106,38 @@ See **Dungeons** below for every room's enemies.
   paused exactly where it was ("Welcome back"). The save is cleared when the run ends, and ignored if it's from an older
   version of the game (`SAVE_VERSION`).
 
+## Gear and loot
+
+Like WoW, you run dungeons for XP and loot, and **everything you find is kept**, win, wipe or leave
+(`src/data/items.ts`, `src/engine/loot.ts`).
+
+- **Slots:** Helm, Shoulders, Robe, Staff, Gloves, Boots. A new character wears only a grey **Tattered Robe**.
+- **Rarities (WoW's colours):** Poor (grey), Common (white), Uncommon (green), Rare (blue), Epic (purple), Legendary
+  (orange). Each item has an **item level** and a **healing rating** (slot weight × rarity value × power at its item
+  level); legendaries have one fixed name per slot.
+- **Healing power** multiplies your heals and wards (not costs or mana): `(200 × power(L) + total rating) /
+  (258.4 × power(L))` at your level L, so it's **100% with a full set of greens of your level**. That's the balance
+  every dungeon is tuned and tested at.
+
+| Your gear (all of your level) | Healing power | Dungeons of your level feel |
+|---|---|---|
+| Just the grey robe | ~79% | Hard |
+| All grey / all white | ~83% / ~90% | Hard / Medium |
+| All green | 100% | Medium |
+| All blue | ~123% | Easy |
+| All purple | ~148% | Very easy |
+| All orange | ~179% | Very easy (an end-game boss at level 20, to come, will still ask for it) |
+
+  Gear made for a lower level counts for less as you level (its rating stays, your baseline rises).
+- **Drops:** a boss always drops one item (55% green, 33% blue, 10% purple, 2% orange). Every other enemy has an 8%
+  chance (40% grey, 35% white, 22% green, 3% blue). The slot is random. **Item level** = your level, held within the
+  dungeon's bracket (so out-levelled dungeons drop their own level of gear). Drops are rolled by the engine from the
+  fight's seed.
+- The drop's name floats under the enemy in its rarity colour; room and run screens list the loot.
+- **Inventory** (Home, and the pause menu): your gear and healing power with how dungeons of your level will feel, what
+  you wear in each slot, and your bag. Tap a bag item to see its rating against what you wear, then **Equip** (what you
+  wore goes to the bag) or **Discard**; tap a worn item to **Take off**. Mid-run changes apply from the next room.
+
 ## Home screen and Stats
 
 - The game opens on the home screen: **Start run**, **Talents** (spending talent points; shows "Coming soon" for now)

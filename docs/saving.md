@@ -5,7 +5,7 @@ repo, so progress survives a cleared browser and moves between devices.
 
 | What | Browser key | Code |
 |---|---|---|
-| The character: XP, Stats counts, spell bar, lifetime records | `healer-profile` | `src/data/profile.ts`, `tracking.ts`, `hotbar.ts` |
+| The character: XP, Stats counts, spell bar, gear worn and bag, last dungeon, lifetime records | `healer-profile` | `src/data/profile.ts`, `items.ts`, `tracking.ts`, `hotbar.ts` |
 | Account totals shared by every character: time in dungeons, first and last played, sessions | `healer-account` | `src/data/account.ts` |
 | The run in progress (so a phone unloading the game doesn't lose it) | `healer-run` | `src/data/runSave.ts` |
 | Save counter and time of the last local save | `healer-save-rev`, `healer-saved-at` | `src/data/cloud.ts` |
@@ -30,5 +30,5 @@ repo, so progress survives a cleared browser and moves between devices.
 Kept per character for future stats screens (nothing displays them yet): runs won, wiped and left; rooms cleared and
 wiped; XP earned; healing, overhealing, absorbed, mana spent, time in combat; biggest heal; casts by spell and rank;
 refused casts by reason; kills by enemy kind; boss kills; deaths and damage taken and healing received by party member;
-where wipes happened; per dungeon: runs, wins, wipes, leaves, rooms cleared and the fastest full clear; and the last 100
+where wipes happened; items found by rarity; per dungeon: runs, wins, wipes, leaves, rooms cleared and the fastest full clear; and the last 100
 runs (date, dungeon, level, outcome, rooms, XP, time, healing, overhealing, deaths).

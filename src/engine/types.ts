@@ -77,8 +77,22 @@ export interface RoomDef {
   /** Extra advice added to the tip only if you know that spell. */
   spellTips?: Partial<Record<SpellId, string>>;
   boss?: boolean;
+  /** An end-game boss (level 20): tuned to need excellent gear (epic or legendary), not just greens. */
+  endgame?: boolean;
   aoe?: AoeDef;
   enemies: EnemyDef[];
+}
+
+export type Slot = 'head' | 'shoulders' | 'chest' | 'weapon' | 'hands' | 'feet';
+export type Rarity = 'poor' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+
+export interface Item {
+  id: string;
+  slot: Slot;
+  rarity: Rarity;
+  /** Item level: the level it was made for. */
+  level: number;
+  name: string;
 }
 
 /** Colours for a dungeon's backdrop. */
@@ -141,6 +155,12 @@ export interface CombatState {
   known: SpellId[];
   /** Your level: sets your spell ranks, mana pool and regen. */
   level: number;
+  /** Your gear's boost to healing and wards (1 = full uncommon set of your level). */
+  healPower: number;
+  /** Item level of drops (0 = none). */
+  lootLevel: number;
+  /** Items dropped so far in this fight. */
+  loot: Item[];
   party: Member[];
   enemies: Enemy[];
   mana: number;
@@ -175,6 +195,7 @@ export type GameEvent =
   | { type: 'aoeWarning'; name: string; in: number }
   | { type: 'aoe'; name: string }
   | { type: 'enemyDied'; enemy: number; xp: number }
+  | { type: 'loot'; enemy: number; item: Item }
   | { type: 'outcome'; outcome: Outcome };
 
 export interface Result { state: CombatState; events: GameEvent[] }

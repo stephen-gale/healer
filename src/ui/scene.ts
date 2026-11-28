@@ -2,6 +2,7 @@
 // Purely visual state lives here (flashes, lunges, particles); game state comes from the engine.
 import type { CombatState, GameEvent, SceneTheme } from '../engine/types';
 import { ENEMY_SPRITES, drawMember, drawSprite, drawWeapon } from './sprites';
+import { RARITY } from '../data/items';
 
 export const W = 240, H = 150;
 
@@ -12,7 +13,7 @@ const BOSS_POS: [number, number] = [186, 116];
 const enemyPos = (s: CombatState, i: number) => (s.room.boss ? BOSS_POS : ENEMY_POS[i % ENEMY_POS.length]);
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; col: string }
-interface FloatText { x: number; y: number; text: string; life: number }
+interface FloatText { x: number; y: number; text: string; life: number; col?: string }
 interface Projectile { x: number; y: number; tx: number; ty: number; t: number; dur: number; col: string }
 
 export interface Fx {
@@ -56,6 +57,11 @@ export function fxFromEvents(fx: Fx, s: CombatState, events: GameEvent[]) {
       case 'bolt': {
         const [x, y] = enemyPos(s, e.enemy), [tx, ty] = PARTY_POS[e.target];
         fx.projectiles.push({ x: x - 10, y: y - 40, tx, ty: ty - 14, t: 0, dur: e.travel, col: '#b04aff' });
+        break;
+      }
+      case 'loot': {
+        const [x, y] = enemyPos(s, e.enemy);
+        fx.texts.push({ x, y: y + 12, text: e.item.name, life: 2.6, col: RARITY[e.item.rarity].colour }); // below the enemy, clear of the tip
         break;
       }
       case 'enemyDied': {
@@ -157,8 +163,8 @@ export function drawScene(cx: CanvasRenderingContext2D, s: CombatState | null, f
   for (const ft of fx.texts) {
     ft.life -= dt; ft.y -= 14 * dt;
     cx.globalAlpha = Math.min(1, Math.max(0, ft.life));
-    cx.fillStyle = '#000'; cx.fillText(ft.text, ft.x + 1, ft.y + 1);
-    cx.fillStyle = '#f2a541'; cx.fillText(ft.text, ft.x, ft.y);
+    cx.fillStyle = '#000'; cx.fillText(ft.text, Math.min(W - cx.measureText(ft.text).width / 2 - 2, ft.x) + 1, ft.y + 1);
+    cx.fillStyle = ft.col ?? '#f2a541'; cx.fillText(ft.text, Math.min(W - cx.measureText(ft.text).width / 2 - 2, ft.x), ft.y);
   }
   cx.globalAlpha = 1;
   fx.texts = fx.texts.filter(ft => ft.life > 0);

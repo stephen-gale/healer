@@ -54,6 +54,8 @@ export interface Lifetime {
   healingReceived: Counts;
   /** Where wipes happened, by "dungeon/room". */
   wipesAt: Counts;
+  /** Items found, by rarity. */
+  loot: Counts;
   dungeons: Record<string, DungeonRecord>;
   /** The most recent runs, newest first. */
   history: RunRecord[];
@@ -62,13 +64,13 @@ export interface Lifetime {
 export const HISTORY_SIZE = 100;
 const NUMBERS = ['runsWon', 'runsWiped', 'runsLeft', 'roomsCleared', 'roomsWiped', 'xpEarned', 'healing', 'overhealing', 'absorbed',
   'manaSpent', 'timeInCombat', 'biggestHeal'] as const;
-const COUNTS = ['casts', 'refused', 'kills', 'bossKills', 'deaths', 'damageTaken', 'healingReceived', 'wipesAt'] as const;
+const COUNTS = ['casts', 'refused', 'kills', 'bossKills', 'deaths', 'damageTaken', 'healingReceived', 'wipesAt', 'loot'] as const;
 
 export function emptyLifetime(): Lifetime {
   return {
     runsWon: 0, runsWiped: 0, runsLeft: 0, roomsCleared: 0, roomsWiped: 0, xpEarned: 0, healing: 0, overhealing: 0,
     absorbed: 0, manaSpent: 0, timeInCombat: 0, biggestHeal: 0,
-    casts: {}, refused: {}, kills: {}, bossKills: {}, deaths: {}, damageTaken: {}, healingReceived: {}, wipesAt: {},
+    casts: {}, refused: {}, kills: {}, bossKills: {}, deaths: {}, damageTaken: {}, healingReceived: {}, wipesAt: {}, loot: {},
     dungeons: {}, history: [],
   };
 }
@@ -98,9 +100,9 @@ export function parseLifetime(raw: unknown): Lifetime {
 }
 
 /** What happened in one fight so far, from its events. */
-export interface Tally { casts: Counts; refused: Counts; kills: Counts; bossKills: Counts; deaths: Counts; damageTaken: Counts; healingReceived: Counts; biggestHeal: number }
+export interface Tally { casts: Counts; refused: Counts; kills: Counts; bossKills: Counts; deaths: Counts; damageTaken: Counts; healingReceived: Counts; loot: Counts; biggestHeal: number }
 
-export const emptyTally = (): Tally => ({ casts: {}, refused: {}, kills: {}, bossKills: {}, deaths: {}, damageTaken: {}, healingReceived: {}, biggestHeal: 0 });
+export const emptyTally = (): Tally => ({ casts: {}, refused: {}, kills: {}, bossKills: {}, deaths: {}, damageTaken: {}, healingReceived: {}, loot: {}, biggestHeal: 0 });
 
 const add = (c: Counts, k: string, n = 1) => { c[k] = (c[k] ?? 0) + n; };
 
@@ -110,6 +112,7 @@ export function tallyEvents(t: Tally, events: GameEvent[], s: CombatState) {
     switch (e.type) {
       case 'castEnd': case 'instant': add(t.casts, `${e.spell}:${e.rank}`); break;
       case 'rejected': add(t.refused, e.reason); break;
+      case 'loot': add(t.loot, e.item.rarity); break;
       case 'enemyDied': {
         const enemy = s.enemies[e.enemy];
         add(t.kills, enemy.def.kind);
@@ -145,7 +148,7 @@ export function foldRoom(lt: Lifetime, t: Tally, s: CombatState, dungeon: string
     biggestHeal: Math.max(lt.biggestHeal, t.biggestHeal),
     casts: merge(lt.casts, t.casts), refused: merge(lt.refused, t.refused), kills: merge(lt.kills, t.kills),
     bossKills: merge(lt.bossKills, t.bossKills), deaths: merge(lt.deaths, t.deaths), damageTaken: merge(lt.damageTaken, t.damageTaken),
-    healingReceived: merge(lt.healingReceived, t.healingReceived),
+    healingReceived: merge(lt.healingReceived, t.healingReceived), loot: merge(lt.loot, t.loot),
     wipesAt: cleared ? lt.wipesAt : merge(lt.wipesAt, { [`${dungeon}/${s.room.id}`]: 1 }),
     dungeons: { ...lt.dungeons, [dungeon]: { ...d, roomsCleared: d.roomsCleared + (cleared ? 1 : 0) } },
   };

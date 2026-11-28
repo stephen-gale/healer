@@ -1,6 +1,6 @@
 # Dungeon Healer
 
-A World of Warcraft healer crossed with Hades: a 2D pixel-art browser game where you play the healer in a five-person dungeon group. Your party fights on its own, and your only job is to keep them alive through the rooms and the boss without running out of mana.
+WoW-style healing on your phone: a 2D pixel-art browser game where you play the healer in a five-person dungeon group, running dungeons for XP and loot. Your party fights on its own, and your only job is to keep them alive through the rooms and the boss without running out of mana.
 
 **Play:** https://stephen-gale.github.io/healer/
 
@@ -49,6 +49,10 @@ Your level (up to 20 for now) makes you stronger: more health and mana, higher s
 | 2 · Fungal Hollow | **Spore Burst** hits everyone every 7s |
 | Boss · Gorvak the Crusher | **Crushing Blow** (2.5s cast, 520 to tank) and **Shadow Bolt** on random party members |
 
+## Loot
+
+Bosses always drop an item and other enemies sometimes do: Helm, Shoulders, Robe, Staff, Gloves and Boots in WoW's rarities, from grey to legendary orange. You keep everything you find. Better gear means bigger heals: in a full set of greens of your level, dungeons of your level are medium; in blues, easy; in legendaries, very easy. You start with just a grey robe. Manage it all in **Inventory** (home screen or pause menu).
+
 ## Spells
 
 Your spells are modelled on a WoW Priest's and learned at the same levels, with our own names. Every few levels you also
@@ -89,5 +93,5 @@ scripts/      Headless screenshot check
 
 ## Roadmap
 
-A Hades-style roguelike: pick a door by the reward behind it (boons, gold, gear, spells), keep XP and resources when you
-wipe, and spend them on permanent upgrades in Talents. See [docs/design.md](docs/design.md).
+Like WoW: more dungeons and a level 20 end-game boss, more gear stats, talents, more Priest-style spells, and the level
+cap rising. See [docs/design.md](docs/design.md).

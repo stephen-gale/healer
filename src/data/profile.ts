@@ -2,6 +2,8 @@
 import { type Hotbar, applyLevelUp, defaultHotbar, parseHotbar } from './hotbar';
 import { levelFromXp } from './levels';
 import { DUNGEONS } from './content';
+import { type Equipped, SLOTS, emptyEquipped, isItem, startingGear } from './items';
+import type { Item } from '../engine/types';
 import { type Lifetime, emptyLifetime, parseLifetime } from './tracking';
 // XP is banked as soon as each room ends (clear or wipe), so closing the game mid-run loses at most the room in progress.
 
@@ -9,13 +11,16 @@ export interface Profile {
   xp: number; runsStarted: number; bossesDefeated: number; hotbar: Hotbar; lifetime: Lifetime;
   /** The dungeon of your last run, for Run again (null before your first run). */
   lastDungeon: string | null;
+  /** Gear you're wearing, and everything else you've picked up. */
+  equipped: Equipped;
+  bag: Item[];
 }
 
 type Count = 'xp' | 'runsStarted' | 'bossesDefeated';
 const COUNTS: Count[] = ['xp', 'runsStarted', 'bossesDefeated'];
 
 const KEY = 'healer-profile';
-const empty = (): Profile => ({ xp: 0, runsStarted: 0, bossesDefeated: 0, hotbar: defaultHotbar(1), lifetime: emptyLifetime(), lastDungeon: null });
+const empty = (): Profile => ({ xp: 0, runsStarted: 0, bossesDefeated: 0, hotbar: defaultHotbar(1), lifetime: emptyLifetime(), lastDungeon: null, equipped: startingGear(), bag: [] });
 /** Earlier saves used other names for the counts. */
 const OLD_NAMES: Partial<Record<Count, string>> = { runsStarted: 'runs', bossesDefeated: 'wins' };
 
@@ -32,6 +37,12 @@ export function parseProfile(raw: string | null): Profile {
     p.hotbar = parseHotbar(v.hotbar, levelFromXp(p.xp).level);
     p.lifetime = parseLifetime(v.lifetime);
     if (typeof v.lastDungeon === 'string' && DUNGEONS.some(d => d.id === v.lastDungeon)) p.lastDungeon = v.lastDungeon;
+    if (v.equipped && typeof v.equipped === 'object') {
+      const e = v.equipped as Record<string, unknown>;
+      p.equipped = emptyEquipped();
+      for (const s of SLOTS) if (isItem(e[s]) && (e[s] as Item).slot === s) p.equipped[s] = e[s] as Item;
+    }
+    if (Array.isArray(v.bag)) p.bag = v.bag.filter(isItem);
   } catch { /* corrupt save: start fresh */ }
   return p;
 }
@@ -52,5 +63,25 @@ export function addXp(p: Profile, xp: number): Profile {
 
 export const setHotbar = (p: Profile, hotbar: Hotbar): Profile => ({ ...p, hotbar });
 export const setLifetime = (p: Profile, lifetime: Lifetime): Profile => ({ ...p, lifetime });
+
+/** Put loot in the bag (newest first). */
+export const addLoot = (p: Profile, items: Item[]): Profile => ({ ...p, bag: [...[...items].reverse(), ...p.bag] });
+
+/** Wear an item from the bag; whatever was in that slot goes back in the bag. */
+export function equip(p: Profile, id: string): Profile {
+  const item = p.bag.find(i => i.id === id);
+  if (!item) return p;
+  const old = p.equipped[item.slot];
+  return { ...p, equipped: { ...p.equipped, [item.slot]: item }, bag: [...(old ? [old] : []), ...p.bag.filter(i => i.id !== id)] };
+}
+
+/** Take off what's in a slot, into the bag. */
+export function unequip(p: Profile, slot: Item['slot']): Profile {
+  const old = p.equipped[slot];
+  return old ? { ...p, equipped: { ...p.equipped, [slot]: null }, bag: [old, ...p.bag] } : p;
+}
+
+/** Throw an item away from the bag. */
+export const discard = (p: Profile, id: string): Profile => ({ ...p, bag: p.bag.filter(i => i.id !== id) });
 export const runStarted = (p: Profile, dungeon: string): Profile => ({ ...p, runsStarted: p.runsStarted + 1, lastDungeon: dungeon });
 export const bossDefeated = (p: Profile): Profile => ({ ...p, bossesDefeated: p.bossesDefeated + 1 });

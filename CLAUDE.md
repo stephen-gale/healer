@@ -1,7 +1,7 @@
 # Working on healer (Dungeon Healer)
 
-A World of Warcraft healer crossed with Hades: you heal a five-person dungeon group. The **WoW Priest** inspires the
-spells and mechanics; **Hades** inspires the gameplay loop and progression. Design and roadmap: `docs/design.md`.
+WoW-style healing on your phone: you heal a five-person dungeon group and, as in WoW, run dungeons for **XP and loot**
+(all kept). The **WoW Priest** inspires the spells and mechanics. (It began as a Hades-style roguelike; that's parked.) Design and roadmap: `docs/design.md`.
 Combat rules and numbers: `docs/mechanics.md`.
 
 - Merge changes to `main` straight away unless Steve says otherwise. Pushing to `main` deploys to GitHub Pages
@@ -17,8 +17,10 @@ Combat rules and numbers: `docs/mechanics.md`.
   worth knowing later, record it in `src/data/tracking.ts`. Bump `SAVE_VERSION` in `src/data/runSave.ts` when the run or
   combat state changes shape.
 - Keep `docs/mechanics.md` in step with the engine, and record Steve's decisions in the table in `docs/design.md`.
-- Run `npm test` before shipping. The balance tests play every room with the bot in `src/engine/bot.ts`: if a change
-  makes a room unwinnable for the bot, or winnable without healing, rebalance it.
+- Run `npm test` before shipping. The balance tests play every room with the bot in `src/engine/bot.ts` at the
+  dungeon's level in a full set of green gear (healing power 1): if a change makes a room unwinnable for the bot, or
+  winnable without healing, rebalance it. Gear scales healing (`src/data/items.ts`): grey robe hard, greens medium,
+  blues easy, legendaries very easy.
 - Check visual changes with `npm run shot` (builds, plays the start of Room 1 headlessly, screenshots into `shots/`,
   checks the app is still installable) and look at the screenshots before shipping. `#autotest` in the URL exposes
   `__combat()`, `__run()`, `__profile()`, `__account()`, `__set(fn)` (change the fight, then it carries on) and

@@ -32,11 +32,14 @@ export const runDungeon = (run: RunState) => dungeonById(run.dungeon);
 /** Bring the run up to your current level (done at the start of each room, so new spells and ranks arrive mid-run). */
 export const atLevel = (run: RunState, level: number): RunState => ({ ...run, level, known: spellsForLevel(level) });
 
-/** Set up the current room's fight with a seed derived from the run's seed and the room. */
-export function enterRoom(run: RunState): { run: RunState; combat: CombatState } {
+/** Item level of drops in a dungeon: your level, held within the dungeon's bracket. */
+export const lootLevel = (run: RunState) => { const d = runDungeon(run); return Math.min(d.maxLevel, Math.max(d.minLevel, run.level)); };
+
+/** Set up the current room's fight with a seed derived from the run's seed and the room. `healPower` comes from gear. */
+export function enterRoom(run: RunState, healPower = 1): { run: RunState; combat: CombatState } {
   const d = runDungeon(run);
   const seed = next(run.seed ^ Math.imul(run.room + 1, 0x9e3779b1))[1];
-  return { run, combat: createCombat(d.rooms[run.room], run.known, seed, { party: run.level, room: d.level }) };
+  return { run, combat: createCombat(d.rooms[run.room], run.known, seed, { party: run.level, room: d.level, healPower, lootLevel: lootLevel(run) }) };
 }
 
 /** Record a finished fight. A clear moves on (or wins the run after the boss); a wipe ends the run. */

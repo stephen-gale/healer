@@ -4,6 +4,7 @@ import { HEALER, PARTY, SPELLS, TANK } from '../data/content';
 import { roll } from './rng';
 import { power, scaleMember, scaleRoom } from './scaling';
 import { rankAt, spellRank } from './ranks';
+import { rollDrop } from './loot';
 import type { CombatState, GameEvent, Member, Result, RoomDef, SpellId } from './types';
 
 /** Fixed simulation timestep, in seconds. */
@@ -40,6 +41,10 @@ export interface Levels {
   party?: number;
   /** The dungeon's level: scales its enemies and the rest of your party, who are always at the dungeon's level. */
   room?: number;
+  /** Your gear: multiplies your healing and wards. 1 = a full set of uncommon (green) gear of your level. */
+  healPower?: number;
+  /** Item level of anything that drops in this fight (0 = no drops, as in most tests). */
+  lootLevel?: number;
 }
 
 export function createCombat(baseRoom: RoomDef, known: SpellId[], seed: number, levels: Levels = {}): CombatState {
@@ -49,7 +54,7 @@ export function createCombat(baseRoom: RoomDef, known: SpellId[], seed: number, 
   const yourPower = power(level);
   const maxMana = Math.round(MAX_MANA * yourPower);
   const s: CombatState = {
-    rng: seed >>> 0, time: 0, room, known: [...known], level,
+    rng: seed >>> 0, time: 0, room, known: [...known], level, healPower: levels.healPower ?? 1, lootLevel: levels.lootLevel ?? 0, loot: [],
     party: [], enemies: [],
     mana: maxMana, maxMana, lastSpend: -99, gcd: 0, cooldowns: {},
     cast: null, aoeTimer: room.aoe?.first ?? 0, aoeWarned: false, pending: [],
@@ -65,8 +70,12 @@ export function createCombat(baseRoom: RoomDef, known: SpellId[], seed: number, 
   return s;
 }
 
-/** What a spell costs and does for you in this fight: a chosen rank, or by default your highest. */
-export const spellNow = (s: CombatState, spell: SpellId, rank?: number) => spellRank(spell, rank ?? rankAt(spell, s.level));
+/** What a spell costs and does for you in this fight: a chosen rank, or by default your highest, boosted by your gear. */
+export function spellNow(s: CombatState, spell: SpellId, rank?: number) {
+  const r = spellRank(spell, rank ?? rankAt(spell, s.level));
+  const g = (n: number) => Math.round(n * s.healPower);
+  return { ...r, heal: g(r.heal), hot: g(r.hot), absorb: g(r.absorb) };
+}
 
 /** Fast regen is on: no mana spent for FOCUS_DELAY seconds. */
 export const isFocused = (s: CombatState) => s.time - s.lastSpend > FOCUS_DELAY;
@@ -129,7 +138,7 @@ export function step(state: CombatState, dt = STEP): Result {
       const { spell, target, rank: castRank } = s.cast;
       s.cast = null;
       s.gcd = CAST_RECOVERY;
-      const rank = spellRank(spell, castRank);
+      const rank = spellNow(s, spell, castRank);
       if (s.mana >= rank.cost) {
         spend(s, rank.cost);
         ev.push({ type: 'castEnd', spell, rank: castRank, target });
@@ -161,7 +170,12 @@ export function step(state: CombatState, dt = STEP): Result {
       m.attackTimer -= dt;
       if (m.attackTimer <= 0) { m.attackTimer = ATTACK_ANIM; ev.push({ type: 'memberAttack', member: i, enemy: targetIdx }); }
     });
-    if (tgt.hp <= 0) { tgt.hp = 0; tgt.dead = true; s.stats.xp += tgt.def.xp; ev.push({ type: 'enemyDied', enemy: targetIdx, xp: tgt.def.xp }); }
+    if (tgt.hp <= 0) {
+      tgt.hp = 0; tgt.dead = true; s.stats.xp += tgt.def.xp;
+      ev.push({ type: 'enemyDied', enemy: targetIdx, xp: tgt.def.xp });
+      const item = rollDrop(s, !!s.room.boss);
+      if (item) { s.loot.push(item); ev.push({ type: 'loot', enemy: targetIdx, item }); }
+    }
   }
 
   // Enemies.

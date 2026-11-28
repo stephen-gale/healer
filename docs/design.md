@@ -1,10 +1,12 @@
 # Design and roadmap
 
-Dungeon Healer is a **World of Warcraft healer crossed with Hades**:
+Dungeon Healer is **World of Warcraft healing in your pocket**: you heal a five-person group through dungeons, and,
+as in WoW, **XP and loot are why you run them**. Levels bring new spells and ranks; dungeons drop gear that makes you
+stronger; better gear lets you take on harder dungeons.
 
-- **Spells and healing mechanics** take their inspiration from the **WoW Priest** (Holy and Discipline).
-- **Gameplay loop and progression** take theirs from **Hades**: short runs through a dungeon where each room offers a
-  reward, and permanent upgrades between runs that make the next attempt stronger.
+- **Spells and healing mechanics** are modelled on the **WoW Priest** (our own names).
+- It started as a Hades-style roguelike (Steve, 27 Nov); on 28 Nov Steve made it **WoW-like instead**: progress (XP,
+  levels, gear) is kept, and you play dungeons for it. Hades-style ideas below (boons, door rewards) are parked.
 
 You play the healer; the party fights on its own.
 
@@ -15,10 +17,13 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | Date | Decision |
 |---|---|
 | 2026-11-27 | Roguelike structure inspired by Hades: permanent upgrades from a Mirror between runs (now **Talents**); each room gives a boon, gold or something else. |
-| 2026-11-27 | On a wipe you keep **XP earned and resources found**. Everything else from the run (gear, boons, gold, spells learned in the run) is lost. |
+| 2026-11-27 | On a wipe you keep **XP earned and resources found**. *(Superseded 28 Nov: loot is kept too.)* |
 | 2026-11-27 | Hosted on GitHub Pages, installable as an app. |
 | 2026-11-27 | **WoW healer × Hades:** the WoW Priest inspires the spells and mechanics, Hades the gameplay and progression. For now the only healer is a Priest; other healer classes may come later. Spells use the Priest's own names (Heal, Renew, Power Word: Shield, Weakened Soul). |
 | 2026-11-28 | **Power levelling:** only you scale with your level; the tank and damage dealers are always at the dungeon's level. A level 20 in a level 1 dungeon finds healing very easy, but enemies aren't one-shot. |
+| 2026-11-28 | **WoW-like, not a roguelike:** loot and XP are why you run dungeons; everything you find is kept, win or wipe. |
+| 2026-11-28 | **Loot:** Helm, Shoulders, Robe, Staff, Gloves, Boots in WoW's rarities (poor, common, uncommon, rare, epic, legendary). Start with only a grey robe. Bosses always drop an item; mobs sometimes do. Gear sets difficulty: all greens of your level = medium, all blues = easy, all legendaries = very easy. Inventory on Home and in the pause menu. |
+| 2026-11-28 | **End-game boss at level 20** (to come): tuned to need excellent gear even with legendaries in mind. Level 16 Queen Hrimvale stays a normal boss. |
 | 2026-11-28 | **Choose your dungeon:** Run again (your last dungeon) and Dungeon select (only the dungeons open to you, and only when there's more than one). |
 | 2026-11-28 | **Track all useful data** for future features (lifetime records and run history, `docs/saving.md`). **Save progress to GitHub** with a linked token. |
 | 2026-11-28 | **Leave with your XP:** after any cleared room you can end the run and keep what you've earned. |
@@ -99,12 +104,11 @@ patron, with rarities (common → rare → epic → legendary) that scale the nu
 - **The Tide** (mana and shields): Word of Warding absorbs more; a ward breaking restores mana; faster regen after a ward.
 - Duo boons later, when you hold boons from two patrons.
 
-## Stats and gear
+## Gear and loot
 
-- **Healer stats:** Intellect (max mana), Spirit (regen), Spell Power (heal size), Haste (cast speed and global cooldown),
-  Crit (chance for 1.5× heals).
-- **Gear slots:** weapon, head, chest, legs, trinket. Rarity grey → green → blue → purple → orange, with random stat rolls.
-- Gear only lasts for the run.
+In the game (see `docs/mechanics.md`): six slots, WoW rarities, item levels, healing power from gear, drops from bosses
+and mobs, Inventory. Ideas for later: more stats (Intellect for mana, Spirit for regen, Stamina for your health), set
+bonuses, a vendor for greys, bag space, item tooltips comparing stats.
 
 ## Talents (permanent upgrades)
 

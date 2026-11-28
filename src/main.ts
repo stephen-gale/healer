@@ -12,7 +12,10 @@ import { newSeed } from './engine/rng';
 import { atLevel, enterRoom, finishRoom, leaveRun, newRun, runDungeon, type RunState } from './engine/run';
 import { openSpellbook } from './ui/spellbook';
 import type { Slot } from './data/hotbar';
-import { addXp, bossDefeated, loadProfile, runStarted, saveProfile, setHotbar, setLifetime } from './data/profile';
+import { addLoot, addXp, bossDefeated, loadProfile, runStarted, saveProfile, setHotbar, setLifetime } from './data/profile';
+import { healPower } from './data/items';
+import { lootHtml, openInventory } from './ui/inventory';
+import type { Item } from './engine/types';
 import { emptyTally, foldRoom, foldRun, tallyEvents } from './data/tracking';
 import { applyBundle, isNewer, markSaved, onSync, pullBundle } from './data/cloud';
 import { getToken } from './data/github';
@@ -34,6 +37,8 @@ saveAccount(account);
 /** This fight's events, counted for the lifetime records; and party deaths across the run. */
 let tally = emptyTally();
 let runDeaths = 0;
+/** Everything found this run, for the end-of-run screens. */
+let runLoot: Item[] = [];
 /** The current room's tip, shown over the scene for its first few seconds. */
 let roomTip = '';
 let combat: CombatState | null = null;
@@ -50,7 +55,7 @@ const warn = (text: string, seconds: number) => { warnText = text; warnUntil = n
 
 function startRoom() {
   run = atLevel(run, levelFromXp(profile.xp).level);
-  const entered = enterRoom(run);
+  const entered = enterRoom(run, healPower(profile.equipped, run.level));
   run = entered.run;
   mount(entered.combat, 0);
   const d = runDungeon(run);
@@ -89,8 +94,14 @@ function pause(title = 'Paused') {
     <p class="hint">The fight is frozen until you carry on.</p>`, [
     { id: 'go', label: 'Resume', onGo: () => { paused = false; } },
     { id: 'book', label: 'Spellbook', onGo: () => spellbook(c.level, () => { paused = false; pause(title); }), kind: 'alt' },
+    { id: 'inv', label: 'Inventory', onGo: () => inventory(c.level, () => { paused = false; pause(title); }, 'Gear changes apply from the next room.'), kind: 'alt' },
     { id: 'alt', label: 'Give up the run', onGo: () => { paused = false; if (combat) { const r = concede(combat); combat = r.state; handle(r.events); } }, kind: 'alt' },
   ]);
+}
+
+/** Open the Inventory; changes save as they're made. */
+function inventory(level: number, onDone: () => void, note = '') {
+  openInventory(() => profile, p => { profile = p; saveProfile(profile); markSaved(); }, level, onDone, note);
 }
 
 /** Open the Spellbook; changes save as they're made and update the spell bar. */
@@ -163,6 +174,9 @@ function finish(done: CombatState) {
   // Bank XP as each room ends, so it's kept whatever happens next.
   banked = done.stats.xp;
   profile = addXp(profile, banked);
+  // Loot is kept whatever happens, like XP.
+  profile = addLoot(profile, done.loot);
+  runLoot = [...runLoot, ...done.loot];
   profile = setLifetime(profile, foldRoom(profile.lifetime, tally, done, run.dungeon));
   runDeaths += Object.values(tally.deaths).reduce((a, b) => a + b, 0);
   tally = emptyTally();
@@ -175,13 +189,13 @@ function finish(done: CombatState) {
   if (run.ended === 'wiped') {
     const gaveUp = done.party.some(m => m.hp > 0);
     const who = gaveUp ? 'You gave up the run.' : 'The whole party has fallen.';
-    overlay(`<h2>${gaveUp ? 'Run abandoned' : 'Party wiped'}</h2><p>${who} The run is over, but you keep the XP you earned.</p>${xpHtml()}${statsHtml(done.stats)}`, 'Start a new run', startRun, again);
+    overlay(`<h2>${gaveUp ? 'Run abandoned' : 'Party wiped'}</h2><p>${who} The run is over, but you keep the XP and loot you earned.</p>${xpHtml()}${lootHtml(runLoot, 'Loot this run')}${statsHtml(done.stats)}`, 'Start a new run', startRun, again);
   } else if (run.ended === 'won') {
     const boss = done.enemies[0].def.name;
-    overlay(`<h2>${boss} defeated!</h2><p>${runDungeon(run).name} is cleared. Your party lives to loot another day.</p>${xpHtml()}${statsHtml(run.totals)}`, 'Home', home);
+    overlay(`<h2>${boss} defeated!</h2><p>${runDungeon(run).name} is cleared. Your party lives to loot another day.</p>${xpHtml()}${lootHtml(runLoot, 'Loot this run')}${statsHtml(run.totals)}`, 'Home', home);
   } else {
     const next = runDungeon(run).rooms[run.room];
-    overlay(`<h2>Room cleared!</h2>${done.party.some(m => m.hp <= 0) ? '<p>The fallen are back on their feet: everyone starts the next room at full health.</p>' : ''}${xpHtml()}${statsHtml(done.stats)}`,
+    overlay(`<h2>Room cleared!</h2>${done.party.some(m => m.hp <= 0) ? '<p>The fallen are back on their feet: everyone starts the next room at full health.</p>' : ''}${xpHtml()}${lootHtml(done.loot)}${statsHtml(done.stats)}`,
       `Enter ${next.name.split(' · ')[0]}`, startRoom, { label: 'Leave with your XP', onGo: leave });
   }
 }
@@ -193,7 +207,7 @@ function leave() {
   profile = setLifetime(profile, foldRun(profile.lifetime, run, runDeaths));
   saveProfile(profile); markSaved();
   overlay(`<h2>Run finished</h2><p>You lead the party out of ${runDungeon(run).name}. The XP you earned is yours to keep.</p>
-    ${levelHtml(profile.xp, run.totals.xp)}${statsHtml(run.totals)}`, 'Home', home);
+    ${levelHtml(profile.xp, run.totals.xp)}${lootHtml(runLoot, 'Loot this run')}${statsHtml(run.totals)}`, 'Home', home);
 }
 
 /** Start a fresh run from Room 1. */
@@ -203,6 +217,7 @@ function startRun(chosen?: DungeonDef) {
   const d = chosen ?? (profile.lastDungeon ? dungeonById(profile.lastDungeon) : dungeonForLevel(level));
   run = newRun(newSeed(), d, level);
   runDeaths = 0;
+  runLoot = [];
   profile = runStarted(profile, d.id);
   saveProfile(profile); markSaved();
   startRoom();
@@ -231,6 +246,7 @@ function home() {
     ${levelHtml(profile.xp)}`, [
     { id: 'start', label: last ? 'Run again' : 'Start run', sub: `${d.name} · levels ${d.minLevel}–${d.maxLevel}`, onGo: () => startRun(), kind: 'menu' },
     ...(choices.length > 1 ? [{ id: 'select', label: 'Dungeon select', sub: `${choices.length} dungeons open to you`, onGo: dungeonSelect, kind: 'menu' as const }] : []),
+    { id: 'inv', label: 'Inventory', sub: `${profile.bag.length} in your bag`, onGo: () => inventory(levelFromXp(profile.xp).level, home), kind: 'menu' },
     { id: 'book', label: 'Spellbook', sub: 'Set up your spell bar', onGo: () => spellbook(levelFromXp(profile.xp).level, home), kind: 'menu' },
     { id: 'talents', label: 'Talents', sub: 'Spend talent points', onGo: talents, kind: 'menu' },
     { id: 'stats', label: 'Stats', onGo: stats, kind: 'menu' },
