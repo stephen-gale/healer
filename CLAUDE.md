@@ -20,8 +20,8 @@ Combat rules and numbers: `docs/mechanics.md`.
 - Keep `docs/mechanics.md` in step with the engine, and record Steve's decisions in the table in `docs/design.md`.
 - Run `npm test` before shipping. The balance tests play every room with the bot in `src/engine/bot.ts` at the
   dungeon's level in a full set of green gear (healing power 1): if a change makes a room unwinnable for the bot, or
-  winnable without healing, rebalance it. Gear scales healing (`src/data/items.ts`): grey robe hard, greens medium,
-  blues easy, legendaries very easy.
+  winnable without healing, rebalance it. Gear gives attributes (`src/data/items.ts`: Spirit, Intellect, Spell Power, Haste): grey robe
+  hard, greens medium (all effects 1×), blues easy, legendaries very easy.
 - Check visual changes with `npm run shot` (builds, plays the start of Room 1 headlessly, screenshots into `shots/`,
   checks the app is still installable) and look at the screenshots before shipping. `#autotest` in the URL exposes
   `__combat()`, `__run()`, `__profile()`, `__account()`, `__set(fn)` (change the fight, then it carries on) and

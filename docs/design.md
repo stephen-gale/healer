@@ -21,6 +21,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-27 | Hosted on GitHub Pages, installable as an app. |
 | 2026-11-27 | **WoW healer × Hades:** the WoW Priest inspires the spells and mechanics, Hades the gameplay and progression. For now the only healer is a Priest; other healer classes may come later. Spells use the Priest's own names (Heal, Renew, Power Word: Shield, Weakened Soul). |
 | 2026-11-28 | **Power levelling:** only you scale with your level; the tank and damage dealers are always at the dungeon's level. A level 20 in a level 1 dungeon finds healing very easy, but enemies aren't one-shot. |
+| 2026-11-28 | **Attributes:** Spirit (regen), Intellect (max mana), Spell Power (healing), Haste (cast speed) on gear and the character. Low gear has 1–2 points in one attribute; better gear combines them. Inventory renamed **Character**, showing attributes too. |
 | 2026-11-28 | **Less helper text:** only what's really needed (short tips and warnings, no explanatory paragraphs). |
 | 2026-11-28 | **Button icons:** WoW-inspired pixel art beside every menu button, in dark framed squares like WoW action-bar icons (`src/ui/icons.ts`). |
 | 2026-11-28 | **WoW-like, not a roguelike:** loot and XP are why you run dungeons; everything you find is kept, win or wipe. |
@@ -109,8 +110,7 @@ patron, with rarities (common → rare → epic → legendary) that scale the nu
 ## Gear and loot
 
 In the game (see `docs/mechanics.md`): six slots, WoW rarities, item levels, healing power from gear, drops from bosses
-and mobs, Inventory. Ideas for later: more stats (Intellect for mana, Spirit for regen, Stamina for your health), set
-bonuses, a vendor for greys, bag space, item tooltips comparing stats.
+and mobs, Inventory. Ideas for later: Stamina for your health, set bonuses, a vendor for greys, bag space, item tooltips comparing stats.
 
 ## Talents (permanent upgrades)
 

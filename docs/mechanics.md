@@ -114,30 +114,44 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
 
 - **Slots:** Helm, Shoulders, Robe, Staff, Gloves, Boots. A new character wears only a grey **Tattered Robe**.
 - **Rarities (WoW's colours):** Poor (grey), Common (white), Uncommon (green), Rare (blue), Epic (purple), Legendary
-  (orange). Each item has an **item level** and a **healing rating** (slot weight × rarity value × power at its item
-  level); legendaries have one fixed name per slot.
-- **Healing power** multiplies your heals and wards (not costs or mana): `(200 × power(L) + total rating) /
-  (258.4 × power(L))` at your level L, so it's **100% with a full set of greens of your level**. That's the balance
-  every dungeon is tuned and tested at.
+  (orange). Each item has an **item level** and **attribute points**; legendaries have one fixed name per slot.
 
-| Your gear (all of your level) | Healing power | Dungeons of your level feel |
-|---|---|---|
-| Just the grey robe | ~79% | Hard |
-| All grey / all white | ~83% / ~90% | Hard / Medium |
-| All green | 100% | Medium |
-| All blue | ~123% | Easy |
-| All purple | ~148% | Very easy |
-| All orange | ~179% | Very easy (an end-game boss at level 20, to come, will still ask for it) |
+### Attributes
 
-  Gear made for a lower level counts for less as you level (its rating stays, your baseline rises).
+| Attribute | Does |
+|---|---|
+| Spirit (Spr) | Mana regen |
+| Intellect (Int) | Max mana |
+| Spell Power (SP) | How much you heal and ward |
+| Haste (Hst) | Cast speed (cast times are divided by it) |
+
+- **Item points** = slot weight × rarity value × power at its item level × 16.7 (at least 1). Poor and common items put
+  them in **one** attribute (1–2 points at low levels); uncommon in one or two; rare two; epic three; legendary all four.
+  Staves always include Spell Power.
+- **Your attributes** = a base from your level + your gear. "Par" is what a full green set of your level gives per
+  attribute; base Spell Power is 4 × par, the others 9 × par.
+- **Effect** of each attribute = your total ÷ (base + par): exactly **1× with a full green set of your level**, the
+  balance every dungeon is tuned and tested at. Spell Power swings the most; the others about half as much.
+
+| Your gear (all of your level) | Healing | Max mana | Dungeons of your level feel |
+|---|---|---|---|
+| Just the grey robe | 0.8× | ~0.92× | Hard |
+| All green | 1× | 1× | Medium |
+| All blue | ~1.15× | ~1.12× | Easy |
+| All legendary | ~1.65× | ~1.35× | Very easy (the level 20 end-game boss, to come, will still ask for it) |
+
+- "Feel" uses a score: healing × (½ + ¼ mana + ¼ regen) × (0.8 + 0.2 haste): under 0.9 hard, under 1.15 medium,
+  under 1.6 easy, otherwise very easy. Gear for a lower level counts for less as you level (its points stay, your base
+  grows).
 - **Drops:** a boss always drops one item (55% green, 33% blue, 10% purple, 2% orange). Every other enemy has an 8%
   chance (40% grey, 35% white, 22% green, 3% blue). The slot is random. **Item level** = your level, held within the
   dungeon's bracket (so out-levelled dungeons drop their own level of gear). Drops are rolled by the engine from the
   fight's seed.
 - The drop's name floats under the enemy in its rarity colour; room and run screens list the loot.
-- **Inventory** (Home, and the pause menu): your gear and healing power with how dungeons of your level will feel, what
-  you wear in each slot, and your bag. Tap a bag item to see its rating against what you wear, then **Equip** (what you
-  wore goes to the bag) or **Discard**; tap a worn item to **Take off**. Mid-run changes apply from the next room.
+- **Character** (Home, and the pause menu): your four attributes with what each does now, how dungeons of your level
+  will feel, what you wear in each slot, and your bag. Tap a bag item to see its attribute changes against what you
+  wear, then **Equip** (what you wore goes to the bag) or **Discard**; tap a worn item to **Take off**. Mid-run changes
+  apply from the next room. Items saved before attributes existed get points made up from their id (they never change).
 
 ## Home screen and Stats
 

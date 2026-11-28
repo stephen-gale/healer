@@ -51,7 +51,7 @@ Your level (up to 20 for now) makes you stronger: more health and mana, higher s
 
 ## Loot
 
-Bosses always drop an item and other enemies sometimes do: Helm, Shoulders, Robe, Staff, Gloves and Boots in WoW's rarities, from grey to legendary orange. You keep everything you find. Better gear means bigger heals: in a full set of greens of your level, dungeons of your level are medium; in blues, easy; in legendaries, very easy. You start with just a grey robe. Manage it all in **Inventory** (home screen or pause menu).
+Bosses always drop an item and other enemies sometimes do: Helm, Shoulders, Robe, Staff, Gloves and Boots in WoW's rarities, from grey to legendary orange. You keep everything you find. Gear carries attributes: **Spirit** (mana regen), **Intellect** (max mana), **Spell Power** (healing) and **Haste** (cast speed). In a full set of greens of your level, dungeons of your level are medium; in blues, easy; in legendaries, very easy. You start with just a grey robe. See your attributes and manage gear on the **Character** screen (home screen or pause menu).
 
 ## Spells
 
