@@ -3,11 +3,12 @@ import '@fontsource/pixelify-sans/latin-600.css';
 import '@fontsource/pixelify-sans/latin-700.css';
 import '@fontsource/silkscreen/latin-400.css';
 import './ui/style.css';
-import { ROOMS, SPELLS } from './data/content';
+import { SPELLS, dungeonById, dungeonForLevel } from './data/content';
+import { addDungeonTime, formatDuration, loadAccount, saveAccount } from './data/account';
 import { STEP, aggroTarget, cast, concede, step } from './engine/combat';
 import { HEALER, TANK } from './data/content';
 import { newSeed } from './engine/rng';
-import { enterRoom, finishRoom, maxRunXp, newRun, type RunState } from './engine/run';
+import { enterRoom, finishRoom, newRun, runDungeon, type RunState } from './engine/run';
 import { addXp, bossDefeated, loadProfile, runStarted, saveProfile } from './data/profile';
 import { levelFromXp } from './data/levels';
 import { clearRunSave, loadRunSave, saveRun } from './data/runSave';
@@ -21,6 +22,9 @@ const cx = canvas.getContext('2d')!;
 
 let run: RunState = newRun(newSeed());
 let profile = loadProfile();
+let account = loadAccount();
+/** The current room's tip, shown over the scene for its first few seconds. */
+let roomTip = '';
 let combat: CombatState | null = null;
 /** Your current target (party index). Tap a party member to target them, then a spell to cast on them. */
 let target = 0;
@@ -37,7 +41,9 @@ function startRoom() {
   const entered = enterRoom(run);
   run = entered.run;
   mount(entered.combat, 0);
-  tipUntil = now() + 7;
+  const d = runDungeon(run);
+  roomTip = run.room === 0 ? `${d.name} (levels ${d.minLevel}–${d.maxLevel}). ${entered.combat.room.tip}` : entered.combat.room.tip;
+  tipUntil = now() + (run.room === 0 ? 9 : 7);
   saveRun(run, combat, target);
 }
 
@@ -65,7 +71,7 @@ function pause(title = 'Paused') {
   saveRun(run, combat, target);
   const c = combat!;
   const left = c.enemies.filter(e => !e.dead).length;
-  overlay(`<h2>${title}</h2><p>${c.room.name}<br>${left} ${left === 1 ? 'enemy' : 'enemies'} left · ${run.totals.xp + c.stats.xp} XP this run</p>
+  overlay(`<h2>${title}</h2><p>${runDungeon(run).name}<br>${c.room.name}<br>${left} ${left === 1 ? 'enemy' : 'enemies'} left · ${run.totals.xp + c.stats.xp} XP this run</p>
     <p class="hint">The fight is frozen until you carry on.</p>`, 'Resume', () => { paused = false; },
     { label: 'Give up the run', onGo: () => { paused = false; if (combat) { const r = concede(combat); combat = r.state; handle(r.events); } } });
 }
@@ -127,6 +133,8 @@ function finish(done: CombatState) {
   profile = addXp(profile, banked);
   if (done.outcome === 'clear' && done.room.boss) profile = bossDefeated(profile);
   saveProfile(profile);
+  account = addDungeonTime(account, done.stats.time);
+  saveAccount(account);
   const again = { label: 'Home', onGo: home };
   if (run.ended === 'wiped') {
     const gaveUp = done.party.some(m => m.hp > 0);
@@ -134,9 +142,9 @@ function finish(done: CombatState) {
     overlay(`<h2>${gaveUp ? 'Run abandoned' : 'Party wiped'}</h2><p>${who} The run is over, but you keep the XP you earned.</p>${xpHtml()}${statsHtml(done.stats)}`, 'Start a new run', startRun, again);
   } else if (run.ended === 'won') {
     const boss = done.enemies[0].def.name;
-    overlay(`<h2>${boss} defeated!</h2><p>The dungeon is cleared. Your party lives to loot another day.</p>${xpHtml()}${statsHtml(run.totals)}`, 'Start a new run', startRun, again);
+    overlay(`<h2>${boss} defeated!</h2><p>${runDungeon(run).name} is cleared. Your party lives to loot another day.</p>${xpHtml()}${statsHtml(run.totals)}`, 'Start a new run', startRun, again);
   } else {
-    const next = ROOMS[run.room];
+    const next = runDungeon(run).rooms[run.room];
     const learn = next.unlock && !run.known.includes(next.unlock) ? SPELLS[next.unlock] : null;
     overlay(`<h2>Room cleared!</h2>${done.party.some(m => m.hp <= 0) ? '<p>The fallen are back on their feet: everyone starts the next room at full health.</p>' : ''}${xpHtml()}${statsHtml(done.stats)}${learn ? `<div class="newspell"><b>New spell: ${learn.name}</b><p>${learn.learnText}</p></div>` : ''}`,
       `Enter ${next.name.split(' · ')[0]}`, startRoom);
@@ -145,7 +153,8 @@ function finish(done: CombatState) {
 
 /** Start a fresh run from Room 1. */
 function startRun() {
-  run = newRun(newSeed());
+  const level = levelFromXp(profile.xp).level;
+  run = newRun(newSeed(), dungeonForLevel(level), level);
   profile = runStarted(profile);
   saveProfile(profile);
   startRoom();
@@ -156,8 +165,8 @@ const HOW_TO_PLAY = `<details class="how"><summary>How to play</summary><ul>
   <li><b>Tap a party member</b> to target them, then <b>tap a spell</b> to cast it on them. Your target stays selected.</li>
   <li>The run ends only if the <b>whole party</b> falls. Lose the tank and the enemies tear through the damage dealers; fall yourself and nobody heals them.</li>
   <li>Mana regenerates slowly while you're casting and <b class="manaword">5× faster</b> after 4 seconds without casting. Only heal when it counts.</li>
-  <li>Clear 2 rooms and a boss, learning a new spell after each room.</li>
-  <li>Every kill earns XP (up to ${maxRunXp()} a run), and <b>you always keep it</b>, win or wipe.</li>
+  <li>Each run is a dungeon: 2 rooms and a boss, learning a new spell after each room. Start run picks a dungeon for your level.</li>
+  <li>Every kill earns XP, and <b>you always keep it</b>, win or wipe. Higher dungeons give more.</li>
   <li>Leaving the game pauses it. Your run is saved as you go.</li></ul></details>`;
 
 function home() {
@@ -165,9 +174,10 @@ function home() {
   pauseBtn.hidden = true;
   document.querySelector('#roomName')!.textContent = '';
   document.querySelector('#xp')!.textContent = '';
+  const d = dungeonForLevel(levelFromXp(profile.xp).level);
   menu(`<h2 class="title">Dungeon Healer</h2><p>Five go in. You're the reason they come out.</p>
     ${levelHtml(profile.xp)}`, [
-    { id: 'start', label: 'Start run', onGo: startRun, kind: 'menu' },
+    { id: 'start', label: 'Start run', sub: `${d.name} · levels ${d.minLevel}–${d.maxLevel}`, onGo: startRun, kind: 'menu' },
     { id: 'talents', label: 'Talents', sub: 'Spend talent points', onGo: talents, kind: 'menu' },
     { id: 'stats', label: 'Stats', onGo: stats, kind: 'menu' },
   ], 'home');
@@ -180,8 +190,12 @@ function talents() {
 }
 
 function stats() {
-  const rows: [string, number][] = [['Runs started', profile.runsStarted], ['Bosses defeated', profile.bossesDefeated]];
-  menu(`<h2>Stats</h2><div class="stats big">${rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>`,
+  const rows: [string, string][] = [
+    ['Runs started', String(profile.runsStarted)], ['Bosses defeated', String(profile.bossesDefeated)],
+    ['Time in dungeons', formatDuration(account.timeInDungeons)],
+  ];
+  menu(`<h2>Stats</h2><div class="stats big">${rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>
+    <p class="hint">Time in dungeons counts every character on this device.</p>`,
     [{ id: 'back', label: 'Back', onGo: home, kind: 'alt' }]);
 }
 
@@ -198,12 +212,12 @@ function loop(ts: number) {
       acc -= STEP;
     }
   }
-  drawScene(cx, combat, fx, paused ? 0 : dt, ts / 1000);
+  drawScene(cx, combat, fx, paused ? 0 : dt, ts / 1000, combat ? runDungeon(run).theme : dungeonForLevel(levelFromXp(profile.xp).level).theme);
   if (combat) {
     // A warning beats the room's tip, which shows for the first few seconds of each room.
     const warning = now() < warnUntil;
     document.body.classList.toggle('fallen', combat.party[HEALER].hp <= 0 && !combat.outcome);
-    updateHud(combat, target, warning ? warnText : now() < tipUntil ? combat.room.tip : '', warning);
+    updateHud(combat, target, warning ? warnText : now() < tipUntil ? roomTip : '', warning);
   }
   requestAnimationFrame(loop);
 }
@@ -213,7 +227,9 @@ const buildLine = `Build ${built.toLocaleString('en-GB', { day: 'numeric', month
 
 // Test hooks for scripts/shot.py (only with #autotest in the URL).
 if (location.hash === '#autotest') Object.assign(globalThis, {
-  __combat: () => combat, __run: () => run, __profile: () => profile,
+  __combat: () => combat, __run: () => run, __profile: () => profile, __account: () => account,
+  /** Jump straight into a dungeon's room, e.g. __play('forge', 2, 9) for Overseer Kragg at level 9. */
+  __play: (id: string, room = 0, level = 1) => { document.querySelector<HTMLElement>('#ov')!.hidden = true; run = { ...newRun(newSeed(), dungeonById(id), level), room }; startRoom(); },
   /** Change the fight for a test, e.g. __set(c => c.enemies.forEach(e => (e.hp = 1))). */
   __set: (fn: (c: CombatState) => void) => { if (combat) { const c = structuredClone(combat); fn(c); combat = c; } },
 });
@@ -232,8 +248,8 @@ if (saved?.combat) {
   pause('Welcome back');
 } else if (saved) {
   run = saved.run;
-  const next = ROOMS[run.room];
-  overlay(`<h2>Welcome back</h2><p>Your run is waiting at ${next.name}.</p>${levelHtml(profile.xp, run.totals.xp)}`,
+  const next = runDungeon(run).rooms[run.room];
+  overlay(`<h2>Welcome back</h2><p>Your run is waiting in ${runDungeon(run).name}, at ${next.name}.</p>${levelHtml(profile.xp, run.totals.xp)}`,
     `Enter ${next.name.split(' · ')[0]}`, startRoom, { label: 'Home', onGo: home });
 } else home();
 requestAnimationFrame(loop);

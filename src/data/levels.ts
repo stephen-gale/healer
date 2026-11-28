@@ -1,9 +1,9 @@
-// The level ramp: total XP (kept between runs) sets your level, 1 to 60 like Classic WoW.
+// The level ramp: total XP (kept between runs) sets your level, 1 to 20 for now (60 like Classic WoW later).
 // XP to go from level L to L+1 = 100 + 40(L-1) + 2(L-1)², rounded to the nearest 10:
 // quick early levels (level 2 after about one run), steadily longer after that.
 // Tune the curve here; docs/mechanics.md has the table.
 
-export const MAX_LEVEL = 60;
+export const MAX_LEVEL = 20;
 
 /** XP needed to go from `level` to the next one (0 at the cap). */
 export function xpToNext(level: number): number {

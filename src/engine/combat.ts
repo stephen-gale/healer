@@ -2,6 +2,7 @@
 // with no DOM and no clock. The UI calls step() with a fixed timestep and plays the events.
 import { HEALER, PARTY, SPELLS, TANK } from '../data/content';
 import { roll } from './rng';
+import { power, scaleMember, scaleRoom } from './scaling';
 import type { CombatState, GameEvent, Member, Result, RoomDef, SpellId } from './types';
 
 /** Fixed simulation timestep, in seconds. */
@@ -33,15 +34,24 @@ export function aggroTarget(s: CombatState): number {
 /** You can cast while you're alive. */
 export const healerAlive = (s: CombatState) => s.party[HEALER].hp > 0;
 
-export function createCombat(room: RoomDef, known: SpellId[], seed: number): CombatState {
+export interface Levels {
+  /** Your level: scales the party and your spells. */
+  party?: number;
+  /** The dungeon's level: scales its enemies. */
+  room?: number;
+}
+
+export function createCombat(baseRoom: RoomDef, known: SpellId[], seed: number, levels: Levels = {}): CombatState {
+  const room = scaleRoom(baseRoom, power(levels.room ?? 1));
+  const partyPower = power(levels.party ?? 1);
   const s: CombatState = {
-    rng: seed >>> 0, time: 0, room, known: [...known],
+    rng: seed >>> 0, time: 0, room, known: [...known], power: partyPower,
     party: [], enemies: [],
     mana: MAX_MANA, maxMana: MAX_MANA, lastSpend: -99, gcd: 0, cooldowns: {},
     cast: null, aoeTimer: room.aoe?.first ?? 0, aoeWarned: false, pending: [],
     stats: { healing: 0, overhealing: 0, manaSpent: 0, absorbed: 0, time: 0, xp: 0 }, outcome: null,
   };
-  s.party = PARTY.map(def => ({ def, hp: def.maxHp, absorb: 0, hot: null, weakenedSoul: 0, attackTimer: roll(s, 0, ATTACK_ANIM) }));
+  s.party = PARTY.map(base => scaleMember(base, partyPower)).map(def => ({ def, hp: def.maxHp, absorb: 0, hot: null, weakenedSoul: 0, attackTimer: roll(s, 0, ATTACK_ANIM) }));
   s.enemies = room.enemies.map(def => ({
     def, hp: def.hp, maxHp: def.hp, dead: false, attackTimer: roll(s, 0.4, def.every),
     bigTimer: def.big?.first ?? 0, boltTimer: def.bolt?.first ?? 0, casting: null,
@@ -79,8 +89,8 @@ export function cast(state: CombatState, spell: SpellId, target: number): Result
   spend(s, def.cost);
   s.gcd = GCD;
   if (def.cooldown) s.cooldowns[spell] = def.cooldown;
-  if (def.hot && def.ticks) m.hot = { ticksLeft: def.ticks, tickTimer: 0, perTick: def.hot / def.ticks };
-  if (def.absorb) m.absorb = def.absorb;
+  if (def.hot && def.ticks) m.hot = { ticksLeft: def.ticks, tickTimer: 0, perTick: (def.hot * s.power) / def.ticks };
+  if (def.absorb) m.absorb = Math.round(def.absorb * s.power);
   if (def.lockout) m.weakenedSoul = def.lockout.seconds;
   ev.push({ type: 'instant', spell, target });
   return { state: s, events: ev };
@@ -110,7 +120,7 @@ export function step(state: CombatState, dt = STEP): Result {
       if (s.mana >= def.cost) {
         spend(s, def.cost);
         ev.push({ type: 'castEnd', spell, target });
-        if (def.heal) heal(s, ev, target, def.heal, spell);
+        if (def.heal) heal(s, ev, target, Math.round(def.heal * s.power), spell);
       }
     }
   }

@@ -14,10 +14,10 @@ describe('level ramp', () => {
       expect(xpToNext(l) % 10).toBe(0);
     }
   });
-  it('stops at level 60', () => {
-    expect(levelFromXp(TOTAL_FOR[MAX_LEVEL])).toMatchObject({ level: 60, needed: 0, progress: 1 });
-    expect(levelFromXp(10 ** 9).level).toBe(60);
-    expect(TOTAL_FOR[MAX_LEVEL]).toBe(207800);
+  it('stops at level 20 for now', () => {
+    expect(levelFromXp(TOTAL_FOR[MAX_LEVEL])).toMatchObject({ level: 20, needed: 0, progress: 1 });
+    expect(levelFromXp(10 ** 9).level).toBe(20);
+    expect(TOTAL_FOR[MAX_LEVEL]).toBe(12960);
   });
   it('a full clear today (160 XP) is worth a level or more early on', () => {
     expect(levelFromXp(maxRunXp()).level).toBe(2);

@@ -16,8 +16,7 @@ numbers live in `src/data/content.ts`. Update both together.
 |---|---|---|---|---|---|
 | 0 | Brom | Tank | 1000 | 10 | Takes every auto-attack and big hit. If he dies, the party wipes. |
 | 1 | Kestrel | Rogue | 520 | 36 | Melee |
-| 2 | Ysolde | Mage | 460 | 40 | Ranged |
-| 3 | Fenn | Hunter | 500 | 34 | Ranged |
+| 2 | Ysolde | Mage | 460 | 3 | Fenn | Hunter | 500 | 34 | Ranged |
 | 4 | You | Healer | 480 | 0 | If you die, the party wipes. |
 
 - The party damages the first enemy still standing, continuously. A dead member deals no damage.
@@ -56,11 +55,7 @@ numbers live in `src/data/content.ts`. Update both together.
 - **Bolt**: hits a random living party member other than the tank after a short travel time.
 - **Room-wide attack**: hits everyone on a timer, with a warning shortly before.
 
-| Room | Enemies | Hits | Specials |
-|---|---|---|---|
-| 1 · Goblin Warren | 3 × Goblin, 800 HP, 10 XP each | 80–110 every ~2 s | — |
-| 2 · Fungal Hollow | 3 × Sporeling, 900 HP, 10 XP each | 65–90 every ~2.2 s | Spore Burst: 55–80 to everyone every 7 s (first at 5 s, warning 2 s before) |
-| Boss · Gorvak the Crusher | 3600 HP, 100 XP | 110–140 every 2 s | Crushing Blow: 520 to the tank, 2.5 s wind-up, every 13 s (first at 8 s). Shadow Bolt: 150–200 to a random non-tank every 6.5 s (first at 4 s). |
+See **Dungeons** below for every room's enemies.
 
 ## Winning and losing
 
@@ -87,19 +82,48 @@ numbers live in `src/data/content.ts`. Update both together.
 - The game opens on the home screen: **Start run**, **Talents** (spending talent points; shows "Coming soon" for now)
   and **Stats**. Every end-of-run screen offers Start a new run or Home.
 - Stats shows **Runs started** (counted when a run starts) and **Bosses defeated** (each boss kill), saved with XP in
-  `healer-profile`.
+  `healer-profile` (one character), and **Time in dungeons** (fighting time, counted as each room ends), saved in
+  `healer-account` and shared by every character on the device, ready for alts.
 
 ## XP
 
-- Every kill gives XP: **10 per basic mob** (Goblin, Sporeling) and **100 for Gorvak**. A full clear is 160 XP.
+- Every kill gives XP, more in higher dungeons: from 10 per mob and 100 for the boss in Gorvak's Den up to 40 and 400
+  in Frostspire Keep.
 - XP is kept whether the run is won or wiped. It's banked as each room ends (`src/data/profile.ts`, saved in this
   browser under `healer-profile` with the Stats counts), so closing the game mid-run loses only the room in
   progress.
 - XP sets your **level** (below). Spending it (talent points) comes later.
 
+## Dungeons
+
+Each run is one dungeon: two rooms of mobs, then the boss. Brackets overlap, so most levels have a choice; for now
+**Start run** picks the highest-level dungeon at or below your level (manual choice comes later). All content is in
+`src/data/content.ts`.
+
+| Dungeon | Levels | Scaled to | Room 1 | Room 2 | Boss | Full clear |
+|---|---|---|---|---|---|---|
+| Gorvak's Den (goblin caves) | 1–6 | 1 | 3 Goblins | 3 Sporelings + Spore Burst | **Gorvak**: Crushing Blow, Shadow Bolt | 160 XP |
+| The Sunken Crypt (undead) | 4–10 | 5 | 3 Skeletons | 3 Ghouls + Grave Chill | **Lady Morvane**: Soul Rend, frequent Death Bolts | 240 XP |
+| The Ashen Forge (fire) | 8–14 | 9 | 3 Fire Imps that Firebolt the party | 2 Molten Golems (slow, very hard hits) + Slag Wave | **Overseer Kragg**: Hammerfall (2 s wind-up), Molten Floor | 395 XP |
+| Thornwood Hollow (forest) | 12–17 | 13 | 4 Wolves (fast, small hits) | 3 Treants + Thorn Volley | **The Elder Thornback**: Uproot, Thorn Spit, Thorn Volley | 490 XP |
+| Frostspire Keep (ice) | 15–20 | 16 | 3 Ice Trolls | 3 Frost Wisps that Frostbolt the party + Biting Wind | **Queen Hrimvale**: Glacial Spike, Frostbolt, Blizzard | 640 XP |
+
+That's about 4–8 full clears per bracket, roughly 30 from level 1 to 20.
+
+## Level scaling
+
+Like levelling in WoW (`src/engine/scaling.ts`): power at a level = 1 + 0.1 × (level − 1).
+
+- **Your level** multiplies the party's health and damage and your Heal, Renew and Power Word: Shield amounts. Mana and
+  spell costs don't change.
+- **The dungeon's level** multiplies its enemies' health and damage.
+- So at a dungeon's own level a fight plays exactly as written in `content.ts`, and out-levelling a dungeon makes it
+  easier. Your level is fixed for the whole run (levelling up mid-run counts from the next run).
+
 ## Levels
 
-- Level 1 to **60**, like Classic WoW. Your level comes from your total XP (`src/data/levels.ts`).
+- Level 1 to **20** for now (the cap will rise with more content). Your level comes from your total XP
+  (`src/data/levels.ts`).
 - XP from level L to L+1 = 100 + 40(L−1) + 2(L−1)², rounded to the nearest 10.
 - The home screen, the "Welcome back" screen and every end-of-room screen show your level and a bar towards the next
   one; a **Level up!** banner shows when a room takes you over. The header shows your level and the run's XP.
@@ -113,18 +137,14 @@ numbers live in `src/data/content.ts`. Update both together.
 | 10 | 550 | 2,750 | ~23 |
 | 15 | 960 | 6,680 | ~56 |
 | 20 | 1,470 | 12,960 | ~108 |
-| 30 | 2,790 | 34,570 | ~288 |
-| 40 | 4,510 | 71,580 | ~596 |
-| 50 | 6,630 | 127,990 | ~1,067 |
-| 60 | 9,150 | 207,800 | ~1,732 |
 
-With today's three rooms (up to 160 XP a run), early levels come every run or two and level 10 takes a few dozen runs.
-The top end is deliberately long: it's sized for the game once it has more rooms, wings and bosses, so XP per run will
-grow. Re-tune the formula if it starts to drag.
+The "runs" column assumes ~120 XP a run; higher dungeons give much more (see Dungeons), so in practice level 20 is about
+30 full clears.
 
 ## Balance checks
 
-`src/engine/combat.test.ts` plays each room 30 times with a simple healer bot (`src/engine/bot.ts`). The bot must clear
+`src/engine/combat.test.ts` plays each room of each dungeon 30 times with a simple healer bot (`src/engine/bot.ts`). The bot must clear
 each room at least 24 times, and a party with no healing must wipe. If a change breaks either, the room is too hard or
-too easy. Last measured (50 seeds, 28 Nov 2026, after "only a whole-party death is a wipe"): the bot cleared every room
-every time with nobody dying; with no healing, every room was a wipe every time.
+too easy. Every room of every dungeon is tested at the dungeon's own level. Last measured (40 seeds, 28 Nov 2026): the bot cleared
+every room every time; Queen Hrimvale is the tightest (about one party death in two fights, ~80 mana left); with no
+healing every room is a wipe.

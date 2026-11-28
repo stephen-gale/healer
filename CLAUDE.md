@@ -16,7 +16,8 @@ Combat rules and numbers: `docs/mechanics.md`.
   makes a room unwinnable for the bot, or winnable without healing, rebalance it.
 - Check visual changes with `npm run shot` (builds, plays the start of Room 1 headlessly, screenshots into `shots/`,
   checks the app is still installable) and look at the screenshots before shipping. `#autotest` in the URL exposes
-  `__combat()`, `__run()`, `__profile()` and `__set(fn)` (change the fight, then it carries on).
+  `__combat()`, `__run()`, `__profile()`, `__account()`, `__set(fn)` (change the fight, then it carries on) and
+  `__play(dungeon, room, level)` (jump into any room).
 - Steve plays on an Android phone: design for a portrait phone screen first, with 44 px tap targets. Everything down to
   the spell bar must fit in 393 × 744 (his screen with Chrome's address bar) without scrolling; `npm run shot` checks it.
 - The build is one self-contained `dist/index.html` (shareable as a file) plus `public/` (manifest, icons, service

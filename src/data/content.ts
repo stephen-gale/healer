@@ -1,7 +1,7 @@
 // Game content: spells, the party and the rooms of the first dungeon.
 // You play a Priest: spells use the WoW Priest's names and work like them.
 // The engine reads these tables; add content here rather than in the engine.
-import type { MemberDef, RoomDef, SpellDef, SpellId } from '../engine/types';
+import type { DungeonDef, EnemyDef, MemberDef, SpellDef, SpellId } from '../engine/types';
 
 export const SPELLS: Record<SpellId, SpellDef> = {
   heal: {
@@ -36,28 +36,161 @@ export const PARTY: MemberDef[] = [
 export const TANK = 0;
 export const HEALER = 4;
 
-const goblin = (every: number) => ({ kind: 'goblin' as const, name: 'Goblin', hp: 800, xp: 10, hit: [80, 110] as const, every });
-const shroom = (every: number) => ({ kind: 'shroom' as const, name: 'Sporeling', hp: 900, xp: 10, hit: [65, 90] as const, every });
+// Dungeons. Enemy numbers are written for a party at the dungeon's own level and scaled from there
+// (src/engine/scaling.ts), so every dungeon is balanced like the first one, with its own mix of mechanics.
+type Enemy = Omit<EnemyDef, 'every'>;
+const mob = (e: Enemy) => (every: number, extra: Partial<EnemyDef> = {}): EnemyDef => ({ ...e, every, ...extra });
 
-export const ROOMS: RoomDef[] = [
+const goblin = mob({ kind: 'goblin', name: 'Goblin', hp: 800, xp: 10, hit: [80, 110] });
+const sporeling = mob({ kind: 'shroom', name: 'Sporeling', hp: 900, xp: 10, hit: [65, 90] });
+const skeleton = mob({ kind: 'skeleton', name: 'Skeleton', hp: 850, xp: 15, hit: [80, 110] });
+const ghoul = mob({ kind: 'ghoul', name: 'Ghoul', hp: 800, xp: 15, hit: [65, 90] });
+const imp = mob({ kind: 'imp', name: 'Fire Imp', hp: 700, xp: 25, hit: [90, 115] });
+const golem = mob({ kind: 'golem', name: 'Molten Golem', hp: 1300, xp: 35, hit: [150, 190] });
+const wolf = mob({ kind: 'wolf', name: 'Thornwood Wolf', hp: 560, xp: 25, hit: [55, 75] });
+const treant = mob({ kind: 'treant', name: 'Treant', hp: 950, xp: 30, hit: [75, 100] });
+const troll = mob({ kind: 'troll', name: 'Ice Troll', hp: 900, xp: 40, hit: [85, 115] });
+const wisp = mob({ kind: 'wisp', name: 'Frost Wisp', hp: 750, xp: 40, hit: [65, 85] });
+
+const TIP_ROOM1 = 'Brom is targeted. Tap Heal once he has taken real damage: healing a nearly full bar wastes mana.';
+
+export const DUNGEONS: DungeonDef[] = [
   {
-    id: 'warren', name: 'Room 1 · Goblin Warren',
-    tip: 'Brom is targeted. Tap Heal once he has taken real damage: healing a nearly full bar wastes mana.',
-    enemies: [goblin(2), goblin(2.1), goblin(1.9)],
+    id: 'den', name: "Gorvak's Den", blurb: 'Goblin tunnels under the hills, and the ogre who rules them.',
+    minLevel: 1, maxLevel: 6, level: 1,
+    theme: { wall: '#231d2e', brick: '#2c2539', mortar: '#1a1522', floorA: '#3a3045', floorB: '#332a3d', edge: '#120e18', flame: '#f2a541', glow: '#f2a541' },
+    rooms: [
+      { id: 'warren', name: 'Room 1 · Goblin Warren', tip: TIP_ROOM1, enemies: [goblin(2), goblin(2.1), goblin(1.9)] },
+      {
+        id: 'hollow', name: 'Room 2 · Fungal Hollow', unlock: 'renew',
+        tip: 'Spore Burst hits everyone. Target people and put Renew on them before it lands.',
+        aoe: { name: 'Spore Burst', every: 7, damage: [55, 80], first: 5, warnAt: 2 },
+        enemies: [sporeling(2.2), sporeling(2.3), sporeling(2.1)],
+      },
+      {
+        id: 'gorvak', name: 'Boss · Gorvak the Crusher', unlock: 'shield', boss: true,
+        tip: 'Watch the cast bar. Shield Brom just before Crushing Blow lands, not after.',
+        enemies: [{
+          kind: 'ogre', name: 'Gorvak', hp: 3600, xp: 100, hit: [110, 140], every: 2,
+          big: { name: 'Crushing Blow', every: 13, cast: 2.5, damage: 520, first: 8 },
+          bolt: { name: 'Shadow Bolt', every: 6.5, damage: [150, 200], first: 4, travel: 1 / 3 },
+        }],
+      },
+    ],
   },
   {
-    id: 'hollow', name: 'Room 2 · Fungal Hollow', unlock: 'renew',
-    tip: 'Spore Burst hits everyone. Target people and put Renew on them before it lands.',
-    aoe: { name: 'Spore Burst', every: 7, damage: [55, 80], first: 5, warnAt: 2 },
-    enemies: [shroom(2.2), shroom(2.3), shroom(2.1)],
+    id: 'crypt', name: 'The Sunken Crypt', blurb: 'Flooded tombs where the dead do not rest.',
+    minLevel: 4, maxLevel: 10, level: 5,
+    theme: { wall: '#16232a', brick: '#1d2f37', mortar: '#0e171c', floorA: '#22343a', floorB: '#1c2c31', edge: '#081014', flame: '#7dffb0', glow: '#5ee0a0' },
+    rooms: [
+      { id: 'ossuary', name: 'Room 1 · Ossuary', tip: TIP_ROOM1, enemies: [skeleton(2), skeleton(2.2), skeleton(1.9)] },
+      {
+        id: 'tombs', name: 'Room 2 · Flooded Tombs', unlock: 'renew',
+        tip: 'Grave Chill hits everyone. Keep Renew rolling on the party.',
+        aoe: { name: 'Grave Chill', every: 8, damage: [60, 85], first: 5, warnAt: 2 },
+        enemies: [ghoul(1.9), ghoul(2), ghoul(2.1)],
+      },
+      {
+        id: 'morvane', name: 'Boss · Lady Morvane', unlock: 'shield', boss: true,
+        tip: 'Death Bolts hit the party often. Soul Rend hits Brom hard: shield him before it lands.',
+        enemies: [{
+          kind: 'lich', name: 'Lady Morvane', hp: 3800, xp: 150, hit: [95, 125], every: 2.2,
+          big: { name: 'Soul Rend', every: 12, cast: 2.5, damage: 500, first: 7 },
+          bolt: { name: 'Death Bolt', every: 5, damage: [130, 170], first: 3, travel: 0.4 },
+        }],
+      },
+    ],
   },
   {
-    id: 'gorvak', name: 'Boss · Gorvak the Crusher', unlock: 'shield', boss: true,
-    tip: 'Watch the cast bar. Shield Brom just before Crushing Blow lands, not after.',
-    enemies: [{
-      kind: 'ogre', name: 'Gorvak', hp: 3600, xp: 100, hit: [110, 140], every: 2,
-      big: { name: 'Crushing Blow', every: 13, cast: 2.5, damage: 520, first: 8 },
-      bolt: { name: 'Shadow Bolt', every: 6.5, damage: [150, 200], first: 4, travel: 1 / 3 },
-    }],
+    id: 'forge', name: 'The Ashen Forge', blurb: 'A volcano workshop of imps, golems and slag.',
+    minLevel: 8, maxLevel: 14, level: 9,
+    theme: { wall: '#2a1614', brick: '#371c18', mortar: '#1a0d0b', floorA: '#3b2420', floorB: '#331e1a', edge: '#120705', flame: '#ff7a2a', glow: '#ff5a1a' },
+    rooms: [
+      {
+        id: 'slag', name: 'Room 1 · Slag Pits', tip: 'The imps throw Firebolts at the party, not just Brom. Heal whoever is hit.',
+        enemies: [
+          imp(2, { bolt: { name: 'Firebolt', every: 7, damage: [110, 140], first: 3, travel: 0.4 } }),
+          imp(2.1, { bolt: { name: 'Firebolt', every: 7, damage: [110, 140], first: 5, travel: 0.4 } }),
+          imp(1.9, { bolt: { name: 'Firebolt', every: 7, damage: [110, 140], first: 7, travel: 0.4 } }),
+        ],
+      },
+      {
+        id: 'anvil', name: 'Room 2 · Anvil Hall', unlock: 'renew',
+        tip: 'The golems hit slowly but very hard. Slag Wave hits everyone.',
+        aoe: { name: 'Slag Wave', every: 9, damage: [50, 75], first: 6, warnAt: 2 },
+        enemies: [golem(3), golem(3.2)],
+      },
+      {
+        id: 'kragg', name: 'Boss · Overseer Kragg', unlock: 'shield', boss: true,
+        tip: 'Hammerfall is a short wind-up: be ready to shield Brom. Molten Floor burns everyone.',
+        aoe: { name: 'Molten Floor', every: 10, damage: [60, 80], first: 8, warnAt: 2 },
+        enemies: [{
+          kind: 'overseer', name: 'Overseer Kragg', hp: 3900, xp: 250, hit: [110, 140], every: 2.2,
+          big: { name: 'Hammerfall', every: 11, cast: 2, damage: 500, first: 6 },
+        }],
+      },
+    ],
+  },
+  {
+    id: 'thornwood', name: 'Thornwood Hollow', blurb: 'A wild forest where wolves hunt and the trees fight back.',
+    minLevel: 12, maxLevel: 17, level: 13,
+    theme: { wall: '#16241a', brick: '#1d3022', mortar: '#0d1710', floorA: '#2b3a25', floorB: '#253320', edge: '#0a120a', flame: '#ffd56a', glow: '#e8c050' },
+    rooms: [
+      { id: 'den', name: 'Room 1 · Wolf Den', tip: 'A pack of four: lots of small, fast hits on Brom.', enemies: [wolf(1.4), wolf(1.5), wolf(1.3), wolf(1.45)] },
+      {
+        id: 'grove', name: 'Room 2 · Bramble Grove', unlock: 'renew',
+        tip: 'Thorn Volley hits everyone. Renew before it lands.',
+        aoe: { name: 'Thorn Volley', every: 7, damage: [55, 80], first: 5, warnAt: 2 },
+        enemies: [treant(2.4), treant(2.5), treant(2.3)],
+      },
+      {
+        id: 'thornback', name: 'Boss · The Elder Thornback', unlock: 'shield', boss: true,
+        tip: 'Everything at once: Uproot on Brom, Thorn Spit on the party and Thorn Volley on everyone.',
+        aoe: { name: 'Thorn Volley', every: 11, damage: [50, 70], first: 9, warnAt: 2 },
+        enemies: [{
+          kind: 'thornback', name: 'The Elder Thornback', hp: 4000, xp: 300, hit: [105, 135], every: 2.2,
+          big: { name: 'Uproot', every: 12, cast: 2.5, damage: 520, first: 7 },
+          bolt: { name: 'Thorn Spit', every: 6, damage: [130, 170], first: 4, travel: 0.35 },
+        }],
+      },
+    ],
+  },
+  {
+    id: 'frostspire', name: 'Frostspire Keep', blurb: 'An ice fortress at the top of the world, and its frozen queen.',
+    minLevel: 15, maxLevel: 20, level: 16,
+    theme: { wall: '#1a2233', brick: '#222c40', mortar: '#101624', floorA: '#2d3a52', floorB: '#283449', edge: '#0a0e18', flame: '#9fe0ff', glow: '#7fc8ff' },
+    rooms: [
+      { id: 'gate', name: 'Room 1 · Frozen Gate', tip: 'Ice Trolls hit Brom hard and often.', enemies: [troll(2.1), troll(2), troll(2.2)] },
+      {
+        id: 'winds', name: 'Room 2 · Hall of Winds', unlock: 'renew',
+        tip: 'The wisps throw Frostbolts at the party, and Biting Wind hits everyone.',
+        aoe: { name: 'Biting Wind', every: 8, damage: [50, 70], first: 6, warnAt: 2 },
+        enemies: [
+          wisp(2, { bolt: { name: 'Frostbolt', every: 6, damage: [110, 140], first: 3, travel: 0.4 } }),
+          wisp(2.1, { bolt: { name: 'Frostbolt', every: 6, damage: [110, 140], first: 5, travel: 0.4 } }),
+          wisp(1.9, { bolt: { name: 'Frostbolt', every: 6, damage: [110, 140], first: 7, travel: 0.4 } }),
+        ],
+      },
+      {
+        id: 'hrimvale', name: 'Boss · Queen Hrimvale', unlock: 'shield', boss: true,
+        tip: 'Glacial Spike on Brom, Frostbolts on the party, Blizzard on everyone. Spend mana carefully.',
+        aoe: { name: 'Blizzard', every: 12, damage: [55, 75], first: 9, warnAt: 2 },
+        enemies: [{
+          kind: 'queen', name: 'Queen Hrimvale', hp: 4200, xp: 400, hit: [110, 140], every: 2,
+          big: { name: 'Glacial Spike', every: 11, cast: 2.5, damage: 540, first: 7 },
+          bolt: { name: 'Frostbolt', every: 5.5, damage: [140, 180], first: 4, travel: 0.4 },
+        }],
+      },
+    ],
   },
 ];
+
+export const dungeonById = (id: string) => DUNGEONS.find(d => d.id === id) ?? DUNGEONS[0];
+
+/** The dungeon Start run picks: the highest-level one at or below yours, so its enemies are never above you. */
+export function dungeonForLevel(level: number): DungeonDef {
+  return [...DUNGEONS].reverse().find(d => d.level <= level) ?? DUNGEONS[0];
+}
+
+/** The first dungeon's rooms (used by tests and the tutorial wording). */
+export const ROOMS = DUNGEONS[0].rooms;

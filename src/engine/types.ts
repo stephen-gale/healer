@@ -45,7 +45,12 @@ export interface BigHitDef { name: string; every: number; cast: number; damage: 
 export interface BoltDef { name: string; every: number; damage: Range; first: number; travel: number }
 export interface AoeDef { name: string; every: number; damage: Range; first: number; warnAt: number }
 
-export type EnemyKind = 'goblin' | 'shroom' | 'ogre';
+export type EnemyKind =
+  | 'goblin' | 'shroom' | 'ogre'
+  | 'skeleton' | 'ghoul' | 'lich'
+  | 'imp' | 'golem' | 'overseer'
+  | 'wolf' | 'treant' | 'thornback'
+  | 'troll' | 'wisp' | 'queen';
 
 export interface EnemyDef {
   kind: EnemyKind;
@@ -69,6 +74,24 @@ export interface RoomDef {
   unlock?: SpellId;
   aoe?: AoeDef;
   enemies: EnemyDef[];
+}
+
+/** Colours for a dungeon's backdrop. */
+export interface SceneTheme { wall: string; brick: string; mortar: string; floorA: string; floorB: string; edge: string; flame: string; glow: string }
+
+export interface DungeonDef {
+  id: string;
+  name: string;
+  /** One line about the place, for the home screen. */
+  blurb: string;
+  /** Suggested levels, shown to the player. Brackets overlap so there's a choice. */
+  minLevel: number;
+  maxLevel: number;
+  /** The level its enemies are scaled to; start run picks the highest one at or below yours. */
+  level: number;
+  theme: SceneTheme;
+  /** Two rooms of mobs, then the boss. */
+  rooms: RoomDef[];
 }
 
 export interface Hot { ticksLeft: number; tickTimer: number; perTick: number }
@@ -108,8 +131,11 @@ export type Outcome = 'clear' | 'wipe';
 export interface CombatState {
   rng: number;
   time: number;
+  /** The room, with its enemies already scaled to the dungeon's level. */
   room: RoomDef;
   known: SpellId[];
+  /** Your healing and shields are multiplied by this (from your level). */
+  power: number;
   party: Member[];
   enemies: Enemy[];
   mana: number;

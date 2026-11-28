@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEALER, ROOMS, SPELLS, TANK } from '../data/content';
+import { DUNGEONS, HEALER, ROOMS, SPELLS, TANK, dungeonForLevel } from '../data/content';
 import { autoPlay } from './bot';
 import { FOCUS_DELAY, MAX_MANA, NO_ARMOUR, REGEN_FAST, REGEN_SLOW, STEP, aggroTarget, cast, concede, createCombat, step } from './combat';
 import { SAVE_VERSION, parseRunSave } from '../data/runSave';
@@ -163,17 +163,62 @@ describe('outcomes', () => {
 });
 
 describe('balance', () => {
-  // A decent healer should clear every room most of the time; nobody healing should never clear.
-  ROOMS.forEach((room, i) => {
+  // In every dungeon, at its own level: a decent healer clears every room most of the time; nobody healing never does.
+  for (const d of DUNGEONS) d.rooms.forEach((room, i) => {
     const known = ALL.slice(0, i + 1);
-    it(`${room.name}: the bot clears it most of the time`, () => {
+    const levels = { party: d.level, room: d.level };
+    it(`${d.name}, ${room.name}: the bot clears it most of the time`, () => {
       let wins = 0;
-      for (let seed = 1; seed <= 30; seed++) if (autoPlay(createCombat(room, known, seed)).state.outcome === 'clear') wins++;
+      for (let seed = 1; seed <= 30; seed++) if (autoPlay(createCombat(room, known, seed, levels)).state.outcome === 'clear') wins++;
       expect(wins).toBeGreaterThanOrEqual(24);
     });
-    it(`${room.name}: without healing, it's a wipe`, () => {
-      expect(autoPlay(createCombat(room, known, 5), false).state.outcome).toBe('wipe');
+    it(`${d.name}, ${room.name}: without healing, it's a wipe`, () => {
+      expect(autoPlay(createCombat(room, known, 5, levels), false).state.outcome).toBe('wipe');
     });
+  });
+});
+
+describe('dungeons and levels', () => {
+  it('brackets overlap, so there is a choice at most levels', () => {
+    for (let k = 1; k < DUNGEONS.length; k++) expect(DUNGEONS[k].minLevel).toBeLessThanOrEqual(DUNGEONS[k - 1].maxLevel);
+    expect(DUNGEONS[0].minLevel).toBe(1);
+    expect(DUNGEONS.at(-1)!.maxLevel).toBe(20);
+  });
+  it('every dungeon has two mob rooms then a boss, and its own enemies', () => {
+    for (const d of DUNGEONS) expect(d.rooms.map(r => !!r.boss)).toEqual([false, false, true]);
+    const perDungeon = DUNGEONS.map(d => new Set(d.rooms.flatMap(r => r.enemies.map(e => e.kind))));
+    perDungeon.forEach((a, x) => perDungeon.forEach((b, y) => { if (x !== y) expect([...a].some(k => b.has(k))).toBe(false); }));
+  });
+  it('Start run picks the highest dungeon at or below your level', () => {
+    expect([1, 4, 5, 8, 9, 13, 15, 16, 20].map(l => dungeonForLevel(l).id)).toEqual(['den', 'den', 'crypt', 'crypt', 'forge', 'thornwood', 'thornwood', 'frostspire', 'frostspire']);
+    for (let l = 1; l <= 20; l++) {
+      const d = dungeonForLevel(l);
+      expect(l).toBeGreaterThanOrEqual(d.minLevel);
+      expect(l).toBeLessThanOrEqual(d.maxLevel);
+    }
+  });
+  it('your level scales the party and your healing; the dungeon scales its enemies', () => {
+    const base = createCombat(ROOMS[0], ALL, 1);
+    const high = createCombat(ROOMS[0], ALL, 1, { party: 11, room: 6 });
+    expect(high.party[TANK].def.maxHp).toBe(2000);
+    expect(high.enemies[0].maxHp).toBe(1200);
+    expect(high.power).toBe(2);
+    let s = hurt(high, 3, 100);
+    s = run(cast(s, 'heal', 3).state, 1.55);
+    expect(s.party[3].hp).toBe(100 + 560);
+    expect(base.party[TANK].def.maxHp).toBe(1000);
+  });
+  it('out-levelling a dungeon makes it easier', () => {
+    const d = DUNGEONS[1], boss = d.rooms[2];
+    const spent = (party: number) => autoPlay(createCombat(boss, ALL, 3, { party, room: d.level })).state.stats.manaSpent;
+    expect(spent(d.level + 4)).toBeLessThan(spent(d.level));
+  });
+  it('a run happens in the dungeon it was started in, at your level', () => {
+    const r = newRun(2, DUNGEONS[2], 10);
+    const { combat } = enterRoom(r);
+    expect(combat.room.id).toBe('slag');
+    expect(combat.power).toBeCloseTo(1.9);
+    expect(maxRunXp(DUNGEONS[2])).toBe(3 * 25 + 2 * 35 + 250);
   });
 });
 

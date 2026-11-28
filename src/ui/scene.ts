@@ -1,13 +1,13 @@
 // The dungeon scene on the canvas: background, party, enemies, projectiles and particles.
 // Purely visual state lives here (flashes, lunges, particles); game state comes from the engine.
-import type { CombatState, GameEvent } from '../engine/types';
+import type { CombatState, GameEvent, SceneTheme } from '../engine/types';
 import { ENEMY_SPRITES, drawMember, drawSprite, drawWeapon } from './sprites';
 
 export const W = 240, H = 150;
 
 /** Where each party member stands (feet), by party index. */
 const PARTY_POS: [number, number][] = [[122, 112], [104, 96], [78, 124], [72, 94], [40, 110]];
-const ENEMY_POS: [number, number][] = [[168, 112], [192, 96], [200, 124]];
+const ENEMY_POS: [number, number][] = [[168, 112], [192, 96], [200, 124], [218, 108]];
 const BOSS_POS: [number, number] = [186, 116];
 const enemyPos = (s: CombatState, i: number) => (s.room.boss ? BOSS_POS : ENEMY_POS[i % ENEMY_POS.length]);
 
@@ -71,33 +71,33 @@ export function fxFromEvents(fx: Fx, s: CombatState, events: GameEvent[]) {
 
 const TORCHES: [number, number][] = [[30, 40], [120, 36], [210, 40]];
 
-function background(cx: CanvasRenderingContext2D, t: number) {
-  cx.fillStyle = '#231d2e'; cx.fillRect(0, 0, W, 72);
+function background(cx: CanvasRenderingContext2D, t: number, th: SceneTheme) {
+  cx.fillStyle = th.wall; cx.fillRect(0, 0, W, 72);
   for (let y = 0; y < 72; y += 8) for (let x = ((y / 8) % 2) * 8; x < W; x += 16) {
-    cx.fillStyle = '#2c2539'; cx.fillRect(x, y, 15, 7);
-    cx.fillStyle = '#1a1522'; cx.fillRect(x, y + 7, 16, 1);
+    cx.fillStyle = th.brick; cx.fillRect(x, y, 15, 7);
+    cx.fillStyle = th.mortar; cx.fillRect(x, y + 7, 16, 1);
   }
   for (let y = 72; y < H; y += 10) for (let x = 0; x < W; x += 12) {
-    cx.fillStyle = (x / 12 + y / 10) % 2 ? '#3a3045' : '#332a3d'; cx.fillRect(x, y, 12, 10);
+    cx.fillStyle = (x / 12 + y / 10) % 2 ? th.floorA : th.floorB; cx.fillRect(x, y, 12, 10);
   }
-  cx.fillStyle = '#120e18'; cx.fillRect(0, 70, W, 3);
+  cx.fillStyle = th.edge; cx.fillRect(0, 70, W, 3);
   for (const [tx, ty] of TORCHES) {
     const f = Math.sin(t * 12 + tx) * 1.2;
     const g = cx.createRadialGradient(tx, ty, 1, tx, ty, 34 + f * 2);
-    g.addColorStop(0, '#f2a54166'); g.addColorStop(1, '#f2a54100');
+    g.addColorStop(0, `${th.glow}66`); g.addColorStop(1, `${th.glow}00`);
     cx.fillStyle = g; cx.fillRect(tx - 40, ty - 40, 80, 80);
     cx.fillStyle = '#5a3a1e'; cx.fillRect(tx - 1, ty, 3, 8);
-    cx.fillStyle = '#f2a541'; cx.fillRect(tx - 2, ty - 4 - f, 5, 5);
+    cx.fillStyle = th.flame; cx.fillRect(tx - 2, ty - 4 - f, 5, 5);
     cx.fillStyle = '#fff1a8'; cx.fillRect(tx - 1, ty - 3 - f, 2, 3);
   }
 }
 
 const decay = (a: number[], dt: number) => a.forEach((v, i) => (a[i] = Math.max(0, v - dt)));
 
-export function drawScene(cx: CanvasRenderingContext2D, s: CombatState | null, fx: Fx, dt: number, t: number) {
+export function drawScene(cx: CanvasRenderingContext2D, s: CombatState | null, fx: Fx, dt: number, t: number, theme: SceneTheme) {
   cx.save();
   if (fx.shake > 0) { fx.shake -= dt; cx.translate(rnd(-2, 2), rnd(-2, 2)); }
-  background(cx, t);
+  background(cx, t, theme);
   if (!s) { cx.restore(); return; }
   [fx.flash, fx.lunge, fx.enemyFlash, fx.enemyLunge].forEach(a => decay(a, dt));
 
@@ -123,15 +123,16 @@ export function drawScene(cx: CanvasRenderingContext2D, s: CombatState | null, f
     const spr = ENEMY_SPRITES[e.def.kind];
     ents.push({ y, draw: () => {
       cx.globalAlpha = e.dead ? 0.25 : 1;
-      cx.fillStyle = '#0006'; cx.beginPath(); cx.ellipse(x, y + 1, e.def.kind === 'ogre' ? 20 : 9, 3, 0, 0, 7); cx.fill();
+      cx.fillStyle = '#0006'; cx.beginPath(); cx.ellipse(x, y + 1, spr.px >= 4 ? 20 : 9, 3, 0, 0, 7); cx.fill();
       const lunge = fx.enemyLunge[i] ?? 0;
       const lx = x - (lunge > 0 ? Math.sin((lunge / 0.2) * Math.PI) * 8 : 0);
       const b = drawSprite(cx, spr.map, spr.pal, lx, y, spr.px, true, (fx.enemyFlash[i] ?? 0) > 0 ? '#fff' : undefined);
       if (e.def.kind === 'ogre') {
         cx.fillStyle = '#5a4030'; cx.fillRect(b.ox - 6, b.oy + 20, 6, 30);
         cx.fillStyle = '#8a8a8a'; cx.fillRect(b.ox - 12, b.oy + 12, 18, 12);
-        if (e.casting) { cx.fillStyle = '#f2a54155'; cx.beginPath(); cx.arc(b.ox - 3, b.oy + 18, 10 + Math.sin(t * 20) * 2, 0, 7); cx.fill(); }
       }
+      // Winding up a big hit: a pulsing glow in front of the caster.
+      if (e.casting) { cx.fillStyle = `${theme.glow}66`; cx.beginPath(); cx.arc(b.ox - 3, b.oy + b.h * 0.35, 10 + Math.sin(t * 20) * 2, 0, 7); cx.fill(); }
       if (!e.dead) { cx.fillStyle = '#000'; cx.fillRect(lx - 10, b.oy - 5, 20, 3); cx.fillStyle = '#e04646'; cx.fillRect(lx - 10, b.oy - 5, (20 * e.hp) / e.maxHp, 3); }
       cx.globalAlpha = 1;
     } });

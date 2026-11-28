@@ -20,9 +20,23 @@ The game opens on the home screen: **Start run**, **Talents** (coming soon) and 
 - **Mana:** it comes back slowly while you're casting and about **5× faster** once you've gone 4 seconds without casting. Only heal when it counts.
 - After each room you see your stats, including **overhealing %**, which shows how efficiently you healed.
 - **A wipe ends the run.** Every kill earns XP (10 per mob, 100 for the boss), and you keep it whether you win or wipe.
-- XP raises your **level**, from 1 to 60. Level 2 takes 100 XP, and each level takes a little more than the last.
+- XP raises your **level**, from 1 to 20 for now. Level 2 takes 100 XP, and each level takes a little more than the last.
 
-## The run
+## Dungeons
+
+Each run is a dungeon: two rooms of mobs, then a boss. Start run picks one for your level; the brackets overlap.
+
+| Dungeon | Levels | Boss |
+|---|---|---|
+| Gorvak's Den | 1–6 | Gorvak the Crusher |
+| The Sunken Crypt | 4–10 | Lady Morvane |
+| The Ashen Forge | 8–14 | Overseer Kragg |
+| Thornwood Hollow | 12–17 | The Elder Thornback |
+| Frostspire Keep | 15–20 | Queen Hrimvale |
+
+Your level (up to 20 for now) makes your party and spells stronger; each dungeon's enemies are set to its own level.
+
+## The first dungeon
 
 | Room | Threat | New spell |
 |---|---|---|

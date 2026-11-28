@@ -18,6 +18,8 @@ Spell names are the WoW Priest's own. Other names (patrons, places) are working 
 | 2026-11-27 | On a wipe you keep **XP earned and resources found**. Everything else from the run (gear, boons, gold, spells learned in the run) is lost. |
 | 2026-11-27 | Hosted on GitHub Pages, installable as an app. |
 | 2026-11-27 | **WoW healer × Hades:** the WoW Priest inspires the spells and mechanics, Hades the gameplay and progression. For now the only healer is a Priest; other healer classes may come later. Spells use the Priest's own names (Heal, Renew, Power Word: Shield, Weakened Soul). |
+| 2026-11-28 | **Dungeons with level brackets:** five themed dungeons (own mobs and boss), overlapping brackets so there are options; Start run picks one for your level (manual choice later). **Level cap 20 for now.** |
+| 2026-11-28 | **Time in dungeons** stat, shared across characters (alts later). |
 | 2026-11-28 | **Not instant game over:** a wipe is the whole party dying. If the tank falls, enemies plough through the damage dealers (no armour, 1.5× damage); if you fall, the party fights on without healing. A clear revives everyone at full health. |
 | 2026-11-28 | **Level ramp:** levels 1–60 from total XP; 100 XP to level 2, each level about 40 XP more than the last and growing (formula in `docs/mechanics.md`). |
 | 2026-11-27 | **Home screen:** Start run, **Talents** (spend talent points; "Coming soon" for now) and Stats (runs started, bosses defeated). Hades' Mirror becomes WoW's Talents. |
@@ -120,6 +122,9 @@ healing class) could come later, chosen in the hub. Keep spells as data in `src/
 not new engine code.
 
 ## Open questions
+
+- Spells are still learned during each run (Renew after room 1, Power Word: Shield before the boss). Now that there are
+  levels, should they be learned by level instead, like a WoW class trainer?
 
 - How long a run should take (a commute: 10–15 minutes?).
 - Whether the party roster changes between runs or within a run.
