@@ -148,6 +148,7 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
   dungeon's bracket (so out-levelled dungeons drop their own level of gear). Drops are rolled by the engine from the
   fight's seed.
 - The drop's name floats under the enemy in its rarity colour; room and run screens list the loot.
+- The Character screen shows each attribute's total with the points from gear below it (e.g. 30, then +5).
 - **Item icons:** one pixel icon per slot, the cloth dyed by rarity (worn brown, white, green, blue, purple, gold), in a
   frame coloured by rarity, on the Character screen and in loot lists.
 - **Character** (Home, and the pause menu): your four attributes with what each does now, how dungeons of your level

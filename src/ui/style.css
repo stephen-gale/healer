@@ -223,6 +223,8 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .attr{display:grid;grid-template-columns:1fr auto;align-items:baseline}
 .attr b{color:var(--gold);font-size:14px}
 .attr .n{font:16px Silkscreen,monospace;color:var(--ink)}
+.attr .g{grid-column:2;justify-self:end;font:12px Silkscreen,monospace;color:#1eff00}
+.attr .g.none{color:var(--dim)}
 .attr small{grid-column:span 2;font-size:11px;color:#d8ccb6}
 
 .lrow{display:flex;align-items:center;gap:8px;margin-top:5px}
