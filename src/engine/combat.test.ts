@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUNGEONS, HEALER, ROOMS, SPELLS, TANK, dungeonForLevel, spellsForLevel, spellsLearned } from '../data/content';
+import { DUNGEONS, HEALER, ROOMS, SPELLS, TANK, dungeonForLevel, spellsForLevel, spellsLearned, tipFor } from '../data/content';
 import { autoPlay } from './bot';
 import { FOCUS_DELAY, MAX_MANA, NO_ARMOUR, REGEN_FAST, REGEN_SLOW, STEP, aggroTarget, cast, concede, createCombat, step } from './combat';
 import { SAVE_VERSION, parseRunSave } from '../data/runSave';
@@ -180,6 +180,15 @@ describe('balance', () => {
 });
 
 describe('dungeons and levels', () => {
+  it('room tips only mention spells you know', () => {
+    const names = Object.values(SPELLS).filter(sp => sp.level > 1).flatMap(sp => [sp.name, sp.short ?? sp.name, sp.name.split(' ').at(-1)!]).map(n => n.toLowerCase());
+    for (const d of DUNGEONS) for (const r of d.rooms) {
+      for (const n of names) expect(r.tip.toLowerCase(), `${r.name}: "${n}" belongs in spellTips`).not.toContain(n);
+    }
+    const gorvak = DUNGEONS[0].rooms[2];
+    expect(tipFor(gorvak, ['heal'])).not.toMatch(/shield/i);
+    expect(tipFor(gorvak, ['heal', 'shield'])).toMatch(/shield him/);
+  });
   it('brackets overlap, so there is a choice at most levels', () => {
     for (let k = 1; k < DUNGEONS.length; k++) expect(DUNGEONS[k].minLevel).toBeLessThanOrEqual(DUNGEONS[k - 1].maxLevel);
     expect(DUNGEONS[0].minLevel).toBe(1);

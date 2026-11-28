@@ -72,7 +72,10 @@ export interface EnemyDef {
 export interface RoomDef {
   id: string;
   name: string;
+  /** Shown at the start of the room. Never mention a spell here: put spell advice in spellTips. */
   tip: string;
+  /** Extra advice added to the tip only if you know that spell. */
+  spellTips?: Partial<Record<SpellId, string>>;
   boss?: boolean;
   aoe?: AoeDef;
   enemies: EnemyDef[];

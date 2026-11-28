@@ -1,7 +1,7 @@
 // Game content: spells, the party and the rooms of the first dungeon.
 // You play a Priest: spells use the WoW Priest's names and work like them.
 // The engine reads these tables; add content here rather than in the engine.
-import type { DungeonDef, EnemyDef, MemberDef, SpellDef, SpellId } from '../engine/types';
+import type { DungeonDef, EnemyDef, MemberDef, RoomDef, SpellDef, SpellId } from '../engine/types';
 
 export const SPELLS: Record<SpellId, SpellDef> = {
   heal: {
@@ -72,12 +72,14 @@ export const DUNGEONS: DungeonDef[] = [
       {
         id: 'hollow', name: 'Room 2 · Fungal Hollow',
         tip: 'Spore Burst hits everyone. Keep the party topped up before it lands.',
+        spellTips: { renew: 'Renew on people beforehand does it cheaply.' },
         aoe: { name: 'Spore Burst', every: 7, damage: [55, 80], first: 5, warnAt: 2 },
         enemies: [sporeling(2.2), sporeling(2.3), sporeling(2.1)],
       },
       {
         id: 'gorvak', name: 'Boss · Gorvak the Crusher', boss: true,
-        tip: 'Watch the cast bar: Crushing Blow hits Brom hard. Have him topped up, or shield him just before it lands.',
+        tip: 'Watch the cast bar: Crushing Blow hits Brom hard. Have him topped up before it lands.',
+        spellTips: { shield: 'Better still, shield him just before it lands.' },
         enemies: [{
           kind: 'ogre', name: 'Gorvak', hp: 3600, xp: 100, hit: [110, 140], every: 2,
           big: { name: 'Crushing Blow', every: 13, cast: 2.5, damage: 520, first: 8 },
@@ -94,13 +96,15 @@ export const DUNGEONS: DungeonDef[] = [
       { id: 'ossuary', name: 'Room 1 · Ossuary', tip: TIP_ROOM1, enemies: [skeleton(2), skeleton(2.2), skeleton(1.9)] },
       {
         id: 'tombs', name: 'Room 2 · Flooded Tombs',
-        tip: 'Grave Chill hits everyone. Keep Renew rolling on the party.',
+        tip: 'Grave Chill hits everyone.',
+        spellTips: { renew: 'Keep Renew rolling on the party.' },
         aoe: { name: 'Grave Chill', every: 8, damage: [60, 85], first: 5, warnAt: 2 },
         enemies: [ghoul(1.9), ghoul(2), ghoul(2.1)],
       },
       {
         id: 'morvane', name: 'Boss · Lady Morvane', boss: true,
-        tip: 'Death Bolts hit the party often. Soul Rend hits Brom hard: shield him before it lands.',
+        tip: 'Death Bolts hit the party often. Soul Rend hits Brom hard.',
+        spellTips: { shield: 'Shield him before it lands.' },
         enemies: [{
           kind: 'lich', name: 'Lady Morvane', hp: 3800, xp: 150, hit: [95, 125], every: 2.2,
           big: { name: 'Soul Rend', every: 12, cast: 2.5, damage: 500, first: 7 },
@@ -130,7 +134,8 @@ export const DUNGEONS: DungeonDef[] = [
       },
       {
         id: 'kragg', name: 'Boss · Overseer Kragg', boss: true,
-        tip: 'Hammerfall is a short wind-up: be ready to shield Brom. Molten Floor burns everyone.',
+        tip: 'Hammerfall has a short wind-up, so be ready. Molten Floor burns everyone.',
+        spellTips: { shield: 'Shield Brom as soon as Hammerfall starts.' },
         aoe: { name: 'Molten Floor', every: 10, damage: [60, 80], first: 8, warnAt: 2 },
         enemies: [{
           kind: 'overseer', name: 'Overseer Kragg', hp: 3900, xp: 250, hit: [110, 140], every: 2.2,
@@ -147,7 +152,8 @@ export const DUNGEONS: DungeonDef[] = [
       { id: 'den', name: 'Room 1 · Wolf Den', tip: 'A pack of four: lots of small, fast hits on Brom.', enemies: [wolf(1.4), wolf(1.5), wolf(1.3), wolf(1.45)] },
       {
         id: 'grove', name: 'Room 2 · Bramble Grove',
-        tip: 'Thorn Volley hits everyone. Renew before it lands.',
+        tip: 'Thorn Volley hits everyone.',
+        spellTips: { renew: 'Renew the party before it lands.' },
         aoe: { name: 'Thorn Volley', every: 7, damage: [55, 80], first: 5, warnAt: 2 },
         enemies: [treant(2.4), treant(2.5), treant(2.3)],
       },
@@ -198,6 +204,12 @@ export const dungeonById = (id: string) => DUNGEONS.find(d => d.id === id) ?? DU
 /** The dungeon Start run picks: the highest-level one at or below yours, so its enemies are never above you. */
 export function dungeonForLevel(level: number): DungeonDef {
   return [...DUNGEONS].reverse().find(d => d.level <= level) ?? DUNGEONS[0];
+}
+
+/** A room's tip, with advice only for the spells you know. */
+export function tipFor(room: RoomDef, known: SpellId[]): string {
+  const extra = (Object.keys(room.spellTips ?? {}) as SpellId[]).filter(k => known.includes(k)).map(k => room.spellTips![k]);
+  return [room.tip, ...extra].join(' ');
 }
 
 /** The first dungeon's rooms (used by tests and the tutorial wording). */

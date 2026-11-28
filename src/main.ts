@@ -3,7 +3,7 @@ import '@fontsource/pixelify-sans/latin-600.css';
 import '@fontsource/pixelify-sans/latin-700.css';
 import '@fontsource/silkscreen/latin-400.css';
 import './ui/style.css';
-import { dungeonById, dungeonForLevel } from './data/content';
+import { dungeonById, dungeonForLevel, tipFor } from './data/content';
 import { addDungeonTime, formatDuration, loadAccount, saveAccount } from './data/account';
 import { STEP, aggroTarget, cast, concede, step } from './engine/combat';
 import { HEALER, TANK } from './data/content';
@@ -42,7 +42,8 @@ function startRoom() {
   run = entered.run;
   mount(entered.combat, 0);
   const d = runDungeon(run);
-  roomTip = run.room === 0 ? `${d.name} (levels ${d.minLevel}–${d.maxLevel}). ${entered.combat.room.tip}` : entered.combat.room.tip;
+  const tip = tipFor(entered.combat.room, entered.combat.known);
+  roomTip = run.room === 0 ? `${d.name} (levels ${d.minLevel}–${d.maxLevel}). ${tip}` : tip;
   tipUntil = now() + (run.room === 0 ? 9 : 7);
   saveRun(run, combat, target);
 }
@@ -113,8 +114,13 @@ function handle(events: GameEvent[]) {
         if (e.reason === 'dead') warn(`${combat.party[target].def.name} is dead. Tap someone else to target them.`, 1.5);
         if (e.reason === 'locked') warn(`${combat.party[target].def.name} has Weakened Soul and can't be shielded yet. Heals still work.`, 1.5);
         if (e.reason === 'oom') warn('Not enough mana! Stop casting for a few seconds to regenerate faster.', 1.5); break;
-      case 'enemyCastStart': warn(`⚠ ${combat.enemies[e.enemy].def.name} is winding up ${e.name} on ${combat.party[0].def.name}!`, e.duration); break;
-      case 'aoeWarning': warn(`${e.name} incoming! Get Renew on people now.`, e.in); break;
+      case 'enemyCastStart': {
+        const on = combat.party[aggroTarget(combat)].def.name;
+        warn(`⚠ ${combat.enemies[e.enemy].def.name} is winding up ${e.name} on ${on}!${combat.known.includes('shield') ? ' Shield them now.' : ''}`, e.duration);
+        break;
+      }
+      // Warnings only suggest spells you know.
+      case 'aoeWarning': warn(`${e.name} incoming! ${combat.known.includes('renew') ? 'Get Renew on people now.' : 'Top people up now.'}`, e.in); break;
       case 'outcome': { const done = combat; setTimeout(() => finish(done), 400); break; }
     }
   }
