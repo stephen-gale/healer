@@ -58,7 +58,8 @@ rank III (level 10) 532 for 209. Mana and costs are taken when a cast finishes.
 
 - The spell bar has **six slots** (two rows of three). Each slot holds one rank of one spell, so a cheap low rank and an
   expensive high rank of the same spell can sit side by side.
-- The **Spellbook** (from the home screen, or the pause menu mid-fight) lists every rank of every spell you've learned.
+- The **Spellbook** (from the home screen, or the pause menu mid-fight) lists every rank of every spell you've learned,
+  and nothing you haven't learned yet.
   Tap a rank, then a slot, to place it; tap a spell on the bar to pick it up, then another slot to move it (swapping), or
   **Remove from bar**. **Reset bar** goes back to one of each spell at its highest rank. Changes save as you make them
   (`src/data/hotbar.ts`, saved with the character in `healer-profile`).

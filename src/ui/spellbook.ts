@@ -1,4 +1,4 @@
-// The Spellbook: every rank of every spell you've learned, and your six-slot spell bar.
+// The Spellbook: every rank of every spell you've learned (nothing you haven't), and your six-slot spell bar.
 // Tap a rank, then a slot, to place it. Tap a spell already on the bar to pick it up, then another slot to move it
 // there (swapping with whatever's in it), or Remove to take it off. Changes save as you make them.
 import { SPELLS, SPELL_ORDER } from '../data/content';
@@ -26,10 +26,9 @@ export function openSpellbook(bar: Hotbar, level: number, onChange: (bar: Hotbar
       ${s ? `<b>${slotLabel(s)}</b><small>Rank ${ROMAN[s.rank]}</small>` : `<small>${held ? 'Place here' : 'Empty'}</small>`}</button>`).join('');
     const book = SPELL_ORDER.map(k => {
       const sp = SPELLS[k], known = rankAt(k, level);
-      if (!known) return `<div class="bspell locked"><div class="bhead"><b>${sp.name}</b><span>Learn at level ${sp.level}</span></div></div>`;
-      const ranks = sp.ranks.map((lvl, i) => {
+      if (!known) return '';
+      const ranks = sp.ranks.slice(0, known).map((_, i) => {
         const rank = i + 1;
-        if (rank > known) return `<div class="brank locked"><b>Rank ${ROMAN[rank]}</b><span>Level ${lvl}</span></div>`;
         const isHeld = held && held.from === undefined && sameSlot(held.slot, { spell: k, rank });
         const onBar = bar.some(s => sameSlot(s, { spell: k, rank }));
         return `<button class="brank${isHeld ? ' held' : ''}" data-spell="${k}" data-rank="${rank}"><b>Rank ${ROMAN[rank]}${onBar ? ' <i>on bar</i>' : ''}</b><span>${rankLine(k, rank)}</span></button>`;
