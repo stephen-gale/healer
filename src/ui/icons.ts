@@ -1,3 +1,6 @@
+import { RARITY } from '../data/items';
+import type { Item, Rarity, Slot } from '../engine/types';
+
 // Pixel-art icons for buttons, WoW-inspired (a hearthstone for Home, a bag for Inventory, a purple spellbook…).
 // Each is a 12 × 12 grid: '.' is transparent, other characters index the icon's palette. Drawn as crisp SVG.
 
@@ -128,7 +131,11 @@ export const ICONS: Record<string, Icon> = {
 /** The icon as an inline SVG (one rect per run of same-coloured pixels). */
 export function iconSvg(name: string): string {
   const icon = ICONS[name];
-  if (!icon) return '';
+  return icon ? framed(icon) : '';
+}
+
+/** Draw an icon in its frame; `frame` colours the frame's border (rarity for items). */
+function framed(icon: Icon, frame?: string): string {
   let rects = '';
   icon.map.forEach((row, y) => {
     for (let x = 0; x < row.length;) {
@@ -140,7 +147,7 @@ export function iconSvg(name: string): string {
     }
   });
   // In a dark framed square, like a WoW action-bar icon.
-  return `<span class="icof" aria-hidden="true"><svg class="ico" viewBox="0 0 12 12" shape-rendering="crispEdges">${rects}</svg></span>`;
+  return `<span class="icof"${frame ? ` style="border-color:${frame};box-shadow:inset 0 0 0 1px ${frame}55,0 0 6px ${frame}66"` : ''} aria-hidden="true"><svg class="ico" viewBox="0 0 12 12" shape-rendering="crispEdges">${rects}</svg></span>`;
 }
 
 /** Each spell's icon. */
@@ -170,4 +177,29 @@ export function iconFor(id: string, label: string): string {
   if (l.startsWith('back')) return 'back';
   if (l.startsWith('done')) return 'tick';
   return '';
+}
+
+// Items: one shape per slot, the cloth dyed by rarity, in a frame coloured by rarity (like WoW).
+// Palette keys: c cloth, d cloth shadow, t trim, k shade, w wood, g gem, G gem light.
+const ITEM_MAPS: Record<Slot, string[]> = {
+  head: ['............', '....cccc....', '...cccccc...', '..cccttccc..', '..ccddddcc..', '.ccdkkkkdcc.', '.ccdkkkkdcc.', '.ccdkkkkdcc.', '.cccdkkdccc.', '..cccddccc..', '...cccccc...', '............'],
+  shoulders: ['............', '....tttt....', '..cccccccc..', '.cccccccccc.', 'cccddddddccc', 'ccd......dcc', 'cd........dc', 'tt........tt', '............', '............', '............', '............'],
+  chest: ['...cc..cc...', '..cccttccc..', '.ccccttcccc.', 'ccc.cttc.ccc', 'cc..cttc..cc', '....cttc....', '...ccttcc...', '...ccttcc...', '..cccttccc..', '..cccttccc..', '.ccccttcccc.', '.dddddddddd.'],
+  weapon: ['.........gg.', '........gGGg', '.......tgGGg', '......wt.gg.', '.....ww.....', '....ww......', '...ww.......', '..ww........', '.ww.........', 'ww..........', 'w...........', '............'],
+  hands: ['............', '..c.c.c.....', '..c.c.c.c...', '..ccccccc...', '..ccccccc...', '.cccccccc...', '.ccccccc....', '..cccccc....', '...tttt.....', '...dddd.....', '............', '............'],
+  feet: ['............', '...cccc.....', '...cccc.....', '...cccc.....', '...cccc.....', '...cccc.....', '...ttttt....', '...cccccc...', '..ccccccccc.', '..ccccccccc.', '..dddddddddd', '............'],
+};
+const DYES: Record<Rarity, { c: string; d: string; t: string }> = {
+  poor: { c: '#8a7a62', d: '#5a4e3e', t: '#6a6a6a' },
+  common: { c: '#d8d2c4', d: '#9a9282', t: '#a8a8a8' },
+  uncommon: { c: '#4aa04a', d: '#2a6a2a', t: '#c8b070' },
+  rare: { c: '#3a7ad8', d: '#1f4a8a', t: '#d8d8e8' },
+  epic: { c: '#8a4ad8', d: '#4a2a7a', t: '#f2c14a' },
+  legendary: { c: '#f29a2a', d: '#a8561a', t: '#fff0a0' },
+};
+
+/** An item's icon: its slot's shape dyed for its rarity, in a rarity-coloured frame. */
+export function itemIcon(item: Pick<Item, 'slot' | 'rarity'>): string {
+  const dye = DYES[item.rarity], colour = RARITY[item.rarity].colour;
+  return framed({ map: ITEM_MAPS[item.slot], pal: { ...dye, k: '#1a1420', w: '#7a4a22', g: colour, G: '#ffffff' } }, colour);
 }

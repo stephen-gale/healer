@@ -181,8 +181,11 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .inv .gear span{display:block;font-size:14px}
 .inv .gear small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
 .ilist{display:grid;gap:5px}
-.irow{font:inherit;color:var(--ink);display:grid;grid-template-columns:76px 1fr;align-items:center;column-gap:8px;text-align:left;min-height:48px;padding:6px 10px;background:var(--panel);border:2px solid var(--edge);border-radius:8px;cursor:pointer}
-.irow .islot{grid-row:span 2;color:var(--dim);font-size:13px}
+.irow{font:inherit;color:var(--ink);display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:10px;text-align:left;min-height:48px;padding:6px 10px;background:var(--panel);border:2px solid var(--edge);border-radius:8px;cursor:pointer}
+.irow .itx{display:grid;min-width:0}
+.irow .islot{color:var(--dim);font-size:11px}
+.irow .icof .ico,.lrow .icof .ico{width:26px;height:26px}
+.icof.empty{width:34px;height:34px;opacity:.4}
 .irow small{font-size:11px;color:#b9aecb}
 .irow small .up{color:var(--heal)}.irow small .down{color:var(--hurt)}
 .irow.empty{opacity:.55}
@@ -221,3 +224,7 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .attr b{color:var(--gold);font-size:14px}
 .attr .n{font:16px Silkscreen,monospace;color:var(--ink)}
 .attr small{grid-column:span 2;font-size:11px;color:#d8ccb6}
+
+.lrow{display:flex;align-items:center;gap:8px;margin-top:5px}
+.lrow span{display:grid}
+.lrow small{color:var(--dim);font-size:11px}

@@ -1,6 +1,6 @@
 // Character: your attributes, what you wear in each slot and everything in your bag. Tap a bag item to compare it with
 // what you wear, then Equip or Discard it; tap a worn item to take it off. Changes save as you make them.
-import { iconSvg } from './icons';
+import { iconSvg, itemIcon } from './icons';
 import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, gearFeel, gearMods, gearScore } from '../data/items';
 import { type Profile, discard, equip, unequip } from '../data/profile';
 import type { Attr, Item, Mods, Slot } from '../engine/types';
@@ -25,7 +25,7 @@ const MOD: Record<Attr, keyof Mods> = { spr: 'regen', int: 'mana', sp: 'heal', h
 /** A list of items found, for end-of-room screens. */
 export function lootHtml(items: Item[], title = 'Loot') {
   if (!items.length) return '';
-  return `<div class="loot"><b>${title}</b>${items.map(i => `<div>${itemHtml(i)} <small>${SLOT_INFO[i.slot].label} · item level ${i.level}</small></div>`).join('')}</div>`;
+  return `<div class="loot"><b>${title}</b>${items.map(i => `<div class="lrow">${itemIcon(i)}<span>${itemHtml(i)}<small>${statsLine(i)}</small></span></div>`).join('')}</div>`;
 }
 
 type Picked = { from: 'bag'; id: string } | { from: 'worn'; slot: Slot } | null;
@@ -44,15 +44,15 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
       const i = p.equipped[s];
       const on = picked?.from === 'worn' && picked.slot === s;
       return `<button class="irow${on ? ' held' : ''}${i ? '' : ' empty'}" data-slot="${s}">
-        <span class="islot">${SLOT_INFO[s].label}</span>
-        ${i ? `${itemHtml(i)}<small>${statsLine(i)} · ilvl ${i.level}</small>` : '<small>Empty</small>'}</button>`;
+        ${i ? itemIcon(i) : '<span class="icof empty"></span>'}<span class="itx"><span class="islot">${SLOT_INFO[s].label}</span>
+        ${i ? `${itemHtml(i)}<small>${statsLine(i)} · ilvl ${i.level}</small>` : '<small>Empty</small>'}</span></button>`;
     }).join('');
     const bag = p.bag.length ? p.bag.map(i => {
       const on = picked?.from === 'bag' && picked.id === i.id;
       const cur = p.equipped[i.slot];
       return `<button class="irow${on ? ' held' : ''}" data-id="${esc(i.id)}">
-        <span class="islot">${SLOT_INFO[i.slot].label}</span>${itemHtml(i)}
-        <small>${statsLine(i)} · ilvl ${i.level}${on ? `<br>${diffLine(i, cur)}` : ''}</small></button>`;
+        ${itemIcon(i)}<span class="itx"><span class="islot">${SLOT_INFO[i.slot].label}</span>${itemHtml(i)}
+        <small>${statsLine(i)} · ilvl ${i.level}${on ? `<br>${diffLine(i, cur)}` : ''}</small></span></button>`;
     }).join('') : '<p class="hint">Empty</p>';
     let actions = '';
     if (pickedItem && picked?.from === 'bag') actions = `<button class="btn main small" id="iequip">Equip</button><button class="btn alt small" id="idiscard">Discard</button>`;
