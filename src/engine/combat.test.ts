@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUNGEONS, HEALER, ROOMS, SPELLS, TANK, dungeonForLevel } from '../data/content';
+import { DUNGEONS, HEALER, ROOMS, SPELLS, TANK, dungeonForLevel, spellsForLevel, spellsLearned } from '../data/content';
 import { autoPlay } from './bot';
 import { FOCUS_DELAY, MAX_MANA, NO_ARMOUR, REGEN_FAST, REGEN_SLOW, STEP, aggroTarget, cast, concede, createCombat, step } from './combat';
 import { SAVE_VERSION, parseRunSave } from '../data/runSave';
@@ -164,8 +164,8 @@ describe('outcomes', () => {
 
 describe('balance', () => {
   // In every dungeon, at its own level: a decent healer clears every room most of the time; nobody healing never does.
-  for (const d of DUNGEONS) d.rooms.forEach((room, i) => {
-    const known = ALL.slice(0, i + 1);
+  for (const d of DUNGEONS) d.rooms.forEach(room => {
+    const known = spellsForLevel(d.level);
     const levels = { party: d.level, room: d.level };
     it(`${d.name}, ${room.name}: the bot clears it most of the time`, () => {
       let wins = 0;
@@ -227,13 +227,21 @@ describe('run', () => {
     const { run: entered, combat } = enterRoom(r);
     return finishRoom(entered, autoPlay(combat, heals).state);
   };
-  it('learns spells on entering rooms and is won after the boss', () => {
+  it('a level 1 run has only Heal all the way through, and is won after the boss', () => {
     let r = newRun(9);
     expect(enterRoom(r).combat.known).toEqual(['heal']);
     while (!r.ended) r = play(r);
     expect(r.ended).toBe('won');
-    expect(r.known).toEqual(['heal', 'renew', 'shield']);
+    expect(r.known).toEqual(['heal']);
     expect(r.totals.xp).toBe(maxRunXp());
+  });
+  it('spells are learned by level: Heal 1, Power Word: Shield 2, Renew 4', () => {
+    expect(spellsForLevel(1)).toEqual(['heal']);
+    expect(spellsForLevel(2)).toEqual(['heal', 'shield']);
+    expect(spellsForLevel(3)).toEqual(['heal', 'shield']);
+    expect(spellsForLevel(4)).toEqual(['heal', 'shield', 'renew']);
+    expect(spellsLearned(1, 4).map(sp => sp.name)).toEqual(['Power Word: Shield', 'Renew']);
+    expect(newRun(1, DUNGEONS[0], 3).known).toEqual(['heal', 'shield']);
   });
   it('a full clear is worth 160 XP: 10 per mob, 100 for the boss', () => {
     expect(maxRunXp()).toBe(160);

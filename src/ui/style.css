@@ -98,6 +98,8 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .lvbar{height:10px;margin:5px 0 4px;background:#0c0a12;border:1px solid #000;border-radius:3px;overflow:hidden}
 .lvbar i{display:block;height:100%;background:linear-gradient(#ffd27a,#c9861e)}
 .lvl small{display:block;font-size:12px;color:#d8ccb6}
+.lvl small.next{color:var(--heal);margin-top:3px}
+.newspell small{color:var(--dim);font-size:12px}
 .levelup{color:#2a1606;background:var(--gold);border-radius:8px;padding:6px 10px;margin:10px auto 0;max-width:280px;font-weight:700;animation:pop .5s ease-out}
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
 .home .lvl{margin:14px auto 18px}

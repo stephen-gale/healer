@@ -8,6 +8,8 @@ export interface SpellDef {
   name: string;
   /** Shorter name for the spell button, if the full one is long. */
   short?: string;
+  /** Level you learn it at. */
+  level: number;
   cost: number;
   /** Cast time in seconds; 0 = instant. */
   cast: number;
@@ -70,8 +72,6 @@ export interface RoomDef {
   name: string;
   tip: string;
   boss?: boolean;
-  /** Spell learned on entering this room. */
-  unlock?: SpellId;
   aoe?: AoeDef;
   enemies: EnemyDef[];
 }

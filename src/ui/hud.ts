@@ -1,5 +1,5 @@
 // The DOM around the scene: party frames, cast and mana bars, spell bar and the overlay screens.
-import { SPELLS, SPELL_ORDER } from '../data/content';
+import { SPELLS, SPELL_ORDER, nextSpell, spellsLearned } from '../data/content';
 import { MAX_LEVEL, levelFromXp } from '../data/levels';
 import { aggroTarget, hotRemaining, isFocused } from '../engine/combat';
 import type { CombatState, CombatStats, SpellId } from '../engine/types';
@@ -24,7 +24,7 @@ export function buildSpells(known: SpellId[], onPick: (k: SpellId) => void) {
   root.innerHTML = SPELL_ORDER.map(k => {
     const sp = SPELLS[k], locked = !known.includes(k);
     return `<button class="sp${locked ? ' locked' : ''}" data-k="${k}" ${locked ? 'disabled' : ''}><div class="cd"></div>
-      <b>${locked ? 'Locked' : sp.short ?? sp.name}</b><small>${locked ? 'Learn later' : sp.summary}</small><small class="cost">${locked ? '' : `${sp.cost} mana`}</small></button>`;
+      <b>${sp.short ?? sp.name}</b><small>${locked ? `Learn at level ${sp.level}` : sp.summary}</small><small class="cost">${locked ? '' : `${sp.cost} mana`}</small></button>`;
   }).join('');
   root.querySelectorAll<HTMLButtonElement>('.sp').forEach(b => b.addEventListener('pointerdown', () => { if (!b.disabled) onPick(b.dataset.k as SpellId); }));
 }
@@ -108,11 +108,15 @@ export function updateHud(s: CombatState, target: number, tip: string, warn: boo
 /** Your level with a bar towards the next one. `gained` = XP just earned; `from` = total XP before it (for level ups). */
 export function levelHtml(totalXp: number, gained?: number, from?: number) {
   const l = levelFromXp(totalXp);
-  const ups = from === undefined ? 0 : l.level - levelFromXp(from).level;
-  return `${ups > 0 ? `<div class="levelup">Level up! You reached level ${l.level}</div>` : ''}
+  const before = from === undefined ? l.level : levelFromXp(from).level;
+  const learned = spellsLearned(before, l.level);
+  const coming = nextSpell(l.level);
+  return `${l.level > before ? `<div class="levelup">Level up! You reached level ${l.level}</div>` : ''}
+    ${learned.map(sp => `<div class="newspell"><b>New spell: ${sp.name}</b><p>${sp.learnText}</p><small>Ready from your next run.</small></div>`).join('')}
     <div class="lvl"><div class="lvtop"><b>Level ${l.level}</b>${gained !== undefined ? `<span>+${gained} XP</span>` : ''}</div>
     <div class="lvbar"><i style="width:${(l.progress * 100).toFixed(1)}%"></i></div>
-    <small>${l.level >= MAX_LEVEL ? 'Maximum level' : `${l.into} / ${l.needed} XP to level ${l.level + 1}`}</small></div>`;
+    <small>${l.level >= MAX_LEVEL ? 'Maximum level' : `${l.into} / ${l.needed} XP to level ${l.level + 1}`}</small>
+    ${from === undefined && coming ? `<small class="next">Next spell: ${coming.name} at level ${coming.level}</small>` : ''}</div>`;
 }
 
 export function statsHtml(st: CombatStats) {

@@ -3,7 +3,7 @@ import '@fontsource/pixelify-sans/latin-600.css';
 import '@fontsource/pixelify-sans/latin-700.css';
 import '@fontsource/silkscreen/latin-400.css';
 import './ui/style.css';
-import { SPELLS, dungeonById, dungeonForLevel } from './data/content';
+import { dungeonById, dungeonForLevel } from './data/content';
 import { addDungeonTime, formatDuration, loadAccount, saveAccount } from './data/account';
 import { STEP, aggroTarget, cast, concede, step } from './engine/combat';
 import { HEALER, TANK } from './data/content';
@@ -145,8 +145,7 @@ function finish(done: CombatState) {
     overlay(`<h2>${boss} defeated!</h2><p>${runDungeon(run).name} is cleared. Your party lives to loot another day.</p>${xpHtml()}${statsHtml(run.totals)}`, 'Start a new run', startRun, again);
   } else {
     const next = runDungeon(run).rooms[run.room];
-    const learn = next.unlock && !run.known.includes(next.unlock) ? SPELLS[next.unlock] : null;
-    overlay(`<h2>Room cleared!</h2>${done.party.some(m => m.hp <= 0) ? '<p>The fallen are back on their feet: everyone starts the next room at full health.</p>' : ''}${xpHtml()}${statsHtml(done.stats)}${learn ? `<div class="newspell"><b>New spell: ${learn.name}</b><p>${learn.learnText}</p></div>` : ''}`,
+    overlay(`<h2>Room cleared!</h2>${done.party.some(m => m.hp <= 0) ? '<p>The fallen are back on their feet: everyone starts the next room at full health.</p>' : ''}${xpHtml()}${statsHtml(done.stats)}`,
       `Enter ${next.name.split(' · ')[0]}`, startRoom);
   }
 }
@@ -165,7 +164,8 @@ const HOW_TO_PLAY = `<details class="how"><summary>How to play</summary><ul>
   <li><b>Tap a party member</b> to target them, then <b>tap a spell</b> to cast it on them. Your target stays selected.</li>
   <li>The run ends only if the <b>whole party</b> falls. Lose the tank and the enemies tear through the damage dealers; fall yourself and nobody heals them.</li>
   <li>Mana regenerates slowly while you're casting and <b class="manaword">5× faster</b> after 4 seconds without casting. Only heal when it counts.</li>
-  <li>Each run is a dungeon: 2 rooms and a boss, learning a new spell after each room. Start run picks a dungeon for your level.</li>
+  <li>Each run is a dungeon: 2 rooms and a boss. Start run picks a dungeon for your level.</li>
+  <li>You learn spells as you level up, like visiting your class trainer: Power Word: Shield at level 2, Renew at level 4.</li>
   <li>Every kill earns XP, and <b>you always keep it</b>, win or wipe. Higher dungeons give more.</li>
   <li>Leaving the game pauses it. Your run is saved as you go.</li></ul></details>`;
 

@@ -5,25 +5,37 @@ import type { DungeonDef, EnemyDef, MemberDef, SpellDef, SpellId } from '../engi
 
 export const SPELLS: Record<SpellId, SpellDef> = {
   heal: {
-    id: 'heal', name: 'Heal', cost: 110, cast: 1.5, heal: 280,
+    id: 'heal', name: 'Heal', level: 1, cost: 110, cast: 1.5, heal: 280,
     summary: 'Big heal · 1.5s',
     learnText: 'Heals 280 after a 1.5 second cast.',
   },
   renew: {
-    id: 'renew', name: 'Renew', cost: 70, cast: 0, hot: 250, ticks: 10,
+    id: 'renew', name: 'Renew', level: 4, cost: 70, cast: 0, hot: 250, ticks: 10,
     summary: 'Heal over 10s',
-    learnText: 'Instant and cheap. Heals 250 over 10 seconds. Good for keeping the whole group topped up.',
+    learnText: 'Instant and cheap. Heals 250 over 10 seconds. Good for keeping the whole group topped up before big hits.',
   },
   shield: {
-    id: 'shield', name: 'Power Word: Shield', short: 'PW: Shield', cost: 90, cast: 0, absorb: 320,
+    id: 'shield', name: 'Power Word: Shield', short: 'PW: Shield', level: 2, cost: 90, cast: 0, absorb: 320,
     lockout: { name: 'Weakened Soul', seconds: 15 },
     summary: 'Shield · 15s lock',
-    learnText: 'Instant shield that absorbs 320 damage. Leaves Weakened Soul: the same person can\'t be shielded again for 15 seconds, though heals still land. Cast it on the tank just before Crushing Blow.',
+    learnText: 'Instant shield that absorbs 320 damage. Leaves Weakened Soul: the same person can\'t be shielded again for 15 seconds, though heals still land. Cast it on the tank just before a big hit lands.',
   },
 };
 
 /** Spell bar order. */
-export const SPELL_ORDER: SpellId[] = ['heal', 'renew', 'shield'];
+export const SPELL_ORDER: SpellId[] = ['heal', 'shield', 'renew'];
+
+/** Spells are learned by level, like visiting a WoW class trainer: everything at or below your level. */
+export const spellsForLevel = (level: number): SpellId[] =>
+  (Object.keys(SPELLS) as SpellId[]).filter(k => SPELLS[k].level <= level).sort((a, b) => SPELLS[a].level - SPELLS[b].level);
+
+/** Spells learned on reaching a level after `from` and up to `to`. */
+export const spellsLearned = (from: number, to: number) =>
+  Object.values(SPELLS).filter(sp => sp.level > from && sp.level <= to).sort((a, b) => a.level - b.level);
+
+/** The next spell still to learn, if any. */
+export const nextSpell = (level: number) =>
+  Object.values(SPELLS).filter(sp => sp.level > level).sort((a, b) => a.level - b.level)[0];
 
 /** Party order matters: index 0 is the tank, index 4 is you (the healer). */
 export const PARTY: MemberDef[] = [
@@ -62,14 +74,14 @@ export const DUNGEONS: DungeonDef[] = [
     rooms: [
       { id: 'warren', name: 'Room 1 · Goblin Warren', tip: TIP_ROOM1, enemies: [goblin(2), goblin(2.1), goblin(1.9)] },
       {
-        id: 'hollow', name: 'Room 2 · Fungal Hollow', unlock: 'renew',
-        tip: 'Spore Burst hits everyone. Target people and put Renew on them before it lands.',
+        id: 'hollow', name: 'Room 2 · Fungal Hollow',
+        tip: 'Spore Burst hits everyone. Keep the party topped up before it lands.',
         aoe: { name: 'Spore Burst', every: 7, damage: [55, 80], first: 5, warnAt: 2 },
         enemies: [sporeling(2.2), sporeling(2.3), sporeling(2.1)],
       },
       {
-        id: 'gorvak', name: 'Boss · Gorvak the Crusher', unlock: 'shield', boss: true,
-        tip: 'Watch the cast bar. Shield Brom just before Crushing Blow lands, not after.',
+        id: 'gorvak', name: 'Boss · Gorvak the Crusher', boss: true,
+        tip: 'Watch the cast bar: Crushing Blow hits Brom hard. Have him topped up, or shield him just before it lands.',
         enemies: [{
           kind: 'ogre', name: 'Gorvak', hp: 3600, xp: 100, hit: [110, 140], every: 2,
           big: { name: 'Crushing Blow', every: 13, cast: 2.5, damage: 520, first: 8 },
@@ -85,13 +97,13 @@ export const DUNGEONS: DungeonDef[] = [
     rooms: [
       { id: 'ossuary', name: 'Room 1 · Ossuary', tip: TIP_ROOM1, enemies: [skeleton(2), skeleton(2.2), skeleton(1.9)] },
       {
-        id: 'tombs', name: 'Room 2 · Flooded Tombs', unlock: 'renew',
+        id: 'tombs', name: 'Room 2 · Flooded Tombs',
         tip: 'Grave Chill hits everyone. Keep Renew rolling on the party.',
         aoe: { name: 'Grave Chill', every: 8, damage: [60, 85], first: 5, warnAt: 2 },
         enemies: [ghoul(1.9), ghoul(2), ghoul(2.1)],
       },
       {
-        id: 'morvane', name: 'Boss · Lady Morvane', unlock: 'shield', boss: true,
+        id: 'morvane', name: 'Boss · Lady Morvane', boss: true,
         tip: 'Death Bolts hit the party often. Soul Rend hits Brom hard: shield him before it lands.',
         enemies: [{
           kind: 'lich', name: 'Lady Morvane', hp: 3800, xp: 150, hit: [95, 125], every: 2.2,
@@ -115,13 +127,13 @@ export const DUNGEONS: DungeonDef[] = [
         ],
       },
       {
-        id: 'anvil', name: 'Room 2 · Anvil Hall', unlock: 'renew',
+        id: 'anvil', name: 'Room 2 · Anvil Hall',
         tip: 'The golems hit slowly but very hard. Slag Wave hits everyone.',
         aoe: { name: 'Slag Wave', every: 9, damage: [50, 75], first: 6, warnAt: 2 },
         enemies: [golem(3), golem(3.2)],
       },
       {
-        id: 'kragg', name: 'Boss · Overseer Kragg', unlock: 'shield', boss: true,
+        id: 'kragg', name: 'Boss · Overseer Kragg', boss: true,
         tip: 'Hammerfall is a short wind-up: be ready to shield Brom. Molten Floor burns everyone.',
         aoe: { name: 'Molten Floor', every: 10, damage: [60, 80], first: 8, warnAt: 2 },
         enemies: [{
@@ -138,13 +150,13 @@ export const DUNGEONS: DungeonDef[] = [
     rooms: [
       { id: 'den', name: 'Room 1 · Wolf Den', tip: 'A pack of four: lots of small, fast hits on Brom.', enemies: [wolf(1.4), wolf(1.5), wolf(1.3), wolf(1.45)] },
       {
-        id: 'grove', name: 'Room 2 · Bramble Grove', unlock: 'renew',
+        id: 'grove', name: 'Room 2 · Bramble Grove',
         tip: 'Thorn Volley hits everyone. Renew before it lands.',
         aoe: { name: 'Thorn Volley', every: 7, damage: [55, 80], first: 5, warnAt: 2 },
         enemies: [treant(2.4), treant(2.5), treant(2.3)],
       },
       {
-        id: 'thornback', name: 'Boss · The Elder Thornback', unlock: 'shield', boss: true,
+        id: 'thornback', name: 'Boss · The Elder Thornback', boss: true,
         tip: 'Everything at once: Uproot on Brom, Thorn Spit on the party and Thorn Volley on everyone.',
         aoe: { name: 'Thorn Volley', every: 11, damage: [50, 70], first: 9, warnAt: 2 },
         enemies: [{
@@ -162,7 +174,7 @@ export const DUNGEONS: DungeonDef[] = [
     rooms: [
       { id: 'gate', name: 'Room 1 · Frozen Gate', tip: 'Ice Trolls hit Brom hard and often.', enemies: [troll(2.1), troll(2), troll(2.2)] },
       {
-        id: 'winds', name: 'Room 2 · Hall of Winds', unlock: 'renew',
+        id: 'winds', name: 'Room 2 · Hall of Winds',
         tip: 'The wisps throw Frostbolts at the party, and Biting Wind hits everyone.',
         aoe: { name: 'Biting Wind', every: 8, damage: [50, 70], first: 6, warnAt: 2 },
         enemies: [
@@ -172,7 +184,7 @@ export const DUNGEONS: DungeonDef[] = [
         ],
       },
       {
-        id: 'hrimvale', name: 'Boss · Queen Hrimvale', unlock: 'shield', boss: true,
+        id: 'hrimvale', name: 'Boss · Queen Hrimvale', boss: true,
         tip: 'Glacial Spike on Brom, Frostbolts on the party, Blizzard on everyone. Spend mana carefully.',
         aoe: { name: 'Blizzard', every: 12, damage: [55, 75], first: 9, warnAt: 2 },
         enemies: [{
