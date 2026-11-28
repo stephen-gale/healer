@@ -187,3 +187,13 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .irow small .up{color:var(--heal)}.irow small .down{color:var(--hurt)}
 .irow.empty{opacity:.55}
 .irow.held{border-color:var(--gold);box-shadow:0 0 0 2px #f2a54155}
+
+/* Pixel-art icons beside buttons */
+.btn.withico{display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.icof{flex:none;display:inline-flex;padding:3px;background:radial-gradient(circle at 50% 35%,#2c2440,#120e1a);border:2px solid #000;box-shadow:inset 0 0 0 1px #5a4a6e,0 1px 0 #0006;border-radius:5px}
+.btn .ico{width:22px;height:22px;display:block;image-rendering:pixelated}
+.btn .lbl{display:block}
+.btn.menu.withico{justify-content:flex-start;text-align:left;padding-left:16px}
+.btn.menu .ico{width:28px;height:28px}
+.btn.small .ico{width:16px;height:16px}
+.btn.alt .icof{border-color:#000}

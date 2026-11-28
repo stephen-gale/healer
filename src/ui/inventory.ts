@@ -1,5 +1,6 @@
 // Inventory: what you're wearing in each slot and everything in your bag. Tap a bag item to compare it with what you
 // wear, then Equip or Discard it; tap a worn item to take it off. Changes save as you make them.
+import { iconSvg } from './icons';
 import { SLOTS, SLOT_INFO, gearFeel, healPower, itemRating } from '../data/items';
 import { type Profile, discard, equip, unequip } from '../data/profile';
 import type { Item, Slot } from '../engine/types';
@@ -50,7 +51,7 @@ export function openInventory(get: () => Profile, set: (p: Profile) => void, lev
       <h3>Wearing</h3><div class="ilist">${worn}</div>
       <div class="bactions">${actions}</div>
       <h3>Bag (${p.bag.length})</h3><div class="ilist">${bag}</div>
-      <div class="btns"><button class="btn main" id="idone">Done</button></div></div>`;
+      <div class="btns"><button class="btn main withico" id="idone">${iconSvg('tick')}<span class="lbl">Done</span></button></div></div>`;
     ov.hidden = false;
 
     ov.querySelectorAll<HTMLButtonElement>('.irow[data-slot]').forEach(el => el.addEventListener('click', () => {

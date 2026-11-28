@@ -1,4 +1,5 @@
 // Settings: link a GitHub token so progress is saved to the repo (and can be loaded on another device).
+import { iconSvg } from './icons';
 import { REPO, BRANCH, checkToken, getToken, setToken } from '../data/github';
 import { FILE, applyBundle, isNewer, lastPushedAt, localBundle, pullBundle, pushNow } from '../data/cloud';
 
@@ -28,7 +29,7 @@ export function openSettings(onDone: () => void) {
         <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub token">
         <div class="btns"><button class="btn main" id="link">Link token</button></div>`}
       <p class="status" role="status">${esc(status)}</p>
-      <div class="btns"><button class="btn alt" id="done">Done</button></div></div>`;
+      <div class="btns"><button class="btn alt withico" id="done">${iconSvg('tick')}<span class="lbl">Done</span></button></div></div>`;
     ov.hidden = false;
     const on = (id: string, fn: () => void) => ov.querySelector(`#${id}`)?.addEventListener('click', fn);
     on('done', () => { ov.hidden = true; onDone(); });

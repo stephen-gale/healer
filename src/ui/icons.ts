@@ -1,0 +1,134 @@
+// Pixel-art icons for buttons, WoW-inspired (a hearthstone for Home, a bag for Inventory, a purple spellbook…).
+// Each is a 12 × 12 grid: '.' is transparent, other characters index the icon's palette. Drawn as crisp SVG.
+
+type Icon = { map: string[]; pal: Record<string, string> };
+
+const STEEL = { S: '#d8dde8', s: '#9aa3b5', G: '#f2c14a', b: '#7a4a22', o: '#c9861e' };
+
+export const ICONS: Record<string, Icon> = {
+  // Crossed swords: into the dungeon
+  swords: {
+    map: ['S..........S', 'SS........SS', '.SS......SS.', '..SS....SS..', '...SS..SS...', '....SSSS....', '....SSSS....', '...GG..GG...', '..GGb..bGG..', '...b....b...', '..o......o..', '............'],
+    pal: STEEL,
+  },
+  // Hearthstone: home
+  hearth: {
+    map: ['............', '....ssss....', '..ssssssss..', '.sssssssssS.', '.ssbbbbbbsS.', '.ssb.cc.bsS.', '.ssb.cc.bsS.', '.ssbbbbbbsS.', '.sssssssssS.', '..sssssssS..', '....SSSS....', '............'],
+    pal: { s: '#9aa3b5', S: '#5a6070', b: '#3ab0ff', c: '#cfefff' },
+  },
+  // Backpack: inventory
+  bag: {
+    map: ['............', '....dddd....', '...d....d...', '....yyyy....', '...LLLLLL...', '..LLLLLLLL..', '.LLLLLLLLLL.', '.LLLLyyLLLL.', '.LLLLyyLLLL.', '.LLLLLLLLLL.', '..LDDDDDDL..', '............'],
+    pal: { L: '#9a6630', D: '#5a3a1a', d: '#4a2a14', y: '#f2c14a' },
+  },
+  // Purple spellbook
+  book: {
+    map: ['............', '.PPPPPPPPP..', '.PppppppPw..', '.PpGGGGpPw..', '.PpG..GpPw..', '.PpGGGGpPw..', '.PppppppPw..', '.PppGGppPw..', '.PppppppPw..', '.PPPPPPPPw..', '..wwwwwwww..', '............'],
+    pal: { P: '#4a2a7a', p: '#8a54d8', G: '#f2c14a', w: '#e8dcc0' },
+  },
+  // Golden star: talents
+  talent: {
+    map: ['.....yy.....', '.....yy.....', '....yYYy....', 'yyyyYWWYyyyy', '.yyYWWWWYyy.', '..yYWWWWYy..', '...YWWWWY...', '..yYYyyYYy..', '..yy....yy..', '.yy......yy.', '.y........y.', '............'],
+    pal: { y: '#d88a1e', Y: '#ffd27a', W: '#fff6d8' },
+  },
+  // Bar chart: stats
+  chart: {
+    map: ['............', '........gg..', '........gg..', '.....bb.gg..', '.....bb.gg..', '..rr.bb.gg..', '..rr.bb.gg..', '..rr.bb.gg..', '..rr.bb.gg..', '..rr.bb.gg..', '.kkkkkkkkkk.', '............'],
+    pal: { r: '#e04646', b: '#3ab0ff', g: '#5ee08a', k: '#c8b8a0' },
+  },
+  // Cog: settings
+  cog: {
+    map: ['....kkkk....', '....kkkk....', '.kk.kkkk.kk.', '.kkkkkkkkkk.', '..kkk..kkk..', 'kkkk....kkkk', 'kkkk....kkkk', '..kkk..kkk..', '.kkkkkkkkkk.', '.kk.kkkk.kk.', '....kkkk....', '....kkkk....'],
+    pal: { k: '#a8b0c0' },
+  },
+  // Treasure map: dungeon select
+  map: {
+    map: ['............', '.TTTTTTTTTT.', '.TmmmmmmmmT.', '.Tmdmmmmm.T.', '.Tmmdmmmm.T.', '.Tmmmdmmx.x.', '.Tmmmmddmx..', '.Tmmmmmmx.x.', '.Tmmmmmmmm..', '.TmmmmmmmmT.', '.TTTTTTTTTT.', '............'],
+    pal: { T: '#9a6630', m: '#e8d3a0', d: '#7a5230', x: '#e04646' },
+  },
+  // Green arrow: resume
+  play: {
+    map: ['............', '..g.........', '..ggg.......', '..ggggg.....', '..ggggggg...', '..gggggggGg.', '..gggggggGg.', '..ggggggg...', '..ggggg.....', '..ggg.......', '..g.........', '............'],
+    pal: { g: '#5ee08a', G: '#bff5cf' },
+  },
+  // White flag: give up
+  flag: {
+    map: ['.b..........', '.bwwwwwww...', '.bwwwwwwww..', '.bwwwwwwwww.', '.bwwwwwwww..', '.bwwwwwww...', '.b..........', '.b..........', '.b..........', '.b..........', 'bbb.........', '............'],
+    pal: { b: '#9a6630', w: '#f2efe6' },
+  },
+  // Wooden door: leave
+  door: {
+    map: ['...dddddd...', '..dDDDDDDd..', '.dDDdDDdDDd.', '.dDDdDDdDDd.', '.dDDdDDdDDd.', '.dDDdDDdDDd.', '.dDDdDDdyDd.', '.dDDdDDdDDd.', '.dDDdDDdDDd.', '.dDDdDDdDDd.', '.dDDdDDdDDd.', '.dddddddddd.'],
+    pal: { d: '#4a2a14', D: '#8a5a2a', y: '#f2c14a' },
+  },
+  // Arrow: back
+  back: {
+    map: ['............', '............', '....k.......', '...kk.......', '..kkkkkkkkk.', '.kkkkkkkkkk.', '.kkkkkkkkkk.', '..kkkkkkkkk.', '...kk.......', '....k.......', '............', '............'],
+    pal: { k: '#c8b8a0' },
+  },
+  // Tick: done
+  tick: {
+    map: ['............', '..........gg', '.........ggg', '........ggg.', '.......ggg..', 'gg....ggg...', 'ggg..ggg....', '.gggggg.....', '..gggg......', '...gg.......', '............', '............'],
+    pal: { g: '#5ee08a' },
+  },
+  // Dungeons
+  goblin: {
+    map: ['............', 'g..gggggg..g', 'gg.gggggg.gg', '.gggggggggg.', '..grrggrrg..', '..gggggggg..', '...gmmmmg...', '...gwgwgg...', '....gggg....', '...cccccc...', '..cccccccc..', '............'],
+    pal: { g: '#6fae3c', r: '#ff3b3b', m: '#2b1a10', w: '#f2efe6', c: '#7a5230' },
+  },
+  skull: {
+    map: ['............', '...wwwwww...', '..wwwwwwww..', '.wwwwwwwwww.', '.ww..ww..ww.', '.wwe.ww.eww.', '.wwwwwwwwww.', '..www..www..', '...wwwwww...', '...w.ww.w...', '...wwwwww...', '............'],
+    pal: { w: '#e8e2cc', e: '#7dffb0' },
+  },
+  flame: {
+    map: ['.....r......', '.....rr.....', '....rrr.....', '....rrrr.r..', '...rroorrr..', '..rrooorrr..', '..rroyyorr..', '.rrooyyoorr.', '.rroyyyyorr.', '.rroyyyyorr.', '..rroooorr..', '...rrrrrr...'],
+    pal: { r: '#d8432a', o: '#ff7a2a', y: '#ffe14a' },
+  },
+  leaf: {
+    map: ['........GGG.', '......GGgggG', '.....GgggggG', '....GgggbggG', '...GgggbgggG', '..GgggbgggG.', '..GggbgggG..', '.GggbgggG...', '.GgbggGG....', '.GbGGG......', '.b..........', 'b...........'],
+    pal: { G: '#2f6a3a', g: '#5aa04a', b: '#c8e8a0' },
+  },
+  snow: {
+    map: ['.....c......', '...c.c.c....', '....ccc.....', '.c...c...c..', '..c..c..c...', 'cccccWccccc.', '..c..c..c...', '.c...c...c..', '....ccc.....', '...c.c.c....', '.....c......', '............'],
+    pal: { c: '#9fe0ff', W: '#ffffff' },
+  },
+};
+
+/** The icon as an inline SVG (one rect per run of same-coloured pixels). */
+export function iconSvg(name: string): string {
+  const icon = ICONS[name];
+  if (!icon) return '';
+  let rects = '';
+  icon.map.forEach((row, y) => {
+    for (let x = 0; x < row.length;) {
+      const ch = row[x];
+      let w = 1;
+      while (x + w < row.length && row[x + w] === ch) w++;
+      if (ch !== '.' && icon.pal[ch]) rects += `<rect x="${x}" y="${y}" width="${w}" height="1" fill="${icon.pal[ch]}"/>`;
+      x += w;
+    }
+  });
+  // In a dark framed square, like a WoW action-bar icon.
+  return `<span class="icof" aria-hidden="true"><svg class="ico" viewBox="0 0 12 12" shape-rendering="crispEdges">${rects}</svg></span>`;
+}
+
+/** Each dungeon's icon. */
+export const DUNGEON_ICON: Record<string, string> = { den: 'goblin', crypt: 'skull', forge: 'flame', thornwood: 'leaf', frostspire: 'snow' };
+
+/** An icon for a menu button, from its id or label. */
+export function iconFor(id: string, label: string): string {
+  if (id.startsWith('dg-')) return DUNGEON_ICON[id.slice(3)] ?? 'swords';
+  const byId: Record<string, string> = { start: 'swords', select: 'map', inv: 'bag', book: 'book', talents: 'talent', stats: 'chart', settings: 'cog', leave: 'door', back: 'back' };
+  if (byId[id]) return byId[id];
+  const l = label.toLowerCase();
+  if (l.startsWith('home')) return 'hearth';
+  if (l.startsWith('resume')) return 'play';
+  if (l.startsWith('give up')) return 'flag';
+  if (l.startsWith('leave')) return 'door';
+  if (l.startsWith('start') || l.startsWith('enter') || l.startsWith('run') || l.startsWith('try')) return 'swords';
+  if (l.startsWith('spellbook')) return 'book';
+  if (l.startsWith('inventory')) return 'bag';
+  if (l.startsWith('back')) return 'back';
+  if (l.startsWith('done')) return 'tick';
+  return '';
+}

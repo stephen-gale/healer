@@ -1,6 +1,7 @@
 // The DOM around the scene: party frames, cast and mana bars, spell bar and the overlay screens.
 import { SPELLS } from '../data/content';
 import type { Hotbar, Slot } from '../data/hotbar';
+import { iconFor, iconSvg } from './icons';
 import { ROMAN, nextRank, rankAt, ranksLearned, spellAt } from '../engine/ranks';
 import { MAX_LEVEL, levelFromXp } from '../data/levels';
 import { aggroTarget, hotRemaining, isFocused, spellNow } from '../engine/combat';
@@ -146,13 +147,13 @@ export function statsHtml(st: CombatStats) {
   return `<div class="stats">${rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>`;
 }
 
-export interface MenuButton { id: string; label: string; onGo: () => void; kind?: 'main' | 'alt' | 'menu'; sub?: string }
+export interface MenuButton { id: string; label: string; onGo: () => void; kind?: 'main' | 'alt' | 'menu'; sub?: string; icon?: string }
 
 /** Show a screen over the game: some content and a column of buttons. A button's onGo runs after the screen closes. */
 export function menu(html: string, buttons: MenuButton[], cls = '') {
   const ov = $('#ov');
   ov.innerHTML = `<div class="card ${cls}">${html}<div class="btns">${buttons.map(b =>
-    `<button class="btn ${b.kind ?? 'main'}" id="${b.id}">${esc(b.label)}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</button>`).join('')}</div></div>`;
+    `<button class="btn ${b.kind ?? 'main'} withico" id="${b.id}">${iconSvg(b.icon ?? iconFor(b.id, b.label))}<span class="lbl">${esc(b.label)}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</span></button>`).join('')}</div></div>`;
   ov.hidden = false;
   ov.scrollTop = 0;
   buttons.forEach((b, i) => {

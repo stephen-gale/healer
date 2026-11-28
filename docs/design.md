@@ -21,6 +21,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-27 | Hosted on GitHub Pages, installable as an app. |
 | 2026-11-27 | **WoW healer × Hades:** the WoW Priest inspires the spells and mechanics, Hades the gameplay and progression. For now the only healer is a Priest; other healer classes may come later. Spells use the Priest's own names (Heal, Renew, Power Word: Shield, Weakened Soul). |
 | 2026-11-28 | **Power levelling:** only you scale with your level; the tank and damage dealers are always at the dungeon's level. A level 20 in a level 1 dungeon finds healing very easy, but enemies aren't one-shot. |
+| 2026-11-28 | **Button icons:** WoW-inspired pixel art beside every menu button, in dark framed squares like WoW action-bar icons (`src/ui/icons.ts`). |
 | 2026-11-28 | **WoW-like, not a roguelike:** loot and XP are why you run dungeons; everything you find is kept, win or wipe. |
 | 2026-11-28 | **Loot:** Helm, Shoulders, Robe, Staff, Gloves, Boots in WoW's rarities (poor, common, uncommon, rare, epic, legendary). Start with only a grey robe. Bosses always drop an item; mobs sometimes do. Gear sets difficulty: all greens of your level = medium, all blues = easy, all legendaries = very easy. Inventory on Home and in the pause menu. |
 | 2026-11-28 | **End-game boss at level 20** (to come): tuned to need excellent gear even with legendaries in mind. Level 16 Queen Hrimvale stays a normal boss. |
