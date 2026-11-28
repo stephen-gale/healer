@@ -60,7 +60,7 @@ with sync_playwright() as p:
     # Finish Room 1 quickly to see the clear screen with XP, then wipe Room 2 for the wipe screen.
     page.evaluate("__set(c => c.enemies.forEach(e => { if (!e.dead) e.hp = 1; }))")
     page.wait_for_timeout(1500)
-    page.screenshot(path=f'{SHOTS}/cleared.png', full_page=True)
+    page.screenshot(path=f'{SHOTS}/cleared.png')
     page.click('#go'); page.wait_for_timeout(800)
     page.evaluate("__set(c => { c.party[0].hp = 1; })")
     page.wait_for_timeout(2500)

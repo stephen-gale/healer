@@ -18,6 +18,7 @@ Spell names are the WoW Priest's own. Other names (patrons, places) are working 
 | 2026-11-27 | On a wipe you keep **XP earned and resources found**. Everything else from the run (gear, boons, gold, spells learned in the run) is lost. |
 | 2026-11-27 | Hosted on GitHub Pages, installable as an app. |
 | 2026-11-27 | **WoW healer × Hades:** the WoW Priest inspires the spells and mechanics, Hades the gameplay and progression. For now the only healer is a Priest; other healer classes may come later. Spells use the Priest's own names (Heal, Renew, Power Word: Shield, Weakened Soul). |
+| 2026-11-28 | **Level ramp:** levels 1–60 from total XP; 100 XP to level 2, each level about 40 XP more than the last and growing (formula in `docs/mechanics.md`). |
 | 2026-11-27 | **Home screen:** Start run, **Talents** (spend talent points; "Coming soon" for now) and Stats (runs started, bosses defeated). Hades' Mirror becomes WoW's Talents. |
 | 2026-11-27 | **Pick up and play:** a pause button, and leaving the game (swiping away, locking the phone) pauses it. The run in progress is saved, so it comes back paused even if the phone unloaded the game. |
 | 2026-11-27 | **Power Word: Shield leaves Weakened Soul** (15 s): the same person can't be shielded again; heals still land. Its 8 s cooldown is gone. |

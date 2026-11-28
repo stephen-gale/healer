@@ -90,7 +90,32 @@ numbers live in `src/data/content.ts`. Update both together.
 - XP is kept whether the run is won or wiped. It's banked as each room ends (`src/data/profile.ts`, saved in this
   browser under `healer-profile` with the Stats counts), so closing the game mid-run loses only the room in
   progress.
-- First release: XP is only counted and shown. Spending it comes later.
+- XP sets your **level** (below). Spending it (talent points) comes later.
+
+## Levels
+
+- Level 1 to **60**, like Classic WoW. Your level comes from your total XP (`src/data/levels.ts`).
+- XP from level L to L+1 = 100 + 40(L−1) + 2(L−1)², rounded to the nearest 10.
+- The home screen, the "Welcome back" screen and every end-of-room screen show your level and a bar towards the next
+  one; a **Level up!** banner shows when a room takes you over. The header shows your level and the run's XP.
+
+| Level | XP for this level | Total XP | Runs at ~120 XP |
+|---|---|---|---|
+| 2 | 100 | 100 | ~1 |
+| 3 | 140 | 240 | ~2 |
+| 4 | 190 | 430 | ~4 |
+| 5 | 240 | 670 | ~6 |
+| 10 | 550 | 2,750 | ~23 |
+| 15 | 960 | 6,680 | ~56 |
+| 20 | 1,470 | 12,960 | ~108 |
+| 30 | 2,790 | 34,570 | ~288 |
+| 40 | 4,510 | 71,580 | ~596 |
+| 50 | 6,630 | 127,990 | ~1,067 |
+| 60 | 9,150 | 207,800 | ~1,732 |
+
+With today's three rooms (up to 160 XP a run), early levels come every run or two and level 10 takes a few dozen runs.
+The top end is deliberately long: it's sized for the game once it has more rooms, wings and bosses, so XP per run will
+grow. Re-tune the formula if it starts to drag.
 
 ## Balance checks
 

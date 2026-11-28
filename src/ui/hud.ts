@@ -1,5 +1,6 @@
 // The DOM around the scene: party frames, cast and mana bars, spell bar and the overlay screens.
 import { SPELLS, SPELL_ORDER } from '../data/content';
+import { MAX_LEVEL, levelFromXp } from '../data/levels';
 import { hotRemaining, isFocused } from '../engine/combat';
 import type { CombatState, CombatStats, SpellId } from '../engine/types';
 
@@ -100,6 +101,16 @@ export function updateHud(s: CombatState, target: number, tip: string, warn: boo
     if (total && left > 0) { cd.style.display = 'block'; cd.style.transform = `scaleY(${left / total})`; }
     else cd.style.display = 'none';
   });
+}
+
+/** Your level with a bar towards the next one. `gained` = XP just earned; `from` = total XP before it (for level ups). */
+export function levelHtml(totalXp: number, gained?: number, from?: number) {
+  const l = levelFromXp(totalXp);
+  const ups = from === undefined ? 0 : l.level - levelFromXp(from).level;
+  return `${ups > 0 ? `<div class="levelup">Level up! You reached level ${l.level}</div>` : ''}
+    <div class="lvl"><div class="lvtop"><b>Level ${l.level}</b>${gained !== undefined ? `<span>+${gained} XP</span>` : ''}</div>
+    <div class="lvbar"><i style="width:${(l.progress * 100).toFixed(1)}%"></i></div>
+    <small>${l.level >= MAX_LEVEL ? 'Maximum level' : `${l.into} / ${l.needed} XP to level ${l.level + 1}`}</small></div>`;
 }
 
 export function statsHtml(st: CombatStats) {

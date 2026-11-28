@@ -8,9 +8,10 @@ import { STEP, cast, concede, step } from './engine/combat';
 import { newSeed } from './engine/rng';
 import { enterRoom, finishRoom, maxRunXp, newRun, type RunState } from './engine/run';
 import { addXp, bossDefeated, loadProfile, runStarted, saveProfile } from './data/profile';
+import { levelFromXp } from './data/levels';
 import { clearRunSave, loadRunSave, saveRun } from './data/runSave';
 import type { CombatState, GameEvent, SpellId } from './engine/types';
-import { buildFrames, buildSpells, floatText, menu, overlay, overlayOpen, statsHtml, updateHud } from './ui/hud';
+import { buildFrames, buildSpells, floatText, levelHtml, menu, overlay, overlayOpen, statsHtml, updateHud } from './ui/hud';
 import { H, W, drawScene, fxFromEvents, newFx } from './ui/scene';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#cv')!;
@@ -69,7 +70,8 @@ function pause(title = 'Paused') {
 }
 
 function showXp() {
-  document.querySelector('#xp')!.textContent = `${run.totals.xp + (combat?.stats.xp ?? 0)} XP this run`;
+  const room = combat?.stats.xp ?? 0;
+  document.querySelector('#xp')!.textContent = `Lv ${levelFromXp(profile.xp + room).level} · +${run.totals.xp + room} XP`;
 }
 
 function castOn(spell: SpellId) {
@@ -102,14 +104,17 @@ function handle(events: GameEvent[]) {
   }
 }
 
-const xpHtml = () => `<div class="xpbox"><b>+${run.totals.xp} XP</b> this run<span>${profile.xp} XP in total</span></div>`;
+/** XP banked by the room that just ended, so the level box can announce a level up. */
+let banked = 0;
+const xpHtml = () => levelHtml(profile.xp, run.totals.xp, profile.xp - banked);
 
 function finish(done: CombatState) {
   pauseBtn.hidden = true;
   run = finishRoom(run, done);
   if (run.ended) clearRunSave(); else saveRun(run, null, 0);
   // Bank XP as each room ends, so it's kept whatever happens next.
-  profile = addXp(profile, done.stats.xp);
+  banked = done.stats.xp;
+  profile = addXp(profile, banked);
   if (done.outcome === 'clear' && done.room.boss) profile = bossDefeated(profile);
   saveProfile(profile);
   const again = { label: 'Home', onGo: home };
@@ -151,7 +156,7 @@ function home() {
   document.querySelector('#roomName')!.textContent = '';
   document.querySelector('#xp')!.textContent = '';
   menu(`<h2 class="title">Dungeon Healer</h2><p>Five go in. You're the reason they come out.</p>
-    <div class="xpbox"><b>${profile.xp} XP</b><span>earned across every run</span></div>`, [
+    ${levelHtml(profile.xp)}`, [
     { id: 'start', label: 'Start run', onGo: startRun, kind: 'menu' },
     { id: 'talents', label: 'Talents', sub: 'Spend talent points', onGo: talents, kind: 'menu' },
     { id: 'stats', label: 'Stats', onGo: stats, kind: 'menu' },
@@ -217,7 +222,7 @@ if (saved?.combat) {
 } else if (saved) {
   run = saved.run;
   const next = ROOMS[run.room];
-  overlay(`<h2>Welcome back</h2><p>Your run is waiting at ${next.name}.</p><div class="xpbox"><b>${run.totals.xp} XP</b> this run<span>${profile.xp} XP in total</span></div>`,
+  overlay(`<h2>Welcome back</h2><p>Your run is waiting at ${next.name}.</p>${levelHtml(profile.xp, run.totals.xp)}`,
     `Enter ${next.name.split(' · ')[0]}`, startRoom, { label: 'Home', onGo: home });
 } else home();
 requestAnimationFrame(loop);
