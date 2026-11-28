@@ -8,8 +8,10 @@ export interface SpellDef {
   name: string;
   /** Shorter name for the spell button, if the full one is long. */
   short?: string;
-  /** Level you learn it at. */
+  /** Level you learn it at (its rank 1). */
   level: number;
+  /** Levels each rank is learned at, rank 1 first. Higher ranks heal more and cost more. */
+  ranks: number[];
   cost: number;
   /** Cast time in seconds; 0 = instant. */
   cast: number;
@@ -134,8 +136,8 @@ export interface CombatState {
   /** The room, with its enemies already scaled to the dungeon's level. */
   room: RoomDef;
   known: SpellId[];
-  /** Your healing and shields are multiplied by this (from your level). */
-  power: number;
+  /** Your level: sets your spell ranks, mana pool and regen. */
+  level: number;
   party: Member[];
   enemies: Enemy[];
   mana: number;

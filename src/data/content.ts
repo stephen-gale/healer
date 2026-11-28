@@ -5,17 +5,17 @@ import type { DungeonDef, EnemyDef, MemberDef, SpellDef, SpellId } from '../engi
 
 export const SPELLS: Record<SpellId, SpellDef> = {
   heal: {
-    id: 'heal', name: 'Heal', level: 1, cost: 110, cast: 1.5, heal: 280,
+    id: 'heal', name: 'Heal', level: 1, ranks: [1, 5, 9, 13, 17], cost: 110, cast: 1.5, heal: 280,
     summary: 'Big heal · 1.5s',
     learnText: 'Heals 280 after a 1.5 second cast.',
   },
   renew: {
-    id: 'renew', name: 'Renew', level: 4, cost: 70, cast: 0, hot: 250, ticks: 10,
+    id: 'renew', name: 'Renew', level: 4, ranks: [4, 8, 12, 16, 20], cost: 70, cast: 0, hot: 250, ticks: 10,
     summary: 'Heal over 10s',
     learnText: 'Instant and cheap. Heals 250 over 10 seconds. Good for keeping the whole group topped up before big hits.',
   },
   shield: {
-    id: 'shield', name: 'Power Word: Shield', short: 'PW: Shield', level: 2, cost: 90, cast: 0, absorb: 320,
+    id: 'shield', name: 'Power Word: Shield', short: 'PW: Shield', level: 2, ranks: [2, 6, 10, 14, 18], cost: 90, cast: 0, absorb: 320,
     lockout: { name: 'Weakened Soul', seconds: 15 },
     summary: 'Shield · 15s lock',
     learnText: 'Instant shield that absorbs 320 damage. Leaves Weakened Soul: the same person can\'t be shielded again for 15 seconds, though heals still land. Cast it on the tank just before a big hit lands.',
@@ -32,10 +32,6 @@ export const spellsForLevel = (level: number): SpellId[] =>
 /** Spells learned on reaching a level after `from` and up to `to`. */
 export const spellsLearned = (from: number, to: number) =>
   Object.values(SPELLS).filter(sp => sp.level > from && sp.level <= to).sort((a, b) => a.level - b.level);
-
-/** The next spell still to learn, if any. */
-export const nextSpell = (level: number) =>
-  Object.values(SPELLS).filter(sp => sp.level > level).sort((a, b) => a.level - b.level)[0];
 
 /** Party order matters: index 0 is the tank, index 4 is you (the healer). */
 export const PARTY: MemberDef[] = [

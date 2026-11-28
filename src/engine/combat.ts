@@ -3,6 +3,7 @@
 import { HEALER, PARTY, SPELLS, TANK } from '../data/content';
 import { roll } from './rng';
 import { power, scaleMember, scaleRoom } from './scaling';
+import { spellAt } from './ranks';
 import type { CombatState, GameEvent, Member, Result, RoomDef, SpellId } from './types';
 
 /** Fixed simulation timestep, in seconds. */
@@ -43,11 +44,13 @@ export interface Levels {
 
 export function createCombat(baseRoom: RoomDef, known: SpellId[], seed: number, levels: Levels = {}): CombatState {
   const room = scaleRoom(baseRoom, power(levels.room ?? 1));
-  const partyPower = power(levels.party ?? 1);
+  const level = levels.party ?? 1;
+  const partyPower = power(level);
+  const maxMana = Math.round(MAX_MANA * partyPower);
   const s: CombatState = {
-    rng: seed >>> 0, time: 0, room, known: [...known], power: partyPower,
+    rng: seed >>> 0, time: 0, room, known: [...known], level,
     party: [], enemies: [],
-    mana: MAX_MANA, maxMana: MAX_MANA, lastSpend: -99, gcd: 0, cooldowns: {},
+    mana: maxMana, maxMana, lastSpend: -99, gcd: 0, cooldowns: {},
     cast: null, aoeTimer: room.aoe?.first ?? 0, aoeWarned: false, pending: [],
     stats: { healing: 0, overhealing: 0, manaSpent: 0, absorbed: 0, time: 0, xp: 0 }, outcome: null,
   };
@@ -58,6 +61,9 @@ export function createCombat(baseRoom: RoomDef, known: SpellId[], seed: number, 
   }));
   return s;
 }
+
+/** What a spell costs and does for you in this fight (your rank of it). */
+export const spellNow = (s: CombatState, spell: SpellId) => spellAt(spell, s.level);
 
 /** Fast regen is on: no mana spent for FOCUS_DELAY seconds. */
 export const isFocused = (s: CombatState) => s.time - s.lastSpend > FOCUS_DELAY;
@@ -79,18 +85,19 @@ export function cast(state: CombatState, spell: SpellId, target: number): Result
   if (s.cast || s.gcd > 0) return reject('busy');
   if ((s.cooldowns[spell] ?? 0) > 0) return reject('cooldown');
   if (def.lockout && m.weakenedSoul > 0) return reject('locked');
-  if (s.mana < def.cost) return reject('oom');
+  const rank = spellNow(s, spell);
+  if (s.mana < rank.cost) return reject('oom');
 
   if (def.cast > 0) {
     s.cast = { spell, target, elapsed: 0 };
     ev.push({ type: 'castStart', spell, target });
     return { state: s, events: ev };
   }
-  spend(s, def.cost);
+  spend(s, rank.cost);
   s.gcd = GCD;
   if (def.cooldown) s.cooldowns[spell] = def.cooldown;
-  if (def.hot && def.ticks) m.hot = { ticksLeft: def.ticks, tickTimer: 0, perTick: (def.hot * s.power) / def.ticks };
-  if (def.absorb) m.absorb = Math.round(def.absorb * s.power);
+  if (rank.hot && def.ticks) m.hot = { ticksLeft: def.ticks, tickTimer: 0, perTick: rank.hot / def.ticks };
+  if (rank.absorb) m.absorb = rank.absorb;
   if (def.lockout) m.weakenedSoul = def.lockout.seconds;
   ev.push({ type: 'instant', spell, target });
   return { state: s, events: ev };
@@ -104,7 +111,8 @@ export function step(state: CombatState, dt = STEP): Result {
   s.time += dt;
   s.stats.time += dt;
 
-  s.mana = Math.min(s.maxMana, s.mana + (isFocused(s) ? REGEN_FAST : REGEN_SLOW) * dt);
+  // Regen grows with your mana pool (both scale with your level).
+  s.mana = Math.min(s.maxMana, s.mana + (isFocused(s) ? REGEN_FAST : REGEN_SLOW) * (s.maxMana / MAX_MANA) * dt);
   s.gcd = Math.max(0, s.gcd - dt);
   for (const k of Object.keys(s.cooldowns) as SpellId[]) s.cooldowns[k] = Math.max(0, (s.cooldowns[k] ?? 0) - dt);
 
@@ -117,10 +125,11 @@ export function step(state: CombatState, dt = STEP): Result {
       const { spell, target } = s.cast;
       s.cast = null;
       s.gcd = CAST_RECOVERY;
-      if (s.mana >= def.cost) {
-        spend(s, def.cost);
+      const rank = spellNow(s, spell);
+      if (s.mana >= rank.cost) {
+        spend(s, rank.cost);
         ev.push({ type: 'castEnd', spell, target });
-        if (def.heal) heal(s, ev, target, Math.round(def.heal * s.power), spell);
+        if (rank.heal) heal(s, ev, target, rank.heal, spell);
       }
     }
   }

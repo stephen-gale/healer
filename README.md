@@ -46,7 +46,7 @@ Your level (up to 20 for now) makes your party and spells stronger; each dungeon
 
 ## Spells
 
-You learn spells as you level up, like visiting your class trainer.
+You learn spells as you level up, like visiting your class trainer, and higher ranks of them every few levels: each rank heals more and costs more mana. Your mana pool grows with your level. The numbers below are rank I.
 
 | Spell | Learned at | Cost | Effect |
 |---|---|---|---|

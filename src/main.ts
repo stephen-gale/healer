@@ -58,7 +58,7 @@ function mount(c: CombatState, t: number) {
   document.querySelector('#roomName')!.textContent = combat.room.name;
   showXp();
   buildFrames(combat, i => (target = i));
-  buildSpells(combat.known, castOn);
+  buildSpells(combat, castOn);
   pauseBtn.hidden = false;
 }
 

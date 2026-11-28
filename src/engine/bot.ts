@@ -1,11 +1,11 @@
 // A simple healer AI, used by the balance tests (and handy for an auto-play demo later).
 // It plays sensibly but not perfectly: if it can't clear a room, the room is too hard.
-import { SPELLS, TANK } from '../data/content';
-import { cast, step } from './combat';
+import { TANK } from '../data/content';
+import { cast, spellNow, step } from './combat';
 import type { CombatState, Result, SpellId } from './types';
 
 const can = (s: CombatState, spell: SpellId) =>
-  s.known.includes(spell) && !s.cast && s.gcd <= 0 && (s.cooldowns[spell] ?? 0) <= 0 && s.mana >= SPELLS[spell].cost;
+  s.known.includes(spell) && !s.cast && s.gcd <= 0 && (s.cooldowns[spell] ?? 0) <= 0 && s.mana >= spellNow(s, spell).cost;
 
 /** The bot's choice this moment, if any. */
 export function botChoice(s: CombatState): { spell: SpellId; target: number } | null {
@@ -17,7 +17,7 @@ export function botChoice(s: CombatState): { spell: SpellId; target: number } | 
   const lowest = [...alive].sort((a, b) => a.pct - b.pct)[0];
   if (lowest && lowest.pct < 0.55 && can(s, 'heal')) return { spell: 'heal', target: lowest.i };
   const needsHot = alive.filter(x => x.pct < 0.85 && !x.m.hot).sort((a, b) => a.pct - b.pct)[0];
-  if (needsHot && s.mana > 300 && can(s, 'renew')) return { spell: 'renew', target: needsHot.i };
+  if (needsHot && s.mana > 0.3 * s.maxMana && can(s, 'renew')) return { spell: 'renew', target: needsHot.i };
   return null;
 }
 

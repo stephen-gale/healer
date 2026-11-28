@@ -35,6 +35,18 @@ Spells are **learned by level**, like visiting a WoW class trainer: Heal at leve
 ready from the next run. Locked spells show their level on the spell bar; the home screen shows the next spell to learn,
 and the level-up banner announces new ones.
 
+**Ranks.** Levelling up also teaches higher ranks of the spells you know, as in WoW (`src/engine/ranks.ts`). A rank heals
+(or shields) more and costs more mana, both scaled to the level it's learned at (power at a level, see Level scaling).
+The spell bar shows each spell's rank and cost; the level-up banner shows the new numbers.
+
+| Spell | Rank I | II | III | IV | V |
+|---|---|---|---|---|---|
+| Heal | level 1: 280 for 110 | 5: 392 for 154 | 9: 504 for 198 | 13: 616 for 242 | 17: 728 for 286 |
+| Power Word: Shield | 2: 352 for 99 | 6: 480 for 135 | 10: 608 for 171 | 14: 736 for 207 | 18: 864 for 243 |
+| Renew | 4: 325 for 91 | 8: 425 for 119 | 12: 525 for 147 | 16: 625 for 175 | 20: 725 for 203 |
+
+The tables below give the rank I numbers at level 1 (the base the ranks scale from).
+
 
 | Spell | Level | Cost | Cast | Effect |
 |---|---|---|---|---|
@@ -50,8 +62,11 @@ and the level-up banner announces new ones.
 
 ## Mana
 
-- 1000 maximum, full at the start of each room.
-- Regenerates **5/s** for 4 s after you last spent mana, then **24/s** (fast regen, shown as a glow on the bar).
+- **1000 × power at your level** maximum (1000 at level 1, 2900 at level 20), full at the start of each room.
+- Regenerates **5/s** for 4 s after you last spent mana, then **24/s** (fast regen, shown as a glow on the bar), both
+  scaled the same way as the maximum.
+- So at your own level a fight allows about the same number of casts; ranks you learn between those levels are a little
+  more expensive, and the next level's bigger mana pool catches up.
 
 ## Enemies
 
@@ -120,8 +135,8 @@ That's about 4–8 full clears per bracket, roughly 30 from level 1 to 20.
 
 Like levelling in WoW (`src/engine/scaling.ts`): power at a level = 1 + 0.1 × (level − 1).
 
-- **Your level** multiplies the party's health and damage and your Heal, Renew and Power Word: Shield amounts. Mana and
-  spell costs don't change.
+- **Your level** multiplies the party's health and damage, your mana pool and regen. Your spells grow in steps instead,
+  through their ranks (above).
 - **The dungeon's level** multiplies its enemies' health and damage.
 - So at a dungeon's own level a fight plays exactly as written in `content.ts`, and out-levelling a dungeon makes it
   easier. Your level is fixed for the whole run (levelling up mid-run counts from the next run).

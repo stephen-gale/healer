@@ -1,7 +1,8 @@
 // The DOM around the scene: party frames, cast and mana bars, spell bar and the overlay screens.
-import { SPELLS, SPELL_ORDER, nextSpell, spellsLearned } from '../data/content';
+import { SPELLS, SPELL_ORDER } from '../data/content';
+import { ROMAN, nextRank, ranksLearned, spellAt } from '../engine/ranks';
 import { MAX_LEVEL, levelFromXp } from '../data/levels';
-import { aggroTarget, hotRemaining, isFocused } from '../engine/combat';
+import { aggroTarget, hotRemaining, isFocused, spellNow } from '../engine/combat';
 import type { CombatState, CombatStats, SpellId } from '../engine/types';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
@@ -19,12 +20,13 @@ export function buildFrames(s: CombatState, onTap: (i: number) => void) {
   });
 }
 
-export function buildSpells(known: SpellId[], onPick: (k: SpellId) => void) {
+export function buildSpells(s: CombatState, onPick: (k: SpellId) => void) {
   const root = $('#spells');
   root.innerHTML = SPELL_ORDER.map(k => {
-    const sp = SPELLS[k], locked = !known.includes(k);
+    const sp = SPELLS[k], locked = !s.known.includes(k), r = spellNow(s, k);
     return `<button class="sp${locked ? ' locked' : ''}" data-k="${k}" ${locked ? 'disabled' : ''}><div class="cd"></div>
-      <b>${sp.short ?? sp.name}</b><small>${locked ? `Learn at level ${sp.level}` : sp.summary}</small><small class="cost">${locked ? '' : `${sp.cost} mana`}</small></button>`;
+      <b>${sp.short ?? sp.name}</b><small>${locked ? `Learn at level ${sp.level}` : sp.summary}</small>
+      <small class="cost">${locked ? '' : `${r.rank ? `Rank ${ROMAN[r.rank]} · ` : ''}${r.cost} mana`}</small></button>`;
   }).join('');
   root.querySelectorAll<HTMLButtonElement>('.sp').forEach(b => b.addEventListener('pointerdown', () => { if (!b.disabled) onPick(b.dataset.k as SpellId); }));
 }
@@ -95,7 +97,7 @@ export function updateHud(s: CombatState, target: number, tip: string, warn: boo
   document.querySelectorAll<HTMLButtonElement>('.sp').forEach(b => {
     const k = b.dataset.k as SpellId, sp = SPELLS[k];
     if (b.disabled) return;
-    b.classList.toggle('oom', s.mana < sp.cost);
+    b.classList.toggle('oom', s.mana < spellNow(s, k).cost);
     // A spell's sweep shows its cooldown, or the debuff that blocks it on your current target.
     const cd = $('.cd', b);
     const left = sp.lockout ? (s.party[target]?.weakenedSoul ?? 0) : (s.cooldowns[k] ?? 0);
@@ -109,14 +111,26 @@ export function updateHud(s: CombatState, target: number, tip: string, warn: boo
 export function levelHtml(totalXp: number, gained?: number, from?: number) {
   const l = levelFromXp(totalXp);
   const before = from === undefined ? l.level : levelFromXp(from).level;
-  const learned = spellsLearned(before, l.level);
-  const coming = nextSpell(l.level);
+  const learned = ranksLearned(before, l.level);
+  const coming = nextRank(l.level);
   return `${l.level > before ? `<div class="levelup">Level up! You reached level ${l.level}</div>` : ''}
-    ${learned.map(sp => `<div class="newspell"><b>New spell: ${sp.name}</b><p>${sp.learnText}</p><small>Ready from your next run.</small></div>`).join('')}
+    ${learned.map(({ spell, rank, level }) => {
+      const sp = SPELLS[spell];
+      return rank === 1
+        ? `<div class="newspell"><b>New spell: ${sp.name}</b><p>${sp.learnText}</p><small>Ready from your next run.</small></div>`
+        : `<div class="newspell"><b>${sp.name} Rank ${ROMAN[rank]}</b><p>${rankText(spell, level)}</p><small>Ready from your next run.</small></div>`;
+    }).join('')}
     <div class="lvl"><div class="lvtop"><b>Level ${l.level}</b>${gained !== undefined ? `<span>+${gained} XP</span>` : ''}</div>
     <div class="lvbar"><i style="width:${(l.progress * 100).toFixed(1)}%"></i></div>
     <small>${l.level >= MAX_LEVEL ? 'Maximum level' : `${l.into} / ${l.needed} XP to level ${l.level + 1}`}</small>
-    ${from === undefined && coming ? `<small class="next">Next spell: ${coming.name} at level ${coming.level}</small>` : ''}</div>`;
+    ${from === undefined && coming ? `<small class="next">Next: ${SPELLS[coming.spell].name}${coming.rank > 1 ? ` Rank ${ROMAN[coming.rank]}` : ''} at level ${coming.level}</small>` : ''}</div>`;
+}
+
+/** "Heals 392 (was 280) for 154 mana (was 110)." */
+function rankText(spell: SpellId, level: number) {
+  const now = spellAt(spell, level), was = spellAt(spell, level - 1);
+  const what = now.heal ? `Heals ${now.heal} (was ${was.heal})` : now.hot ? `Heals ${now.hot} over time (was ${was.hot})` : `Absorbs ${now.absorb} (was ${was.absorb})`;
+  return `${what} for ${now.cost} mana (was ${was.cost}).`;
 }
 
 export function statsHtml(st: CombatStats) {

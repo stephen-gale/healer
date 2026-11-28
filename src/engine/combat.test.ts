@@ -4,6 +4,7 @@ import { autoPlay } from './bot';
 import { FOCUS_DELAY, MAX_MANA, NO_ARMOUR, REGEN_FAST, REGEN_SLOW, STEP, aggroTarget, cast, concede, createCombat, step } from './combat';
 import { SAVE_VERSION, parseRunSave } from '../data/runSave';
 import { enterRoom, finishRoom, maxRunXp, newRun } from './run';
+import { nextRank, rankAt, ranksLearned, spellAt } from './ranks';
 import { addXp, bossDefeated, parseProfile, runStarted } from '../data/profile';
 import type { CombatState, SpellId } from './types';
 
@@ -197,27 +198,49 @@ describe('dungeons and levels', () => {
       expect(l).toBeLessThanOrEqual(d.maxLevel);
     }
   });
-  it('your level scales the party and your healing; the dungeon scales its enemies', () => {
+  it('your level scales the party, your mana and your spell ranks; the dungeon scales its enemies', () => {
     const base = createCombat(ROOMS[0], ALL, 1);
     const high = createCombat(ROOMS[0], ALL, 1, { party: 11, room: 6 });
     expect(high.party[TANK].def.maxHp).toBe(2000);
     expect(high.enemies[0].maxHp).toBe(1200);
-    expect(high.power).toBe(2);
+    expect(high.maxMana).toBe(2000);
+    // Level 11 knows Heal rank 3 (learned at 9): 280 × 1.8 = 504, for 110 × 1.8 = 198 mana.
     let s = hurt(high, 3, 100);
     s = run(cast(s, 'heal', 3).state, 1.55);
-    expect(s.party[3].hp).toBe(100 + 560);
+    expect(s.party[3].hp).toBe(100 + 504);
+    expect(s.stats.manaSpent).toBe(198);
     expect(base.party[TANK].def.maxHp).toBe(1000);
+    expect(base.maxMana).toBe(1000);
+  });
+  it('spell ranks: higher ranks heal more and cost more', () => {
+    expect([1, 4, 5, 9, 17, 20].map(l => rankAt('heal', l))).toEqual([1, 1, 2, 3, 5, 5]);
+    expect(rankAt('renew', 3)).toBe(0);
+    expect(spellAt('heal', 1)).toEqual({ rank: 1, cost: 110, heal: 280, hot: 0, absorb: 0 });
+    expect(spellAt('heal', 5)).toEqual({ rank: 2, cost: 154, heal: 392, hot: 0, absorb: 0 });
+    expect(spellAt('shield', 6)).toMatchObject({ rank: 2, cost: 135, absorb: 480 });
+    expect(spellAt('renew', 8)).toMatchObject({ rank: 2, cost: 119, hot: 425 });
+    for (const sp of ['heal', 'renew', 'shield'] as const) expect(SPELLS[sp].ranks[0]).toBe(SPELLS[sp].level);
+    expect(ranksLearned(4, 6).map(r => `${r.spell} ${r.rank}`)).toEqual(['heal 2', 'shield 2']);
+    expect(nextRank(1)).toMatchObject({ spell: 'shield', rank: 1, level: 2 });
+  });
+  it('mana regen grows with your mana pool', () => {
+    let s = createCombat(ROOMS[0], ALL, 1, { party: 11, room: 1 });
+    s = structuredClone(s); s.mana = 500; s.lastSpend = -99;
+    const before = s.mana;
+    s = run(s, 1);
+    expect(s.mana - before).toBeCloseTo(REGEN_FAST * 2, 0);
   });
   it('out-levelling a dungeon makes it easier', () => {
     const d = DUNGEONS[1], boss = d.rooms[2];
-    const spent = (party: number) => autoPlay(createCombat(boss, ALL, 3, { party, room: d.level })).state.stats.manaSpent;
+    const spent = (party: number) => { const s = autoPlay(createCombat(boss, ALL, 3, { party, room: d.level })).state; return s.stats.manaSpent / s.maxMana; };
     expect(spent(d.level + 4)).toBeLessThan(spent(d.level));
   });
   it('a run happens in the dungeon it was started in, at your level', () => {
     const r = newRun(2, DUNGEONS[2], 10);
     const { combat } = enterRoom(r);
     expect(combat.room.id).toBe('slag');
-    expect(combat.power).toBeCloseTo(1.9);
+    expect(combat.level).toBe(10);
+    expect(combat.maxMana).toBe(1900);
     expect(maxRunXp(DUNGEONS[2])).toBe(3 * 25 + 2 * 35 + 250);
   });
 });
