@@ -109,7 +109,7 @@ See **Dungeons** below for every room's enemies.
 ## Home screen and Stats
 
 - The game opens on the home screen: **Start run**, **Talents** (spending talent points; shows "Coming soon" for now)
-  and **Stats**. Every end-of-run screen offers Start a new run or Home.
+  and **Stats**. After a win (or leaving with your XP) the only option is **Home**; after a wipe, Start a new run or Home.
 - Stats shows **Runs started** (counted when a run starts) and **Bosses defeated** (each boss kill), saved with XP in
   `healer-profile` (one character), and **Time in dungeons** (fighting time, counted as each room ends), saved in
   `healer-account` and shared by every character on the device, ready for alts.

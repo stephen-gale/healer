@@ -163,7 +163,7 @@ function finish(done: CombatState) {
     overlay(`<h2>${gaveUp ? 'Run abandoned' : 'Party wiped'}</h2><p>${who} The run is over, but you keep the XP you earned.</p>${xpHtml()}${statsHtml(done.stats)}`, 'Start a new run', startRun, again);
   } else if (run.ended === 'won') {
     const boss = done.enemies[0].def.name;
-    overlay(`<h2>${boss} defeated!</h2><p>${runDungeon(run).name} is cleared. Your party lives to loot another day.</p>${xpHtml()}${statsHtml(run.totals)}`, 'Start a new run', startRun, again);
+    overlay(`<h2>${boss} defeated!</h2><p>${runDungeon(run).name} is cleared. Your party lives to loot another day.</p>${xpHtml()}${statsHtml(run.totals)}`, 'Home', home);
   } else {
     const next = runDungeon(run).rooms[run.room];
     overlay(`<h2>Room cleared!</h2>${done.party.some(m => m.hp <= 0) ? '<p>The fallen are back on their feet: everyone starts the next room at full health.</p>' : ''}${xpHtml()}${statsHtml(done.stats)}`,
@@ -176,7 +176,7 @@ function leave() {
   run = leaveRun(run);
   clearRunSave();
   overlay(`<h2>Run finished</h2><p>You lead the party out of ${runDungeon(run).name}. The XP you earned is yours to keep.</p>
-    ${levelHtml(profile.xp, run.totals.xp)}${statsHtml(run.totals)}`, 'Start a new run', startRun, { label: 'Home', onGo: home });
+    ${levelHtml(profile.xp, run.totals.xp)}${statsHtml(run.totals)}`, 'Home', home);
 }
 
 /** Start a fresh run from Room 1. */
