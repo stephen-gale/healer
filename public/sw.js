@@ -2,7 +2,7 @@
 // Serves from cache straight away, then refreshes the cache in the background,
 // so a new version shows on the next launch. The game itself is one file (index.html, built
 // by vite-plugin-singlefile). Bump VERSION when files are added or removed.
-const VERSION = 'healer-v4';
+const VERSION = 'healer-v5';
 const SHELL = [
   './',
   'index.html',
