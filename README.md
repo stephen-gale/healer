@@ -38,19 +38,21 @@ Your level (up to 20 for now) makes your party and spells stronger; each dungeon
 
 ## The first dungeon
 
-| Room | Threat | New spell |
-|---|---|---|
-| 1 · Goblin Warren | Three goblins hitting the tank | — |
-| 2 · Fungal Hollow | **Spore Burst** hits everyone every 7s | Renew |
-| Boss · Gorvak the Crusher | **Crushing Blow** (2.5s cast, 520 to tank) and **Shadow Bolt** on random party members | Power Word: Shield |
+| Room | Threat |
+|---|---|
+| 1 · Goblin Warren | Three goblins hitting the tank |
+| 2 · Fungal Hollow | **Spore Burst** hits everyone every 7s |
+| Boss · Gorvak the Crusher | **Crushing Blow** (2.5s cast, 520 to tank) and **Shadow Bolt** on random party members |
 
 ## Spells
 
-| Spell | Cost | Effect |
-|---|---|---|
-| Heal | 110 | Heals 280 · 1.5s cast |
-| Renew | 70 | Heals 250 over 10s · instant |
-| Power Word: Shield | 90 | Absorbs 320 · instant · leaves Weakened Soul (can't be shielded again for 15s; heals still work) |
+You learn spells as you level up, like visiting your class trainer.
+
+| Spell | Learned at | Cost | Effect |
+|---|---|---|---|
+| Heal | Level 1 | 110 | Heals 280 · 1.5s cast |
+| Renew | Level 4 | 70 | Heals 250 over 10s · instant |
+| Power Word: Shield | Level 2 | 90 | Absorbs 320 · instant · leaves Weakened Soul (can't be shielded again for 15s; heals still work) |
 
 ## Development
 

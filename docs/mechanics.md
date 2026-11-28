@@ -30,11 +30,17 @@ numbers live in `src/data/content.ts`. Update both together.
 
 ## Your spells
 
-| Spell | Cost | Cast | Effect |
-|---|---|---|---|
-| Heal | 110 | 1.5 s | Heals 280 when the cast finishes. Mana is taken at the end of the cast. |
-| Renew | 70 | Instant | Heals 250 over 10 ticks, one per second. Recasting replaces it. |
-| Power Word: Shield | 90 | Instant | Absorbs the next 320 damage. Leaves **Weakened Soul** on the target for 15 s: they can't be shielded again until it wears off, but heals still land. No cooldown, so you can Shield different people back to back. |
+Spells are **learned by level**, like visiting a WoW class trainer: Heal at level 1, **Power Word: Shield at level 2**,
+**Renew at level 4** (the Priest's own order). A run uses the spells you knew when it started; a spell learned mid-run is
+ready from the next run. Locked spells show their level on the spell bar; the home screen shows the next spell to learn,
+and the level-up banner announces new ones.
+
+
+| Spell | Level | Cost | Cast | Effect |
+|---|---|---|---|---|
+| Heal | 1 | 110 | 1.5 s | Heals 280 when the cast finishes. Mana is taken at the end of the cast. |
+| Renew | 4 | 70 | Instant | Heals 250 over 10 ticks, one per second. Recasting replaces it. |
+| Power Word: Shield | 2 | 90 | Instant | Absorbs the next 320 damage. Leaves **Weakened Soul** on the target for 15 s: they can't be shielded again until it wears off, but heals still land. No cooldown, so you can Shield different people back to back. |
 
 - Instant spells trigger a 1 s global cooldown; a finished cast a 0.3 s pause.
 - You can't start a spell while casting, during the global cooldown, on a dead target, without enough mana, while
@@ -59,7 +65,7 @@ See **Dungeons** below for every room's enemies.
 
 ## Winning and losing
 
-- **Wipe:** the **whole party** is dead. **The run ends**; the next run starts again from Room 1 with only Heal.
+- **Wipe:** the **whole party** is dead. **The run ends**; the next run starts again from Room 1.
 - **The tank falls:** the fight goes on. Enemies turn on whoever has the most threat: the hardest-hitting damage
   dealer still standing (Ysolde, then Kestrel, then Fenn), and you last. Hits meant for the tank do **1.5×** to anyone
   else (no armour), so damage dealers drop fast. Their frame shows ⚔ while they have aggro.
