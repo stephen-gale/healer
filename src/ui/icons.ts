@@ -71,6 +71,32 @@ export const ICONS: Record<string, Icon> = {
     map: ['............', '..........gg', '.........ggg', '........ggg.', '.......ggg..', 'gg....ggg...', 'ggg..ggg....', '.gggggg.....', '..gggg......', '...gg.......', '............', '............'],
     pal: { g: '#5ee08a' },
   },
+  // Spells
+  // Lesser Mend: a small green cross
+  lesser: {
+    map: ['............', '............', '....gGGg....', '....GWWG....', '.gGGGWWGGGg.', '.GWWWWWWWWG.', '.GWWWWWWWWG.', '.gGGGWWGGGg.', '....GWWG....', '....gGGg....', '............', '............'],
+    pal: { g: '#2f8a45', G: '#5ee08a', W: '#d8ffe4' },
+  },
+  // Mend: a great golden cross
+  mend: {
+    map: ['....yYYy....', '....YWWY....', '....YWWY....', 'yYYYYWWYYYYy', 'YWWWWWWWWWWY', 'YWWWWWWWWWWY', 'yYYYYWWYYYYy', '....YWWY....', '....YWWY....', '....YWWY....', '....yYYy....', '............'],
+    pal: { y: '#c9861e', Y: '#ffd27a', W: '#fff6d8' },
+  },
+  // Rapid Mend: a bolt of light
+  rapid: {
+    map: ['.......YY...', '......YWY...', '.....YWY....', '....YWY.....', '...YWWYYYY..', '..YWWWWWWY..', '..YYYYWWY...', '.....YWY....', '....YWY.....', '...YWY......', '...YY.......', '............'],
+    pal: { Y: '#ffd27a', W: '#fffbe8' },
+  },
+  // Renewal: circling green arrows (healing over time)
+  renewal: {
+    map: ['............', '....gggg....', '..gg....gG..', '.g.......GG.', '.g......GGG.', 'g...........', '...........g', '.GGG......g.', '.GG.......g.', '..Gg....gg..', '....gggg....', '............'],
+    pal: { g: '#5ee08a', G: '#bff5cf' },
+  },
+  // Word of Warding: a blue shield with a holy mark
+  warding: {
+    map: ['............', '.bbbbbbbbbb.', '.bBBBBBBBBb.', '.bBBByyBBBb.', '.bByyyyyyBb.', '.bBBByyBBBb.', '.bBBByyBBBb.', '..bBBBBBBb..', '..bBBBBBBb..', '...bBBBBb...', '....bBBb....', '.....bb.....'],
+    pal: { b: '#1f4f8a', B: '#6fb4ff', y: '#ffe9a8' },
+  },
   // Dungeons
   goblin: {
     map: ['............', 'g..gggggg..g', 'gg.gggggg.gg', '.gggggggggg.', '..grrggrrg..', '..gggggggg..', '...gmmmmg...', '...gwgwgg...', '....gggg....', '...cccccc...', '..cccccccc..', '............'],
@@ -111,6 +137,14 @@ export function iconSvg(name: string): string {
   // In a dark framed square, like a WoW action-bar icon.
   return `<span class="icof" aria-hidden="true"><svg class="ico" viewBox="0 0 12 12" shape-rendering="crispEdges">${rects}</svg></span>`;
 }
+
+/** Each spell's icon. */
+export const SPELL_ICON: Record<string, string> = { lesserHeal: 'lesser', heal: 'mend', flashHeal: 'rapid', renew: 'renewal', shield: 'warding' };
+
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+/** A spell's icon with its rank in Roman numerals in the bottom-right corner. */
+export const spellIcon = (spell: string, rank: number) =>
+  `<span class="sicon">${iconSvg(SPELL_ICON[spell] ?? 'lesser')}<i>${ROMAN[rank] ?? ''}</i></span>`;
 
 /** Each dungeon's icon. */
 export const DUNGEON_ICON: Record<string, string> = { den: 'goblin', crypt: 'skull', forge: 'flame', thornwood: 'leaf', frostspire: 'snow' };

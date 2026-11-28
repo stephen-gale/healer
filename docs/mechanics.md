@@ -56,7 +56,8 @@ rank III (level 10) 532 for 209. Mana and costs are taken when a cast finishes.
 
 ## Spellbook and spell bar
 
-- The spell bar has **six slots** (two rows of three). Each slot holds one rank of one spell, so a cheap low rank and an
+- The spell bar has **six slots** (two rows of three). Each shows the spell's pixel icon with its rank in Roman
+  numerals in the corner, its name and its mana cost; the Spellbook uses the same icons. Each slot holds one rank of one spell, so a cheap low rank and an
   expensive high rank of the same spell can sit side by side.
 - The **Spellbook** (from the home screen, or the pause menu mid-fight) lists every rank of every spell you've learned,
   and nothing you haven't learned yet.

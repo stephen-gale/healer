@@ -1,7 +1,7 @@
 // The DOM around the scene: party frames, cast and mana bars, spell bar and the overlay screens.
 import { SPELLS } from '../data/content';
 import type { Hotbar, Slot } from '../data/hotbar';
-import { iconFor, iconSvg } from './icons';
+import { iconFor, iconSvg, spellIcon } from './icons';
 import { ROMAN, nextRank, rankAt, ranksLearned, spellAt } from '../engine/ranks';
 import { MAX_LEVEL, levelFromXp } from '../data/levels';
 import { aggroTarget, hotRemaining, isFocused, spellNow } from '../engine/combat';
@@ -29,8 +29,8 @@ export function buildSpells(s: CombatState, bar: Hotbar, onPick: (slot: Slot) =>
   root.innerHTML = bar.map((slot, i) => {
     if (!usable(slot)) return `<button class="sp empty" disabled data-i="${i}"><small>Empty</small></button>`;
     const sp = SPELLS[slot.spell], r = spellNow(s, slot.spell, slot.rank);
-    return `<button class="sp" data-i="${i}" data-k="${slot.spell}" data-rank="${slot.rank}"><div class="cd"></div>
-      <b>${sp.short ?? sp.name}</b><small class="cost">Rank ${ROMAN[slot.rank]} · ${r.cost}</small></button>`;
+    return `<button class="sp" data-i="${i}" data-k="${slot.spell}" data-rank="${slot.rank}" aria-label="${sp.name} rank ${slot.rank}"><div class="cd"></div>
+      ${spellIcon(slot.spell, slot.rank)}<span class="sptx"><b>${sp.short ?? sp.name}</b><small class="cost">${r.cost} mana</small></span></button>`;
   }).join('');
   root.querySelectorAll<HTMLButtonElement>('.sp:not(.empty)').forEach(b => b.addEventListener('pointerdown', () =>
     onPick({ spell: b.dataset.k as SpellId, rank: Number(b.dataset.rank) })));
