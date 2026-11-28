@@ -41,13 +41,12 @@ export function openInventory(get: () => Profile, set: (p: Profile) => void, lev
       return `<button class="irow${on ? ' held' : ''}" data-id="${esc(i.id)}">
         <span class="islot">${SLOT_INFO[i.slot].label}</span>${itemHtml(i)}
         <small>Item level ${i.level} · +${itemRating(i)} healing · <b class="${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${diff > 0 ? `+${diff}` : diff} vs worn</b></small></button>`;
-    }).join('') : '<p class="hint">Your bag is empty. Bosses always drop an item; other enemies sometimes do.</p>';
+    }).join('') : '<p class="hint">Empty</p>';
     let actions = '';
     if (pickedItem && picked?.from === 'bag') actions = `<button class="btn main small" id="iequip">Equip</button><button class="btn alt small" id="idiscard">Discard</button>`;
     if (pickedItem && picked?.from === 'worn') actions = `<button class="btn alt small" id="iunequip">Take off</button>`;
     ov.innerHTML = `<div class="card inv"><h2>Inventory</h2>
-      <div class="gear"><b>Healing power ${Math.round(hp * 100)}%</b><span>Dungeons of your level will feel <b>${gearFeel(hp).toLowerCase()}</b>.</span>
-      <small>100% is a full set of green (uncommon) gear of your level.${note ? ` ${note}` : ''}</small></div>
+      <div class="gear"><b>Healing power ${Math.round(hp * 100)}%</b><span>Difficulty: <b>${gearFeel(hp)}</b></span>${note ? `<small>${note}</small>` : ''}</div>
       <h3>Wearing</h3><div class="ilist">${worn}</div>
       <div class="bactions">${actions}</div>
       <h3>Bag (${p.bag.length})</h3><div class="ilist">${bag}</div>

@@ -190,7 +190,7 @@ describe('dungeons and levels', () => {
     }
     const gorvak = DUNGEONS[0].rooms[2];
     expect(tipFor(gorvak, ['lesserHeal'])).not.toMatch(/ward/i);
-    expect(tipFor(gorvak, ['lesserHeal', 'shield'])).toMatch(/ward him/);
+    expect(tipFor(gorvak, ['lesserHeal', 'shield'])).toMatch(/ward him/i);
   });
   it('brackets overlap, so there is a choice at most levels', () => {
     for (let k = 1; k < DUNGEONS.length; k++) expect(DUNGEONS[k].minLevel).toBeLessThanOrEqual(DUNGEONS[k - 1].maxLevel);

@@ -11,6 +11,7 @@ Combat rules and numbers: `docs/mechanics.md`.
   the UI shows them.
 - All randomness goes through the seeded generator in `src/engine/rng.ts`, kept in the state.
 - Content (spells, party, enemies, rooms) lives in `src/data/`, not in the engine.
+- Keep on-screen text minimal: short labels, tips and warnings; no explanatory paragraphs unless really needed.
 - Tips and warnings only mention spells the player knows: put spell advice in a room's `spellTips`, never in `tip`
   (a test checks), and check `known` before suggesting a spell in a warning.
 - What's saved where (browser keys, GitHub `saves` branch, lifetime records): `docs/saving.md`. When adding something

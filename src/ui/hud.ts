@@ -121,8 +121,8 @@ export function levelHtml(totalXp: number, gained?: number, from?: number) {
     ${learned.map(({ spell, rank, level }) => {
       const sp = SPELLS[spell];
       return rank === 1
-        ? `<div class="newspell"><b>New spell: ${sp.name}</b><p>${sp.learnText}</p><small>Added to your spell bar, ready from the next room.</small></div>`
-        : `<div class="newspell"><b>${sp.name} Rank ${ROMAN[rank]}</b><p>${rankText(spell, level)}</p><small>Your spell bar is upgraded, ready from the next room.</small></div>`;
+        ? `<div class="newspell"><b>New spell: ${sp.name}</b><p>${sp.learnText}</p></div>`
+        : `<div class="newspell"><b>${sp.name} Rank ${ROMAN[rank]}</b><p>${rankText(spell, level)}</p></div>`;
     }).join('')}
     <div class="lvl"><div class="lvtop"><b>Level ${l.level}</b>${gained !== undefined ? `<span>+${gained} XP</span>` : ''}</div>
     <div class="lvbar"><i style="width:${(l.progress * 100).toFixed(1)}%"></i></div>

@@ -37,8 +37,8 @@ export function openSpellbook(bar: Hotbar, level: number, onChange: (bar: Hotbar
       return `<div class="bspell"><div class="bhead"><b>${sp.name}</b><span>${sp.summary}</span></div>${ranks}</div>`;
     }).join('');
     const hint = held
-      ? `${held.from === undefined ? 'Now tap a slot to place' : 'Tap another slot to move'} <b>${slotLabel(held.slot)} Rank ${ROMAN[held.slot.rank]}</b>.`
-      : 'Tap a spell rank, then a slot on your bar. Tap a spell on the bar to move or remove it.';
+      ? `${held.from === undefined ? 'Place' : 'Move'} <b>${slotLabel(held.slot)} Rank ${ROMAN[held.slot.rank]}</b>.`
+      : 'Tap a spell, then a slot.';
     ov.innerHTML = `<div class="card book"><h2>Spellbook</h2><p class="hint">${hint}</p>
       <div class="bbar">${slots}</div>
       <div class="bactions">

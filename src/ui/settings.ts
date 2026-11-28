@@ -1,7 +1,7 @@
 // Settings: link a GitHub token so progress is saved to the repo (and can be loaded on another device).
 import { iconSvg } from './icons';
-import { REPO, BRANCH, checkToken, getToken, setToken } from '../data/github';
-import { FILE, applyBundle, isNewer, lastPushedAt, localBundle, pullBundle, pushNow } from '../data/cloud';
+import { REPO, checkToken, getToken, setToken } from '../data/github';
+import { applyBundle, isNewer, lastPushedAt, localBundle, pullBundle, pushNow } from '../data/cloud';
 
 const esc = (v: unknown) => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never');
@@ -14,18 +14,17 @@ export function openSettings(onDone: () => void) {
     const token = getToken();
     ov.innerHTML = `<div class="card settings"><h2>Settings</h2>
       <h3>Save to GitHub</h3>
-      ${token ? `<p>Linked. Progress saves to <b>${REPO}</b> (branch <b>${BRANCH}</b>, ${FILE}) a few seconds after anything changes,
-        and loads from there when the game opens if it's newer.</p>
-        <p class="hint">Last uploaded from this device: ${when(lastPushedAt())}</p>
+      ${token ? `<p>Linked to GitHub.</p>
+        <p class="hint">Last saved: ${when(lastPushedAt())}</p>
         <div class="btns">
           <button class="btn main" id="push">Save to GitHub now</button>
           <button class="btn alt" id="pull">Load from GitHub</button>
           <button class="btn alt" id="unlink">Unlink token</button>
         </div>`
-      : `<p>Link a GitHub token to save your progress to <b>${REPO}</b> and carry it between devices.</p>
+      : `<p>Save your progress to GitHub.</p>
         <ol class="steps"><li>On GitHub: Settings → Developer settings → Fine-grained tokens → Generate new token.</li>
         <li>Repository access: only <b>${REPO}</b>. Permissions: <b>Contents: Read and write</b>.</li>
-        <li>Paste it here. It's kept on this device only.</li></ol>
+        <li>Paste it here.</li></ol>
         <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub token">
         <div class="btns"><button class="btn main" id="link">Link token</button></div>`}
       <p class="status" role="status">${esc(status)}</p>

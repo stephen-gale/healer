@@ -75,7 +75,7 @@ const treant = mob({ kind: 'treant', name: 'Treant', hp: 950, xp: 30, hit: [75, 
 const troll = mob({ kind: 'troll', name: 'Ice Troll', hp: 900, xp: 40, hit: [85, 115] });
 const wisp = mob({ kind: 'wisp', name: 'Frost Wisp', hp: 750, xp: 40, hit: [65, 85] });
 
-const TIP_ROOM1 = 'Brom is targeted. Tap Lesser Mend once he has taken real damage: healing a nearly full bar wastes mana.';
+const TIP_ROOM1 = 'Brom is targeted. Heal him when he needs it.';
 
 export const DUNGEONS: DungeonDef[] = [
   {
@@ -86,15 +86,14 @@ export const DUNGEONS: DungeonDef[] = [
       { id: 'warren', name: 'Room 1 · Goblin Warren', tip: TIP_ROOM1, enemies: [goblin(2), goblin(2.1), goblin(1.9)] },
       {
         id: 'hollow', name: 'Room 2 · Fungal Hollow',
-        tip: 'Spore Burst hits everyone. Keep the party topped up before it lands.',
-        spellTips: { renew: 'Renewal on people beforehand does it cheaply.' },
+        tip: 'Spore Burst hits everyone.',
         aoe: { name: 'Spore Burst', every: 7, damage: [55, 80], first: 5, warnAt: 2 },
         enemies: [sporeling(2.2), sporeling(2.3), sporeling(2.1)],
       },
       {
         id: 'gorvak', name: 'Boss · Gorvak the Crusher', boss: true,
-        tip: 'Watch the cast bar: Crushing Blow hits Brom hard. Have him topped up before it lands.',
-        spellTips: { shield: 'Better still, ward him just before it lands.' },
+        tip: 'Crushing Blow hits Brom hard.',
+        spellTips: { shield: 'Ward him first.' },
         enemies: [{
           kind: 'ogre', name: 'Gorvak', hp: 3600, xp: 100, hit: [110, 140], every: 2,
           big: { name: 'Crushing Blow', every: 13, cast: 2.5, damage: 520, first: 8 },
@@ -112,14 +111,13 @@ export const DUNGEONS: DungeonDef[] = [
       {
         id: 'tombs', name: 'Room 2 · Flooded Tombs',
         tip: 'Grave Chill hits everyone.',
-        spellTips: { renew: 'Keep Renewal rolling on the party.' },
         aoe: { name: 'Grave Chill', every: 8, damage: [60, 85], first: 5, warnAt: 2 },
         enemies: [ghoul(1.9), ghoul(2), ghoul(2.1)],
       },
       {
         id: 'morvane', name: 'Boss · Lady Morvane', boss: true,
-        tip: 'Death Bolts hit the party often. Soul Rend hits Brom hard.',
-        spellTips: { shield: 'Ward him before it lands.' },
+        tip: 'Soul Rend hits Brom hard.',
+        spellTips: { shield: 'Ward him first.' },
         enemies: [{
           kind: 'lich', name: 'Lady Morvane', hp: 3800, xp: 150, hit: [95, 125], every: 2.2,
           big: { name: 'Soul Rend', every: 12, cast: 2.5, damage: 500, first: 7 },
@@ -134,7 +132,7 @@ export const DUNGEONS: DungeonDef[] = [
     theme: { wall: '#2a1614', brick: '#371c18', mortar: '#1a0d0b', floorA: '#3b2420', floorB: '#331e1a', edge: '#120705', flame: '#ff7a2a', glow: '#ff5a1a' },
     rooms: [
       {
-        id: 'slag', name: 'Room 1 · Slag Pits', tip: 'The imps throw Firebolts at the party, not just Brom. Heal whoever is hit.',
+        id: 'slag', name: 'Room 1 · Slag Pits', tip: 'Imps throw Firebolts at the party.',
         enemies: [
           imp(2, { bolt: { name: 'Firebolt', every: 7, damage: [110, 140], first: 3, travel: 0.4 } }),
           imp(2.1, { bolt: { name: 'Firebolt', every: 7, damage: [110, 140], first: 5, travel: 0.4 } }),
@@ -143,14 +141,14 @@ export const DUNGEONS: DungeonDef[] = [
       },
       {
         id: 'anvil', name: 'Room 2 · Anvil Hall',
-        tip: 'The golems hit slowly but very hard. Slag Wave hits everyone.',
+        tip: 'Golems hit slowly but hard.',
         aoe: { name: 'Slag Wave', every: 9, damage: [50, 75], first: 6, warnAt: 2 },
         enemies: [golem(3), golem(3.2)],
       },
       {
         id: 'kragg', name: 'Boss · Overseer Kragg', boss: true,
-        tip: 'Hammerfall has a short wind-up, so be ready. Molten Floor burns everyone.',
-        spellTips: { shield: 'Ward Brom as soon as Hammerfall starts.' },
+        tip: 'Hammerfall has a short wind-up.',
+        spellTips: { shield: 'Ward Brom when it starts.' },
         aoe: { name: 'Molten Floor', every: 10, damage: [60, 80], first: 8, warnAt: 2 },
         enemies: [{
           kind: 'overseer', name: 'Overseer Kragg', hp: 3900, xp: 250, hit: [110, 140], every: 2.2,
@@ -164,17 +162,16 @@ export const DUNGEONS: DungeonDef[] = [
     minLevel: 12, maxLevel: 17, level: 13,
     theme: { wall: '#16241a', brick: '#1d3022', mortar: '#0d1710', floorA: '#2b3a25', floorB: '#253320', edge: '#0a120a', flame: '#ffd56a', glow: '#e8c050' },
     rooms: [
-      { id: 'den', name: 'Room 1 · Wolf Den', tip: 'A pack of four: lots of small, fast hits on Brom.', enemies: [wolf(1.4), wolf(1.5), wolf(1.3), wolf(1.45)] },
+      { id: 'den', name: 'Room 1 · Wolf Den', tip: 'Four wolves, fast hits.', enemies: [wolf(1.4), wolf(1.5), wolf(1.3), wolf(1.45)] },
       {
         id: 'grove', name: 'Room 2 · Bramble Grove',
         tip: 'Thorn Volley hits everyone.',
-        spellTips: { renew: 'Put Renewal on the party before it lands.' },
         aoe: { name: 'Thorn Volley', every: 7, damage: [55, 80], first: 5, warnAt: 2 },
         enemies: [treant(2.4), treant(2.5), treant(2.3)],
       },
       {
         id: 'thornback', name: 'Boss · The Elder Thornback', boss: true,
-        tip: 'Everything at once: Uproot on Brom, Thorn Spit on the party and Thorn Volley on everyone.',
+        tip: 'Uproot hits Brom hard.',
         aoe: { name: 'Thorn Volley', every: 11, damage: [50, 70], first: 9, warnAt: 2 },
         enemies: [{
           kind: 'thornback', name: 'The Elder Thornback', hp: 4000, xp: 300, hit: [105, 135], every: 2.2,
@@ -189,10 +186,10 @@ export const DUNGEONS: DungeonDef[] = [
     minLevel: 15, maxLevel: 20, level: 16,
     theme: { wall: '#1a2233', brick: '#222c40', mortar: '#101624', floorA: '#2d3a52', floorB: '#283449', edge: '#0a0e18', flame: '#9fe0ff', glow: '#7fc8ff' },
     rooms: [
-      { id: 'gate', name: 'Room 1 · Frozen Gate', tip: 'Ice Trolls hit Brom hard and often.', enemies: [troll(2.1), troll(2), troll(2.2)] },
+      { id: 'gate', name: 'Room 1 · Frozen Gate', tip: 'Ice Trolls hit hard.', enemies: [troll(2.1), troll(2), troll(2.2)] },
       {
         id: 'winds', name: 'Room 2 · Hall of Winds',
-        tip: 'The wisps throw Frostbolts at the party, and Biting Wind hits everyone.',
+        tip: 'Wisps throw Frostbolts at the party.',
         aoe: { name: 'Biting Wind', every: 8, damage: [50, 70], first: 6, warnAt: 2 },
         enemies: [
           wisp(2, { bolt: { name: 'Frostbolt', every: 6, damage: [110, 140], first: 3, travel: 0.4 } }),
@@ -202,7 +199,7 @@ export const DUNGEONS: DungeonDef[] = [
       },
       {
         id: 'hrimvale', name: 'Boss · Queen Hrimvale', boss: true,
-        tip: 'Glacial Spike on Brom, Frostbolts on the party, Blizzard on everyone. Spend mana carefully.',
+        tip: 'Glacial Spike hits Brom hard.',
         aoe: { name: 'Blizzard', every: 12, damage: [55, 75], first: 9, warnAt: 2 },
         enemies: [{
           kind: 'queen', name: 'Queen Hrimvale', hp: 4200, xp: 400, hit: [110, 140], every: 2,

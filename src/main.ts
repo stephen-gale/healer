@@ -58,10 +58,9 @@ function startRoom() {
   const entered = enterRoom(run, healPower(profile.equipped, run.level));
   run = entered.run;
   mount(entered.combat, 0);
-  const d = runDungeon(run);
   const tip = tipFor(entered.combat.room, entered.combat.known);
-  roomTip = run.room === 0 ? `${d.name} (levels ${d.minLevel}–${d.maxLevel}). ${tip}` : tip;
-  tipUntil = now() + (run.room === 0 ? 9 : 7);
+  roomTip = tip;
+  tipUntil = now() + 6;
   saveRun(run, combat, target); markSaved();
 }
 
@@ -90,11 +89,10 @@ function pause(title = 'Paused') {
   saveRun(run, combat, target); markSaved();
   const c = combat!;
   const left = c.enemies.filter(e => !e.dead).length;
-  menu(`<h2>${title}</h2><p>${runDungeon(run).name}<br>${c.room.name}<br>${left} ${left === 1 ? 'enemy' : 'enemies'} left · ${run.totals.xp + c.stats.xp} XP this run</p>
-    <p class="hint">The fight is frozen until you carry on.</p>`, [
+  menu(`<h2>${title}</h2><p>${c.room.name} · ${left} left</p>`, [
     { id: 'go', label: 'Resume', onGo: () => { paused = false; } },
     { id: 'book', label: 'Spellbook', onGo: () => spellbook(c.level, () => { paused = false; pause(title); }), kind: 'alt' },
-    { id: 'inv', label: 'Inventory', onGo: () => inventory(c.level, () => { paused = false; pause(title); }, 'Gear changes apply from the next room.'), kind: 'alt' },
+    { id: 'inv', label: 'Inventory', onGo: () => inventory(c.level, () => { paused = false; pause(title); }, 'Changes apply next room.'), kind: 'alt' },
     { id: 'alt', label: 'Give up the run', onGo: () => { paused = false; if (combat) { const r = concede(combat); combat = r.state; handle(r.events); } }, kind: 'alt' },
   ]);
 }
@@ -141,23 +139,23 @@ function handle(events: GameEvent[]) {
         floatText(e.target, 'DIED', '#ff4040');
         if (combat.party.every(m => m.hp <= 0)) break;
         const next = combat.party[aggroTarget(combat)].def.name;
-        if (e.target === HEALER) warn('You have fallen. Your party fights on, but nobody can heal them now.', 9999);
-        else if (e.target === TANK) warn(`${combat.party[TANK].def.name} has fallen! The enemies turn on ${next}, who has no armour.`, 4);
+        if (e.target === HEALER) warn('You have fallen.', 9999);
+        else if (e.target === TANK) warn(`${combat.party[TANK].def.name} has fallen! The enemies turn on ${next}.`, 4);
         else if (combat.party[TANK].hp <= 0 && combat.party[HEALER].hp > 0) warn(`The enemies turn on ${next}!`, 2.5);
         break;
       }
       case 'rejected':
-        if (e.reason === 'fallen') warn("You've fallen and can't cast. Your party fights on without you.", 2);
-        if (e.reason === 'dead') warn(`${combat.party[target].def.name} is dead. Tap someone else to target them.`, 1.5);
-        if (e.reason === 'locked') warn(`${combat.party[target].def.name} has Frayed Soul and can't be warded yet. Heals still work.`, 1.5);
-        if (e.reason === 'oom') warn('Not enough mana! Stop casting for a few seconds to regenerate faster.', 1.5); break;
+        if (e.reason === 'fallen') warn("You've fallen.", 2);
+        if (e.reason === 'dead') warn(`${combat.party[target].def.name} is dead.`, 1.5);
+        if (e.reason === 'locked') warn(`${combat.party[target].def.name} has Frayed Soul.`, 1.5);
+        if (e.reason === 'oom') warn('Not enough mana.', 1.5); break;
       case 'enemyCastStart': {
         const on = combat.party[aggroTarget(combat)].def.name;
-        warn(`⚠ ${combat.enemies[e.enemy].def.name} is winding up ${e.name} on ${on}!${combat.known.includes('shield') ? ' Ward them now.' : ''}`, e.duration);
+        warn(`⚠ ${e.name} on ${on}!`, e.duration);
         break;
       }
       // Warnings only suggest spells you know.
-      case 'aoeWarning': warn(`${e.name} incoming! ${combat.known.includes('renew') ? 'Get Renewal on people now.' : 'Top people up now.'}`, e.in); break;
+      case 'aoeWarning': warn(`${e.name} incoming!`, e.in); break;
       case 'outcome': { const done = combat; setTimeout(() => finish(done), 400); break; }
     }
   }
@@ -188,15 +186,14 @@ function finish(done: CombatState) {
   const again = { label: 'Home', onGo: home };
   if (run.ended === 'wiped') {
     const gaveUp = done.party.some(m => m.hp > 0);
-    const who = gaveUp ? 'You gave up the run.' : 'The whole party has fallen.';
-    overlay(`<h2>${gaveUp ? 'Run abandoned' : 'Party wiped'}</h2><p>${who} The run is over, but you keep the XP and loot you earned.</p>${xpHtml()}${lootHtml(runLoot, 'Loot this run')}${statsHtml(done.stats)}`, 'Start a new run', startRun, again);
+    overlay(`<h2>${gaveUp ? 'Run abandoned' : 'Party wiped'}</h2>${xpHtml()}${lootHtml(runLoot, 'Loot this run')}${statsHtml(done.stats)}`, 'Start a new run', startRun, again);
   } else if (run.ended === 'won') {
     const boss = done.enemies[0].def.name;
-    overlay(`<h2>${boss} defeated!</h2><p>${runDungeon(run).name} is cleared. Your party lives to loot another day.</p>${xpHtml()}${lootHtml(runLoot, 'Loot this run')}${statsHtml(run.totals)}`, 'Home', home);
+    overlay(`<h2>${boss} defeated!</h2>${xpHtml()}${lootHtml(runLoot, 'Loot this run')}${statsHtml(run.totals)}`, 'Home', home);
   } else {
     const next = runDungeon(run).rooms[run.room];
-    overlay(`<h2>Room cleared!</h2>${done.party.some(m => m.hp <= 0) ? '<p>The fallen are back on their feet: everyone starts the next room at full health.</p>' : ''}${xpHtml()}${lootHtml(done.loot)}${statsHtml(done.stats)}`,
-      `Enter ${next.name.split(' · ')[0]}`, startRoom, { label: 'Leave with your XP', onGo: leave });
+    overlay(`<h2>Room cleared!</h2>${xpHtml()}${lootHtml(done.loot)}${statsHtml(done.stats)}`,
+      `Enter ${next.name.split(' · ')[0]}`, startRoom, { label: 'Leave with your XP and loot', onGo: leave });
   }
 }
 
@@ -206,7 +203,7 @@ function leave() {
   clearRunSave();
   profile = setLifetime(profile, foldRun(profile.lifetime, run, runDeaths));
   saveProfile(profile); markSaved();
-  overlay(`<h2>Run finished</h2><p>You lead the party out of ${runDungeon(run).name}. The XP you earned is yours to keep.</p>
+  overlay(`<h2>Run finished</h2>
     ${levelHtml(profile.xp, run.totals.xp)}${lootHtml(runLoot, 'Loot this run')}${statsHtml(run.totals)}`, 'Home', home);
 }
 
@@ -224,14 +221,9 @@ function startRun(chosen?: DungeonDef) {
 }
 
 const HOW_TO_PLAY = `<details class="how"><summary>How to play</summary><ul>
-  <li>Your party fights on its own. Your only job is to keep them alive.</li>
-  <li><b>Tap a party member</b> to target them, then <b>tap a spell</b> to cast it on them. Your target stays selected.</li>
-  <li>The run ends only if the <b>whole party</b> falls. Lose the tank and the enemies tear through the damage dealers; fall yourself and nobody heals them.</li>
-  <li>Mana regenerates slowly while you're casting and <b class="manaword">5× faster</b> after 4 seconds without casting. Only heal when it counts.</li>
-  <li>Each run is a dungeon: 2 rooms and a boss. Start run picks a dungeon for your level.</li>
-  <li>You learn spells and higher ranks as you level up, like visiting your class trainer. Arrange them in the <b>Spellbook</b>: any rank in any of your six slots.</li>
-  <li>Every kill earns XP, and <b>you always keep it</b>, win or wipe. Higher dungeons give more.</li>
-  <li>Leaving the game pauses it. Your run is saved as you go.</li></ul></details>`;
+  <li>Tap a party member, then a spell.</li>
+  <li>Mana comes back <b class="manaword">5× faster</b> after 4 seconds without casting.</li>
+  <li>The run ends if the whole party falls.</li></ul></details>`;
 
 function home() {
   combat = null;
@@ -242,13 +234,13 @@ function home() {
   const last = profile.lastDungeon ? dungeonById(profile.lastDungeon) : null;
   const d = last ?? dungeonForLevel(level);
   const choices = availableDungeons(level);
-  menu(`<h2 class="title">Dungeon Healer</h2><p>Five go in. You're the reason they come out.</p>
+  menu(`<h2 class="title">Dungeon Healer</h2>
     ${levelHtml(profile.xp)}`, [
     { id: 'start', label: last ? 'Run again' : 'Start run', sub: `${d.name} · levels ${d.minLevel}–${d.maxLevel}`, onGo: () => startRun(), kind: 'menu' },
-    ...(choices.length > 1 ? [{ id: 'select', label: 'Dungeon select', sub: `${choices.length} dungeons open to you`, onGo: dungeonSelect, kind: 'menu' as const }] : []),
-    { id: 'inv', label: 'Inventory', sub: `${profile.bag.length} in your bag`, onGo: () => inventory(levelFromXp(profile.xp).level, home), kind: 'menu' },
-    { id: 'book', label: 'Spellbook', sub: 'Set up your spell bar', onGo: () => spellbook(levelFromXp(profile.xp).level, home), kind: 'menu' },
-    { id: 'talents', label: 'Talents', sub: 'Spend talent points', onGo: talents, kind: 'menu' },
+    ...(choices.length > 1 ? [{ id: 'select', label: 'Dungeon select', onGo: dungeonSelect, kind: 'menu' as const }] : []),
+    { id: 'inv', label: 'Inventory', onGo: () => inventory(levelFromXp(profile.xp).level, home), kind: 'menu' },
+    { id: 'book', label: 'Spellbook', onGo: () => spellbook(levelFromXp(profile.xp).level, home), kind: 'menu' },
+    { id: 'talents', label: 'Talents', onGo: talents, kind: 'menu' },
     { id: 'stats', label: 'Stats', onGo: stats, kind: 'menu' },
     { id: 'settings', label: 'Settings', onGo: () => openSettings(home), kind: 'alt' },
   ], 'home');
@@ -259,11 +251,11 @@ function home() {
 function dungeonSelect() {
   const level = levelFromXp(profile.xp).level;
   const best = dungeonForLevel(level);
-  menu(`<h2>Dungeon select</h2><p class="hint">Your level: ${level}. Out-levelled dungeons are easy on you, but the fights take as long as ever.</p>`, [
+  menu(`<h2>Dungeon select</h2>`, [
     ...availableDungeons(level).reverse().map(dg => ({
       id: `dg-${dg.id}`,
       label: dg.name,
-      sub: `Levels ${dg.minLevel}–${dg.maxLevel}${dg.id === best.id ? ' · suggested' : level > dg.maxLevel ? ' · easy for you' : ''} · ${dg.blurb}`,
+      sub: `Levels ${dg.minLevel}–${dg.maxLevel}${dg.id === best.id ? ' · suggested' : ''}`,
       onGo: () => startRun(dg), kind: 'menu' as const,
     })),
     { id: 'back', label: 'Back', onGo: home, kind: 'alt' },
@@ -271,7 +263,7 @@ function dungeonSelect() {
 }
 
 function talents() {
-  menu(`<h2>Talents</h2><p>Spend talent points, earned with XP, on permanent upgrades that make every run stronger.</p>
+  menu(`<h2>Talents</h2>
     <div class="soon">Coming soon</div>`, [{ id: 'back', label: 'Back', onGo: home, kind: 'alt' }]);
 }
 
@@ -281,7 +273,7 @@ function stats() {
     ['Time in dungeons', formatDuration(account.timeInDungeons)],
   ];
   menu(`<h2>Stats</h2><div class="stats big">${rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>
-    <p class="hint">Time in dungeons counts every character on this device.</p>`,
+`,
     [{ id: 'back', label: 'Back', onGo: home, kind: 'alt' }]);
 }
 
@@ -356,9 +348,9 @@ if (saved?.combat) {
 } else if (saved) {
   run = saved.run;
   const next = runDungeon(run).rooms[run.room];
-  menu(`<h2>Welcome back</h2><p>Your run is waiting in ${runDungeon(run).name}, at ${next.name}.</p>${levelHtml(profile.xp, run.totals.xp)}`, [
+  menu(`<h2>Welcome back</h2><p>${runDungeon(run).name} · ${next.name}</p>${levelHtml(profile.xp, run.totals.xp)}`, [
     { id: 'go', label: `Enter ${next.name.split(' · ')[0]}`, onGo: startRoom },
-    { id: 'leave', label: 'Leave with your XP', onGo: leave, kind: 'alt' },
+    { id: 'leave', label: 'Leave with your XP and loot', onGo: leave, kind: 'alt' },
     { id: 'alt', label: 'Home', onGo: home, kind: 'alt' },
   ]);
 } else home();
