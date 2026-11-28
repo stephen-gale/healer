@@ -35,7 +35,13 @@ canvas{display:block;width:100%;aspect-ratio:240/150;image-rendering:pixelated}
 .hp .hot{position:absolute;left:5px;top:4px;font-size:13px;color:var(--heal);text-shadow:0 1px 0 #000}
 .fr.low{border-color:var(--hurt);animation:low .4s infinite alternate}
 @keyframes low{to{border-color:#5a1c1c}}
-.fr.dead{opacity:.4}.fr.dead .hp .f{width:0!important}
+.fr.dead{opacity:.4}
+/* Someone other than the tank has the enemies' attention. */
+.fr.aggro .nm small::after{content:' ⚔';color:#ff6a6a;font-family:system-ui,'Segoe UI Symbol',sans-serif}
+.fr.aggro{border-color:#a33}
+body.fallen .sp{opacity:.35;pointer-events:none}
+body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
+.fr.dead .hp .f{width:0!important}
 .fr.target{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 12px #f2a54155}
 .fr.target .nm::after{content:'◀';position:absolute;left:62px;top:12px;color:var(--gold);font-size:11px}
 .fr.casting{border-color:var(--heal);box-shadow:0 0 10px #5ee08a66 inset}

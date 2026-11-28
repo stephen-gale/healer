@@ -16,6 +16,22 @@ export const GCD = 1;
 export const CAST_RECOVERY = 0.3;
 /** Seconds between party attack animations. */
 export const ATTACK_ANIM = 1.2;
+/** Hits meant for the tank do this much more to anyone else: they have no armour. */
+export const NO_ARMOUR = 1.5;
+
+/**
+ * Who the enemies hit: the tank while he stands, then whoever has the most threat, which is the hardest-hitting
+ * damage dealer still alive, and you last.
+ */
+export function aggroTarget(s: CombatState): number {
+  if (s.party[TANK].hp > 0) return TANK;
+  const alive = s.party.map((m, i) => ({ m, i })).filter(({ m }) => m.hp > 0);
+  if (!alive.length) return TANK;
+  return alive.sort((a, b) => (a.i === HEALER ? 1 : 0) - (b.i === HEALER ? 1 : 0) || b.m.def.dps - a.m.def.dps)[0].i;
+}
+
+/** You can cast while you're alive. */
+export const healerAlive = (s: CombatState) => s.party[HEALER].hp > 0;
 
 export function createCombat(room: RoomDef, known: SpellId[], seed: number): CombatState {
   const s: CombatState = {
@@ -47,6 +63,7 @@ export function cast(state: CombatState, spell: SpellId, target: number): Result
   const m = s.party[target];
   const reject = (reason: Extract<GameEvent, { type: 'rejected' }>['reason']) => ({ state, events: [{ type: 'rejected', spell, reason } as GameEvent] });
   if (s.outcome) return reject('over');
+  if (!healerAlive(s)) return reject('fallen');
   if (!s.known.includes(spell)) return reject('unknown');
   if (!m || m.hp <= 0) return reject('dead');
   if (s.cast || s.gcd > 0) return reject('busy');
@@ -82,6 +99,7 @@ export function step(state: CombatState, dt = STEP): Result {
   for (const k of Object.keys(s.cooldowns) as SpellId[]) s.cooldowns[k] = Math.max(0, (s.cooldowns[k] ?? 0) - dt);
 
   // Your cast.
+  if (s.cast && !healerAlive(s)) s.cast = null;
   if (s.cast) {
     const def = SPELLS[s.cast.spell];
     s.cast.elapsed += dt;
@@ -130,7 +148,7 @@ export function step(state: CombatState, dt = STEP): Result {
     if (e.attackTimer <= 0 && !e.casting) {
       e.attackTimer = e.def.every;
       ev.push({ type: 'enemyAttack', enemy: ei });
-      damage(s, ev, TANK, roll(s, ...e.def.hit), e.def.name);
+      hitAggro(s, ev, roll(s, ...e.def.hit), e.def.name);
     }
     const big = e.def.big;
     if (big) {
@@ -140,7 +158,7 @@ export function step(state: CombatState, dt = STEP): Result {
           e.casting = null;
           e.bigTimer = big.every;
           ev.push({ type: 'bigHit', enemy: ei, name: big.name });
-          damage(s, ev, TANK, big.damage, big.name);
+          hitAggro(s, ev, big.damage, big.name);
         }
       } else {
         e.bigTimer -= dt;
@@ -152,7 +170,8 @@ export function step(state: CombatState, dt = STEP): Result {
       e.boltTimer -= dt;
       if (e.boltTimer <= 0) {
         e.boltTimer = bolt.every;
-        const pool = s.party.map((m, i) => ({ m, i })).filter(({ m, i }) => i !== TANK && m.hp > 0);
+        const alive = s.party.map((m, i) => ({ m, i })).filter(({ m }) => m.hp > 0);
+        const pool = alive.some(x => x.i !== TANK) ? alive.filter(x => x.i !== TANK) : alive;
         if (pool.length) {
           const { i } = pool[Math.floor(roll(s) * pool.length)];
           s.pending.push({ target: i, damage: roll(s, ...bolt.damage), delay: bolt.travel, source: bolt.name });
@@ -181,7 +200,8 @@ export function step(state: CombatState, dt = STEP): Result {
   }
 
   // Outcome.
-  if (s.party[TANK].hp <= 0 || s.party[HEALER].hp <= 0) s.outcome = 'wipe';
+  // Only the whole party falling is a wipe: without the tank or you, the rest fight on.
+  if (s.party.every(m => m.hp <= 0)) s.outcome = 'wipe';
   else if (s.enemies.every(e => e.dead)) s.outcome = 'clear';
   if (s.outcome) { s.cast = null; s.pending = []; ev.push({ type: 'outcome', outcome: s.outcome }); }
   return { state: s, events: ev };
@@ -195,6 +215,12 @@ export function concede(state: CombatState): Result {
   s.cast = null;
   s.pending = [];
   return { state: s, events: [{ type: 'outcome', outcome: 'wipe' }] };
+}
+
+/** A hit aimed at the tank: lands on whoever has aggro, harder if they aren't the tank. */
+function hitAggro(s: CombatState, ev: GameEvent[], raw: number, source: string) {
+  const t = aggroTarget(s);
+  damage(s, ev, t, t === TANK ? raw : raw * NO_ARMOUR, source);
 }
 
 function spend(s: CombatState, cost: number) {

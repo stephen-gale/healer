@@ -58,13 +58,18 @@ numbers live in `src/data/content.ts`. Update both together.
 
 | Room | Enemies | Hits | Specials |
 |---|---|---|---|
-| 1 · Goblin Warren | 3 × Goblin, 800 HP, 10 XP each | 45–65 every ~2 s | — |
-| 2 · Fungal Hollow | 3 × Sporeling, 900 HP, 10 XP each | 40–58 every ~2.2 s | Spore Burst: 55–80 to everyone every 7 s (first at 5 s, warning 2 s before) |
-| Boss · Gorvak the Crusher | 3600 HP, 100 XP | 85–115 every 2 s | Crushing Blow: 520 to the tank, 2.5 s wind-up, every 13 s (first at 8 s). Shadow Bolt: 150–200 to a random non-tank every 6.5 s (first at 4 s). |
+| 1 · Goblin Warren | 3 × Goblin, 800 HP, 10 XP each | 80–110 every ~2 s | — |
+| 2 · Fungal Hollow | 3 × Sporeling, 900 HP, 10 XP each | 65–90 every ~2.2 s | Spore Burst: 55–80 to everyone every 7 s (first at 5 s, warning 2 s before) |
+| Boss · Gorvak the Crusher | 3600 HP, 100 XP | 110–140 every 2 s | Crushing Blow: 520 to the tank, 2.5 s wind-up, every 13 s (first at 8 s). Shadow Bolt: 150–200 to a random non-tank every 6.5 s (first at 4 s). |
 
 ## Winning and losing
 
-- **Wipe:** the tank or you die. **The run ends**; the next run starts again from Room 1 with only Heal.
+- **Wipe:** the **whole party** is dead. **The run ends**; the next run starts again from Room 1 with only Heal.
+- **The tank falls:** the fight goes on. Enemies turn on whoever has the most threat: the hardest-hitting damage
+  dealer still standing (Ysolde, then Kestrel, then Fenn), and you last. Hits meant for the tank do **1.5×** to anyone
+  else (no armour), so damage dealers drop fast. Their frame shows ⚔ while they have aggro.
+- **You fall:** the party fights on, but nobody can heal them; spells are greyed out. A Heal being cast is lost.
+- After a clear, **everyone is revived at full health** (and you at full mana) for the next room.
 - **Clear:** every enemy is dead. Clearing the boss wins the run.
 
 ## Pause and saving
@@ -121,5 +126,5 @@ grow. Re-tune the formula if it starts to drag.
 
 `src/engine/combat.test.ts` plays each room 30 times with a simple healer bot (`src/engine/bot.ts`). The bot must clear
 each room at least 24 times, and a party with no healing must wipe. If a change breaks either, the room is too hard or
-too easy. Last measured (50 seeds): the bot cleared every room every time; with no healing, Room 1 was cleared 2 times
-out of 50 and the others never.
+too easy. Last measured (50 seeds, 28 Nov 2026, after "only a whole-party death is a wipe"): the bot cleared every room
+every time with nobody dying; with no healing, every room was a wipe every time.

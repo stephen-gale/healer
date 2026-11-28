@@ -1,7 +1,7 @@
 // The DOM around the scene: party frames, cast and mana bars, spell bar and the overlay screens.
 import { SPELLS, SPELL_ORDER } from '../data/content';
 import { MAX_LEVEL, levelFromXp } from '../data/levels';
-import { hotRemaining, isFocused } from '../engine/combat';
+import { aggroTarget, hotRemaining, isFocused } from '../engine/combat';
 import type { CombatState, CombatStats, SpellId } from '../engine/types';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
@@ -42,9 +42,11 @@ export function floatText(i: number, text: string, colour: string) {
 /** Redraw the HUD. `tip` is shown over the scene (empty hides it); `warn` styles it as a warning. */
 export function updateHud(s: CombatState, target: number, tip: string, warn: boolean) {
   const frames = document.querySelectorAll<HTMLElement>('.fr');
+  const aggro = aggroTarget(s);
   s.party.forEach((m, i) => {
     const el = frames[i];
     if (!el) return;
+    el.classList.toggle('aggro', i === aggro && i !== 0 && m.hp > 0);
     const pct = (m.hp / m.def.maxHp) * 100;
     const ab = Math.min((m.absorb / m.def.maxHp) * 100, 100 - pct);
     const f = $('.f', el);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HEALER, ROOMS, SPELLS, TANK } from '../data/content';
 import { autoPlay } from './bot';
-import { FOCUS_DELAY, MAX_MANA, REGEN_FAST, REGEN_SLOW, STEP, cast, concede, createCombat, step } from './combat';
+import { FOCUS_DELAY, MAX_MANA, NO_ARMOUR, REGEN_FAST, REGEN_SLOW, STEP, aggroTarget, cast, concede, createCombat, step } from './combat';
 import { SAVE_VERSION, parseRunSave } from '../data/runSave';
 import { enterRoom, finishRoom, maxRunXp, newRun } from './run';
 import { addXp, bossDefeated, parseProfile, runStarted } from '../data/profile';
@@ -107,12 +107,44 @@ describe('mana', () => {
 });
 
 describe('outcomes', () => {
-  it('wipes when the tank dies', () => {
-    expect(autoPlay(createCombat(ROOMS[0], ALL, 1), false).state.outcome).toBe('wipe');
-  });
-  it('wipes when the healer dies', () => {
-    const s = run(hurt(createCombat(ROOMS[1], ALL, 1), HEALER, 1), 8);
+  it('without healing, the whole party falls', () => {
+    const s = autoPlay(createCombat(ROOMS[0], ALL, 1), false).state;
     expect(s.outcome).toBe('wipe');
+    expect(s.party.every(m => m.hp <= 0)).toBe(true);
+  });
+  it('when the tank falls, the fight goes on and enemies hit the top damage dealer harder', () => {
+    let s = hurt(createCombat(ROOMS[0], ALL, 1), TANK, 0);
+    expect(aggroTarget(s)).toBe(2); // Ysolde, the mage, does the most damage
+    s = run(s, 2.5);
+    expect(s.outcome).toBeNull();
+    const mageHits = autoPlay(hurt(createCombat(ROOMS[0], ALL, 1), TANK, 0), false).events
+      .filter(e => e.type === 'damage' && e.target === 2 && e.source === 'Goblin') as { amount: number }[];
+    expect(Math.min(...mageHits.map(h => h.amount))).toBeGreaterThanOrEqual(Math.round(80 * NO_ARMOUR));
+  });
+  it('aggro falls to you last', () => {
+    let s = createCombat(ROOMS[0], ALL, 1);
+    for (const i of [0, 1, 2, 3]) s = hurt(s, i, 0);
+    expect(aggroTarget(s)).toBe(HEALER);
+  });
+  it('when you fall, the party fights on but you can\'t cast', () => {
+    let s = hurt(createCombat(ROOMS[0], ALL, 1), HEALER, 0);
+    expect(cast(s, 'heal', TANK).events[0]).toMatchObject({ reason: 'fallen' });
+    s = run(s, 3);
+    expect(s.outcome).toBeNull();
+    expect(s.enemies[0].hp).toBeLessThan(800);
+  });
+  it('a Heal being cast stops if you fall', () => {
+    let s = cast(createCombat(ROOMS[0], ALL, 1), 'heal', TANK).state;
+    s = run(hurt(s, HEALER, 0), 1.6);
+    expect(s.cast).toBeNull();
+    expect(s.stats.healing).toBe(0);
+  });
+  it('the next room starts with everyone alive at full health', () => {
+    const { run: r, combat } = enterRoom(newRun(3));
+    const done = structuredClone(combat);
+    done.party[0].hp = 0; done.party[4].hp = 0; done.outcome = 'clear';
+    const next = enterRoom(finishRoom(r, done)).combat;
+    expect(next.party.every(m => m.hp === m.def.maxHp)).toBe(true);
   });
   it('clears when every enemy is dead', () => {
     const s = createCombat(ROOMS[0], ALL, 1);

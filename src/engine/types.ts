@@ -126,7 +126,7 @@ export interface CombatState {
   outcome: Outcome | null;
 }
 
-export type RejectReason = 'busy' | 'oom' | 'cooldown' | 'locked' | 'dead' | 'unknown' | 'over';
+export type RejectReason = 'busy' | 'oom' | 'cooldown' | 'locked' | 'dead' | 'fallen' | 'unknown' | 'over';
 
 export type GameEvent =
   | { type: 'damage'; target: number; amount: number; absorbed: number; source: string }

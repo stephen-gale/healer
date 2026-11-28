@@ -16,7 +16,7 @@ The game opens on the home screen: **Start run**, **Talents** (coming soon) and 
 
 
 - **Tap a party member** to target them, then **tap a spell** to cast it on them. Your target stays selected, and each room starts with the tank targeted.
-- If **Brom (the tank)** or **you** die, the party wipes. If a damage dealer dies, the party just kills more slowly.
+- A wipe is the **whole party** dying. If Brom (the tank) falls, the enemies plough through the damage dealers, who have no armour. If you fall, the party fights on without healing. Clear the room and everyone is back at full health.
 - **Mana:** it comes back slowly while you're casting and about **5× faster** once you've gone 4 seconds without casting. Only heal when it counts.
 - After each room you see your stats, including **overhealing %**, which shows how efficiently you healed.
 - **A wipe ends the run.** Every kill earns XP (10 per mob, 100 for the boss), and you keep it whether you win or wipe.

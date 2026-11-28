@@ -9,7 +9,7 @@ const can = (s: CombatState, spell: SpellId) =>
 
 /** The bot's choice this moment, if any. */
 export function botChoice(s: CombatState): { spell: SpellId; target: number } | null {
-  if (s.cast || s.gcd > 0) return null;
+  if (s.cast || s.gcd > 0 || s.party[4].hp <= 0) return null;
   const alive = s.party.map((m, i) => ({ m, i, pct: m.hp / m.def.maxHp })).filter(x => x.m.hp > 0);
   const tank = s.party[TANK];
   const bigComing = s.enemies.some(e => e.casting);

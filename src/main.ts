@@ -4,7 +4,8 @@ import '@fontsource/pixelify-sans/latin-700.css';
 import '@fontsource/silkscreen/latin-400.css';
 import './ui/style.css';
 import { ROOMS, SPELLS } from './data/content';
-import { STEP, cast, concede, step } from './engine/combat';
+import { STEP, aggroTarget, cast, concede, step } from './engine/combat';
+import { HEALER, TANK } from './data/content';
 import { newSeed } from './engine/rng';
 import { enterRoom, finishRoom, maxRunXp, newRun, type RunState } from './engine/run';
 import { addXp, bossDefeated, loadProfile, runStarted, saveProfile } from './data/profile';
@@ -92,8 +93,17 @@ function handle(events: GameEvent[]) {
         break;
       case 'heal': floatText(e.target, e.amount > 0 ? `+${Math.round(e.amount)}` : 'overheal', e.amount > 0 ? '#5ee08a' : '#8a8f99'); break;
       case 'enemyDied': showXp(); break;
-      case 'death': floatText(e.target, 'DIED', '#ff4040'); break;
+      case 'death': {
+        floatText(e.target, 'DIED', '#ff4040');
+        if (combat.party.every(m => m.hp <= 0)) break;
+        const next = combat.party[aggroTarget(combat)].def.name;
+        if (e.target === HEALER) warn('You have fallen. Your party fights on, but nobody can heal them now.', 9999);
+        else if (e.target === TANK) warn(`${combat.party[TANK].def.name} has fallen! The enemies turn on ${next}, who has no armour.`, 4);
+        else if (combat.party[TANK].hp <= 0 && combat.party[HEALER].hp > 0) warn(`The enemies turn on ${next}!`, 2.5);
+        break;
+      }
       case 'rejected':
+        if (e.reason === 'fallen') warn("You've fallen and can't cast. Your party fights on without you.", 2);
         if (e.reason === 'dead') warn(`${combat.party[target].def.name} is dead. Tap someone else to target them.`, 1.5);
         if (e.reason === 'locked') warn(`${combat.party[target].def.name} has Weakened Soul and can't be shielded yet. Heals still work.`, 1.5);
         if (e.reason === 'oom') warn('Not enough mana! Stop casting for a few seconds to regenerate faster.', 1.5); break;
@@ -119,16 +129,16 @@ function finish(done: CombatState) {
   saveProfile(profile);
   const again = { label: 'Home', onGo: home };
   if (run.ended === 'wiped') {
-    const who = done.party[0].hp <= 0 ? `${done.party[0].def.name}, your tank, has fallen.`
-      : done.party[4].hp <= 0 ? 'You died, and nobody heals the healer.' : 'You gave up the run.';
-    overlay(`<h2>${who === 'You gave up the run.' ? 'Run abandoned' : 'Party wiped'}</h2><p>${who} The run is over, but you keep the XP you earned.</p>${xpHtml()}${statsHtml(done.stats)}`, 'Start a new run', startRun, again);
+    const gaveUp = done.party.some(m => m.hp > 0);
+    const who = gaveUp ? 'You gave up the run.' : 'The whole party has fallen.';
+    overlay(`<h2>${gaveUp ? 'Run abandoned' : 'Party wiped'}</h2><p>${who} The run is over, but you keep the XP you earned.</p>${xpHtml()}${statsHtml(done.stats)}`, 'Start a new run', startRun, again);
   } else if (run.ended === 'won') {
     const boss = done.enemies[0].def.name;
     overlay(`<h2>${boss} defeated!</h2><p>The dungeon is cleared. Your party lives to loot another day.</p>${xpHtml()}${statsHtml(run.totals)}`, 'Start a new run', startRun, again);
   } else {
     const next = ROOMS[run.room];
     const learn = next.unlock && !run.known.includes(next.unlock) ? SPELLS[next.unlock] : null;
-    overlay(`<h2>Room cleared!</h2>${xpHtml()}${statsHtml(done.stats)}${learn ? `<div class="newspell"><b>New spell: ${learn.name}</b><p>${learn.learnText}</p></div>` : ''}`,
+    overlay(`<h2>Room cleared!</h2>${done.party.some(m => m.hp <= 0) ? '<p>The fallen are back on their feet: everyone starts the next room at full health.</p>' : ''}${xpHtml()}${statsHtml(done.stats)}${learn ? `<div class="newspell"><b>New spell: ${learn.name}</b><p>${learn.learnText}</p></div>` : ''}`,
       `Enter ${next.name.split(' · ')[0]}`, startRoom);
   }
 }
@@ -144,7 +154,7 @@ function startRun() {
 const HOW_TO_PLAY = `<details class="how"><summary>How to play</summary><ul>
   <li>Your party fights on its own. Your only job is to keep them alive.</li>
   <li><b>Tap a party member</b> to target them, then <b>tap a spell</b> to cast it on them. Your target stays selected.</li>
-  <li>If the <b>tank</b> or <b>you</b> die, the party wipes and the run ends.</li>
+  <li>The run ends only if the <b>whole party</b> falls. Lose the tank and the enemies tear through the damage dealers; fall yourself and nobody heals them.</li>
   <li>Mana regenerates slowly while you're casting and <b class="manaword">5× faster</b> after 4 seconds without casting. Only heal when it counts.</li>
   <li>Clear 2 rooms and a boss, learning a new spell after each room.</li>
   <li>Every kill earns XP (up to ${maxRunXp()} a run), and <b>you always keep it</b>, win or wipe.</li>
@@ -192,6 +202,7 @@ function loop(ts: number) {
   if (combat) {
     // A warning beats the room's tip, which shows for the first few seconds of each room.
     const warning = now() < warnUntil;
+    document.body.classList.toggle('fallen', combat.party[HEALER].hp <= 0 && !combat.outcome);
     updateHud(combat, target, warning ? warnText : now() < tipUntil ? combat.room.tip : '', warning);
   }
   requestAnimationFrame(loop);
