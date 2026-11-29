@@ -1,6 +1,7 @@
-// Character: your attributes, what you wear in each slot and everything in your bag. Tap a bag item to compare it with
-// what you wear, then Equip or Discard it; tap a worn item to take it off. Changes save as you make them.
+// Character: you in the middle with your six gear slots around you, then your attributes and bag. Tap a bag item to
+// compare it with what you wear, then Equip or Discard it; tap a worn slot to take its item off. Changes save as you make them.
 import { iconSvg, itemIcon } from './icons';
+import { drawDoll } from './sprites';
 import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, gearAttrs, gearFeel, itemLevel, gearMods, gearScore } from '../data/items';
 import { type Profile, discard, equip, unequip } from '../data/profile';
 import type { Attr, Item, Mods, Slot } from '../engine/types';
@@ -19,6 +20,10 @@ function diffLine(i: Item, worn: Item | null) {
     .map(([a, d]) => `<b class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d)} ${ATTR_INFO[a].short}</b>`);
   return parts.length ? parts.join(' ') : 'same as worn';
 }
+
+/** Slots down each side of the paper doll. */
+const LEFT: Slot[] = ['head', 'shoulders', 'chest'];
+const RIGHT: Slot[] = ['weapon', 'hands', 'feet'];
 
 const MOD: Record<Attr, keyof Mods> = { spr: 'regen', int: 'mana', sp: 'heal', hst: 'haste', crt: 'crit' };
 
@@ -41,34 +46,41 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
     const fromGear = gearAttrs(p.equipped);
     const pk = picked;
     const pickedItem = pk?.from === 'bag' ? p.bag.find(i => i.id === pk.id) ?? null : pk?.from === 'worn' ? p.equipped[pk.slot] : null;
-    const worn = SLOTS.map(s => {
-      const i = p.equipped[s];
-      const on = picked?.from === 'worn' && picked.slot === s;
-      return `<button class="irow${on ? ' held' : ''}${i ? '' : ' empty'}" data-slot="${s}">
-        ${i ? itemIcon(i) : '<span class="icof empty"></span>'}<span class="itx"><span class="islot">${SLOT_INFO[s].label}</span>
-        ${i ? `${itemHtml(i)}<small>${statsLine(i)} · ilvl ${itemLevel(i)}</small>` : '<small>Empty</small>'}</span></button>`;
-    }).join('');
+    // Paper doll: you in the middle, three slots each side (as in WoW's character pane).
+    const tile = (sl: Slot) => {
+      const i = p.equipped[sl];
+      const on = picked?.from === 'worn' && picked.slot === sl;
+      const cmp = pickedItem && picked?.from === 'bag' && pickedItem.slot === sl;
+      return `<button class="dslot${on ? ' held' : ''}${cmp ? ' cmp' : ''}" data-slot="${sl}" aria-label="${SLOT_INFO[sl].label}">
+        ${i ? itemIcon(i) : '<span class="icof empty"></span>'}<small>${SLOT_INFO[sl].label}</small></button>`;
+    };
+    const wornInfo = pickedItem && picked?.from === 'worn'
+      ? `<div class="dinfo">${itemHtml(pickedItem)}<small>${statsLine(pickedItem)} · ilvl ${itemLevel(pickedItem)}</small>
+        <button class="btn alt small" id="iunequip">Take off</button></div>` : '';
     const bag = p.bag.length ? p.bag.map(i => {
       const on = picked?.from === 'bag' && picked.id === i.id;
       const cur = p.equipped[i.slot];
       return `<button class="irow${on ? ' held' : ''}" data-id="${esc(i.id)}">
         ${itemIcon(i)}<span class="itx"><span class="islot">${SLOT_INFO[i.slot].label}</span>${itemHtml(i)}
-        <small>${statsLine(i)} · ilvl ${itemLevel(i)}${on ? `<br>${diffLine(i, cur)}` : ''}</small></span></button>`;
+        <small>${statsLine(i)} · ilvl ${itemLevel(i)}${on ? `<br>${diffLine(i, cur)}` : ''}</small></span></button>
+        ${on ? `<div class="bactions"><button class="btn main small" id="iequip">Equip</button><button class="btn alt small" id="idiscard">Discard</button></div>` : ''}`;
     }).join('') : '<p class="hint">Empty</p>';
-    let actions = '';
-    if (pickedItem && picked?.from === 'bag') actions = `<button class="btn main small" id="iequip">Equip</button><button class="btn alt small" id="idiscard">Discard</button>`;
-    if (pickedItem && picked?.from === 'worn') actions = `<button class="btn alt small" id="iunequip">Take off</button>`;
     const attrs = ATTRS.map(a => `<div class="attr"><b>${ATTR_INFO[a].name}</b><span class="n">${Math.round(totals[a])}</span>
       <span class="g${Math.round(fromGear[a]) ? '' : ' none'}">+${Math.round(fromGear[a])}</span><small>${ATTR_INFO[a].does} ${a === 'crt' ? (mods.crit * 100).toFixed(1).replace(/\.0$/, '') : Math.round(mods[MOD[a]] * 100)}%</small></div>`).join('');
     ov.innerHTML = `<div class="card inv"><h2>Character</h2>
+      <div class="doll"><div class="dcol">${LEFT.map(tile).join('')}</div>
+        <canvas class="dfig" width="28" height="30"></canvas>
+        <div class="dcol">${RIGHT.map(tile).join('')}</div></div>
+      ${wornInfo}
+      <h3>Attributes</h3>
       <div class="gear"><div class="attrs">${attrs}</div><span>Difficulty: <b>${gearFeel(gearScore(mods))}</b></span>${note ? `<small>${note}</small>` : ''}</div>
-      <h3>Wearing</h3><div class="ilist">${worn}</div>
-      <div class="bactions">${actions}</div>
       <h3>Bag (${p.bag.length})</h3><div class="ilist">${bag}</div>
       <div class="btns"><button class="btn main withico" id="idone">${iconSvg('tick')}<span class="lbl">Done</span></button></div></div>`;
     ov.hidden = false;
+    const fig = ov.querySelector<HTMLCanvasElement>('.dfig')!.getContext('2d')!;
+    drawDoll(fig, Object.fromEntries(SLOTS.map(sl => [sl, p.equipped[sl]?.rarity ?? null])));
 
-    ov.querySelectorAll<HTMLButtonElement>('.irow[data-slot]').forEach(el => el.addEventListener('click', () => {
+    ov.querySelectorAll<HTMLButtonElement>('.dslot[data-slot]').forEach(el => el.addEventListener('click', () => {
       const s = el.dataset.slot as Slot;
       picked = picked?.from === 'worn' && picked.slot === s || !get().equipped[s] ? null : { from: 'worn', slot: s };
       render();

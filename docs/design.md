@@ -47,6 +47,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-29 | Item level includes rarity (a blue outranks a green from the same dungeon) and alone sets an item's points: more points always means a higher item level. Renewal shows as pluses drifting along the health bar. Spells tapped slightly early are queued. Out-levelling kept as is (a level 9 clears Gorvak's Den with Renewal and a few Lesser Mend IIs). |
 | 2026-11-29 | Buttons that end a dungeon (Leave with your XP and loot, Give up the run) sit at the top of their screen, away from the spell bar; end-of-fight screens ignore taps for half a second. |
 | 2026-11-29 | Fifth attribute, Critical Strike: direct heals crit for 1.5× (5% base, 10% in full greens); Renewal and wards don't crit. Crits float bigger with a "!". |
+| 2026-11-29 | Character screen is a paper doll: you in the middle, wearing your gear in its rarity colours, with Helm, Shoulders, Robe down the left and Staff, Gloves, Boots down the right; attributes and bag below. |
 
 ## Spells: modelled on the WoW Priest
 

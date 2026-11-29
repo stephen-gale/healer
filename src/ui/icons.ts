@@ -189,7 +189,7 @@ const ITEM_MAPS: Record<Slot, string[]> = {
   hands: ['............', '..c.c.c.....', '..c.c.c.c...', '..ccccccc...', '..ccccccc...', '.cccccccc...', '.ccccccc....', '..cccccc....', '...tttt.....', '...dddd.....', '............', '............'],
   feet: ['............', '...cccc.....', '...cccc.....', '...cccc.....', '...cccc.....', '...cccc.....', '...ttttt....', '...cccccc...', '..ccccccccc.', '..ccccccccc.', '..dddddddddd', '............'],
 };
-const DYES: Record<Rarity, { c: string; d: string; t: string }> = {
+export const DYES: Record<Rarity, { c: string; d: string; t: string }> = {
   poor: { c: '#8a7a62', d: '#5a4e3e', t: '#6a6a6a' },
   common: { c: '#d8d2c4', d: '#9a9282', t: '#a8a8a8' },
   uncommon: { c: '#4aa04a', d: '#2a6a2a', t: '#c8b070' },

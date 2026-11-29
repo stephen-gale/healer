@@ -238,3 +238,16 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .lrow{display:flex;align-items:center;gap:8px;margin-top:5px}
 .lrow span{display:grid}
 .lrow small{color:var(--dim);font-size:11px}
+
+/* Character paper doll: slots down each side of you (tiles are 56 px, over the 44 px tap minimum). */
+.doll{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;gap:6px;margin:4px 0 6px}
+.dcol{display:grid;gap:8px}
+.dslot{font:inherit;display:grid;justify-items:center;gap:2px;padding:4px 0;background:none;border:2px solid transparent;border-radius:8px;cursor:pointer;color:var(--dim)}
+.dslot .icof .ico{width:34px;height:34px}
+.dslot .icof.empty{width:42px;height:42px}
+.dslot small{font-size:10px}
+.dslot.held{border-color:var(--gold);box-shadow:0 0 0 2px #f2a54155}
+.dslot.cmp{border-color:#5ee08a88;border-style:dashed}
+.dfig{width:140px;height:150px;justify-self:center;image-rendering:pixelated;background:radial-gradient(circle at 50% 60%,#f2d26b22,transparent 65%)}
+.dinfo{display:grid;justify-items:center;gap:4px;text-align:center;margin:0 0 4px}
+.dinfo small{font-size:11px;color:#b9aecb}

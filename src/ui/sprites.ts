@@ -1,6 +1,8 @@
 // Pixel-art sprite maps, palettes and drawing helpers.
 // Each map is a grid of characters: '.' is transparent, any other character indexes the palette.
-import type { ClassId, EnemyKind } from '../engine/types';
+import type { ClassId, EnemyKind, Rarity, Slot } from '../engine/types';
+import { RARITY, SLOTS } from '../data/items';
+import { DYES } from './icons';
 
 type SpriteMap = readonly string[];
 type Palette = Record<string, string>;
@@ -59,6 +61,38 @@ export function drawSprite(cx: CanvasRenderingContext2D, map: SpriteMap, pal: Pa
 
 export const drawMember = (cx: CanvasRenderingContext2D, cls: ClassId, x: number, y: number, over?: string) =>
   drawSprite(cx, HUMAN, CLASS_PAL[cls], x, y, 2, false, over);
+
+/** Where each worn item shows on the healer's 12 × 14 sprite: [column, row, palette key] (c cloth, d shade, t trim). */
+const GEAR_PIXELS: Record<Slot, [number, number, string][]> = {
+  head: [[3, 0, 't'], [4, 0, 'c'], [5, 0, 'c'], [6, 0, 'c'], [7, 0, 'c'], [8, 0, 't'], ...[2, 3, 4, 5, 6, 7, 8, 9].map(c => [c, 1, 'c'] as [number, number, string]),
+    [2, 2, 'c'], [3, 2, 'd'], [8, 2, 'd'], [9, 2, 'c'], [2, 3, 'c'], [9, 3, 'c'], [2, 4, 'd'], [3, 4, 'd'], [8, 4, 'd'], [9, 4, 'd']],
+  shoulders: [[1, 5, 't'], [2, 5, 'c'], [3, 5, 'c'], [8, 5, 'c'], [9, 5, 'c'], [10, 5, 't'], [1, 6, 'd'], [10, 6, 'd'], [2, 4, 'c'], [9, 4, 'c']],
+  chest: [...[5, 6, 7, 8, 9].flatMap(r => [[5, r, 't'], [6, r, 't']] as [number, number, string][]),
+    ...[9, 10, 11, 12].flatMap(r => [3, 4, 5, 6, 7, 8].map(c => [c, r, c === 3 || c === 8 ? 'd' : r === 12 ? 't' : 'c'] as [number, number, string]))],
+  hands: [[2, 8, 'c'], [9, 8, 'c'], [2, 7, 't'], [9, 7, 't']],
+  feet: [[3, 13, 'c'], [4, 13, 'c'], [7, 13, 'c'], [8, 13, 'c'], [3, 12, 'd'], [4, 12, 't'], [7, 12, 't'], [8, 12, 'd']],
+  weapon: [],
+};
+
+/** You, for the Character screen, wearing your gear in its rarity colours (on a 28 × 30 canvas). */
+export function drawDoll(cx: CanvasRenderingContext2D, worn: Partial<Record<Slot, Rarity | null>>) {
+  cx.clearRect(0, 0, cx.canvas.width, cx.canvas.height);
+  const robe = worn.chest ? DYES[worn.chest] : null;
+  // Without a robe you're in a plain undyed tunic.
+  const pal = robe ? { ...CLASS_PAL.healer, b: robe.c, a: robe.d, l: robe.d } : { ...CLASS_PAL.healer, b: '#9a8e78', a: '#7a705e', l: '#6a604e' };
+  const box = drawSprite(cx, HUMAN, pal, 13, 30, 2);
+  for (const slot of SLOTS) {
+    const r = worn[slot];
+    if (!r || slot === 'weapon') continue;
+    const dye = DYES[r];
+    for (const [c, row, k] of GEAR_PIXELS[slot]) { cx.fillStyle = dye[k as 'c' | 'd' | 't']; cx.fillRect(box.ox + c * 2, box.oy + row * 2, 2, 2); }
+  }
+  // A staff only if you carry one: wood, with a gem in its rarity colour.
+  if (worn.weapon) {
+    const rect = (col: string, x: number, y: number, w: number, h: number) => { cx.fillStyle = col; cx.fillRect(box.ox + x, box.oy + y, w, h); };
+    rect('#7a4a22', 21, 4, 2, 24); rect(DYES[worn.weapon].t, 20, 4, 4, 1); rect(RARITY[worn.weapon].colour, 20, 0, 4, 4); rect('#ffffffaa', 21, 1, 1, 1);
+  }
+}
 
 /** Each class's weapon, drawn over its sprite box. */
 export function drawWeapon(cx: CanvasRenderingContext2D, cls: ClassId, { ox, oy }: Box) {
