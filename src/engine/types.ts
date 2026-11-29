@@ -87,7 +87,7 @@ export type Slot = 'head' | 'shoulders' | 'chest' | 'weapon' | 'hands' | 'feet';
 export type Rarity = 'poor' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 
 /** Attributes: Spirit (mana regen), Intellect (max mana), Spell Power (healing), Haste (cast speed). */
-export type Attr = 'spr' | 'int' | 'sp' | 'hst';
+export type Attr = 'spr' | 'int' | 'sp' | 'hst' | 'crt';
 
 export interface Item {
   id: string;
@@ -110,6 +110,8 @@ export interface Mods {
   regen: number;
   /** Cast speed (Haste): cast times are divided by this. */
   haste: number;
+  /** Chance (0–1) a direct heal is critical, healing 1.5× (Critical Strike). Not a multiplier: 10% at par. */
+  crit: number;
 }
 
 /** Colours for a dungeon's backdrop. */
@@ -198,7 +200,7 @@ export type RejectReason = 'busy' | 'oom' | 'cooldown' | 'locked' | 'dead' | 'fa
 
 export type GameEvent =
   | { type: 'damage'; target: number; amount: number; absorbed: number; source: string }
-  | { type: 'heal'; target: number; amount: number; overheal: number; source: string }
+  | { type: 'heal'; target: number; amount: number; overheal: number; source: string; crit?: boolean }
   | { type: 'death'; target: number }
   | { type: 'castStart'; spell: SpellId; rank: number; target: number }
   | { type: 'castEnd'; spell: SpellId; rank: number; target: number }

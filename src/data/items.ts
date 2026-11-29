@@ -39,12 +39,13 @@ export const ilvlFor = (rarity: Rarity, level: number) => Math.max(1, level + RA
 /** An item's item level: higher always means at least as many points in the same slot. */
 export const itemLevel = (item: Pick<Item, 'rarity' | 'level'>) => ilvlFor(item.rarity, item.level);
 
-export const ATTRS: Attr[] = ['spr', 'int', 'sp', 'hst'];
+export const ATTRS: Attr[] = ['spr', 'int', 'sp', 'hst', 'crt'];
 export const ATTR_INFO: Record<Attr, { name: string; short: string; does: string }> = {
   spr: { name: 'Spirit', short: 'Spr', does: 'Mana regen' },
   int: { name: 'Intellect', short: 'Int', does: 'Max mana' },
   sp: { name: 'Spell Power', short: 'SP', does: 'Healing' },
   hst: { name: 'Haste', short: 'Hst', does: 'Cast speed' },
+  crt: { name: 'Critical Strike', short: 'Crit', does: 'Crit chance' },
 };
 
 /** Points per slot weight at item level 1; each item level adds 8% (so +9 item levels, a blue, is about double). */
@@ -57,12 +58,13 @@ export const budgetAt = (slot: Slot, ilvl: number) => Math.max(1, Math.round(SLO
 export const itemBudget = (slot: Slot, rarity: Rarity, level: number) => budgetAt(slot, ilvlFor(rarity, level));
 
 /** How many different attributes an item of a rarity spreads its points across. */
-export const ATTR_COUNT: Record<Rarity, [number, number]> = { poor: [1, 1], common: [1, 1], uncommon: [1, 2], rare: [2, 2], epic: [3, 3], legendary: [4, 4] };
+export const ATTR_COUNT: Record<Rarity, [number, number]> = { poor: [1, 1], common: [1, 1], uncommon: [1, 2], rare: [2, 2], epic: [3, 4], legendary: [5, 5] };
 
 /** Points per attribute a full green set of a level gives ("par"). */
 export const par = (level: number) => (TOTAL_WEIGHT * pointsAt(level)) / ATTRS.length;
 /** Your base attributes at a level, before gear: relative to par, Spell Power's base is smallest so gear moves it most. */
-const BASE_X: Record<Attr, number> = { sp: 4, int: 9, spr: 9, hst: 9 };
+// Critical Strike's base is smallest of all: with no gear you crit 5%, with full greens 10%.
+const BASE_X: Record<Attr, number> = { sp: 4, int: 9, spr: 9, hst: 9, crt: 1 };
 export const baseAttr = (a: Attr, level: number) => BASE_X[a] * par(level);
 
 export const itemPoints = (item: Item) => ATTRS.reduce((t, a) => t + (item.stats[a] ?? 0), 0);
@@ -71,7 +73,7 @@ export type Equipped = Record<Slot, Item | null>;
 
 /** Gear's points per attribute. */
 export function gearAttrs(equipped: Equipped): Record<Attr, number> {
-  const out = { spr: 0, int: 0, sp: 0, hst: 0 };
+  const out: Record<Attr, number> = { spr: 0, int: 0, sp: 0, hst: 0, crt: 0 };
   for (const s of SLOTS) { const i = equipped[s]; if (i) for (const a of ATTRS) out[a] += i.stats[a] ?? 0; }
   return out;
 }
@@ -79,20 +81,28 @@ export function gearAttrs(equipped: Equipped): Record<Attr, number> {
 /** Your attribute totals (base + gear) at a level. */
 export function attributes(equipped: Equipped, level: number): Record<Attr, number> {
   const g = gearAttrs(equipped);
-  return { spr: baseAttr('spr', level) + g.spr, int: baseAttr('int', level) + g.int, sp: baseAttr('sp', level) + g.sp, hst: baseAttr('hst', level) + g.hst };
+  return Object.fromEntries(ATTRS.map(a => [a, baseAttr(a, level) + g[a]])) as Record<Attr, number>;
 }
 
 /** An attribute's effect: 1 at par (full green set of your level). */
 const effect = (a: Attr, total: number, level: number) => total / (baseAttr(a, level) + par(level));
 
+/** Critical heal chance with a full green set of your level; a crit heals 1.5×. */
+export const CRIT_AT_PAR = 0.1;
+export const CRIT_HEAL = 1.5; // the engine uses the same number
+
 /** What your gear does in a fight, at your level. */
 export function gearMods(equipped: Equipped, level: number): Mods {
   const t = attributes(equipped, level);
-  return { heal: effect('sp', t.sp, level), mana: effect('int', t.int, level), regen: effect('spr', t.spr, level), haste: effect('hst', t.hst, level) };
+  return {
+    heal: effect('sp', t.sp, level), mana: effect('int', t.int, level), regen: effect('spr', t.spr, level), haste: effect('hst', t.hst, level),
+    crit: CRIT_AT_PAR * effect('crt', t.crt, level),
+  };
 }
 
 /** One number for how strong your gear makes your healing (1 = full green set): heal × a share of mana, regen, speed. */
-export const gearScore = (m: Mods) => m.heal * (0.5 + 0.25 * m.mana + 0.25 * m.regen) * (0.8 + 0.2 * m.haste);
+export const gearScore = (m: Mods) => m.heal * (0.5 + 0.25 * m.mana + 0.25 * m.regen) * (0.8 + 0.2 * m.haste) *
+  (1 + (CRIT_HEAL - 1) * m.crit) / (1 + (CRIT_HEAL - 1) * CRIT_AT_PAR);
 
 export type GearFeel = 'Hard' | 'Medium' | 'Easy' | 'Very easy';
 /** How dungeons of your level will feel with this gear. */
@@ -158,10 +168,11 @@ export function rollStats(slot: Slot, rarity: Rarity, level: number, r: () => nu
   return stats;
 }
 
-/** Even split of a budget across all four attributes (for test sets: no randomness). */
+/** Even split of a budget across all attributes (for test sets: no randomness). */
 function evenStats(slot: Slot, rarity: Rarity, level: number): Partial<Record<Attr, number>> {
   const b = itemBudget(slot, rarity, level), out: Partial<Record<Attr, number>> = {};
-  ATTRS.forEach((a, k) => (out[a] = Math.floor(b / 4) + (k < b % 4 ? 1 : 0)));
+  const n = ATTRS.length;
+  ATTRS.forEach((a, k) => (out[a] = Math.floor(b / n) + (k < b % n ? 1 : 0)));
   return out;
 }
 

@@ -143,7 +143,7 @@ function handle(events: GameEvent[]) {
         if (e.absorbed) floatText(e.target, `absorb ${e.absorbed}`, '#cfe3ff');
         if (e.amount) floatText(e.target, `-${e.amount}`, '#ff7070');
         break;
-      case 'heal': floatText(e.target, e.amount > 0 ? `+${Math.round(e.amount)}` : 'overheal', e.amount > 0 ? '#5ee08a' : '#8a8f99'); break;
+      case 'heal': floatText(e.target, e.amount > 0 ? `+${Math.round(e.amount)}${e.crit ? '!' : ''}` : 'overheal', e.amount > 0 ? '#5ee08a' : '#8a8f99', e.crit); break;
       case 'enemyDied': showXp(); break;
       case 'death': {
         floatText(e.target, 'DIED', '#ff4040');

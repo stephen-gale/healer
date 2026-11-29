@@ -4,7 +4,7 @@ import { autoPlay } from '../engine/bot';
 import { cast, createCombat, step } from '../engine/combat';
 import { enterRoom, lootLevel, newRun } from '../engine/run';
 import { MOB_DROP_CHANCE } from '../engine/loot';
-import { ATTRS, RARITIES, SLOTS, ilvlFor, STARTING_ROBE, fullSet, gearFeel, gearMods, gearScore, itemBudget, itemPoints, readItem, rollStats, startingGear } from './items';
+import { ATTRS, CRIT_AT_PAR, emptyEquipped, RARITIES, SLOTS, ilvlFor, STARTING_ROBE, fullSet, gearFeel, gearMods, gearScore, itemBudget, itemPoints, readItem, rollStats, startingGear } from './items';
 import { addLoot, discard, equip, parseProfile, unequip } from './profile';
 import type { Item } from '../engine/types';
 
@@ -18,7 +18,10 @@ describe('attributes', () => {
       expect(feel(fullSet('legendary', L), L)).toBe('Very easy');
     }
     const m = gearMods(fullSet('uncommon', 20), 20);
-    for (const v of Object.values(m)) expect(v).toBeCloseTo(1, 1);
+    const { crit, ...multipliers } = m;
+    for (const v of Object.values(multipliers)) expect(v).toBeCloseTo(1, 1);
+    expect(Math.abs(crit - CRIT_AT_PAR)).toBeLessThan(0.015); // even splits round a little off
+    expect(gearMods(emptyEquipped(), 20).crit).toBeCloseTo(CRIT_AT_PAR / 2, 2);
   });
   it('low gear has 1 or 2 points in one attribute; better gear spreads more points across more attributes', () => {
     let r = 0.37; const rnd = () => (r = (r * 9301 + 49297) % 233280 / 233280);
@@ -35,6 +38,19 @@ describe('attributes', () => {
     for (let k = 1; k < RARITIES.length; k++) expect(itemBudget('weapon', RARITIES[k], 10)).toBeGreaterThanOrEqual(itemBudget('weapon', RARITIES[k - 1], 10));
     expect(itemBudget('weapon', 'rare', 10)).toBeGreaterThan(itemBudget('weapon', 'uncommon', 10));
     expect(itemBudget('chest', 'rare', 15)).toBeGreaterThan(itemBudget('chest', 'rare', 5));
+  });
+  it('Critical Strike makes direct heals crit for 1.5× at its chance; Renewal never crits', () => {
+    const room = DUNGEONS[0].rooms[0];
+    let crits = 0, heals = 0, renewCrits = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const r = autoPlay(createCombat(room, spellsForLevel(10), seed, { party: 10, room: 1, mods: { crit: 0.3 } }));
+      for (const e of r.events) if (e.type === 'heal') {
+        if (e.source === 'renew') { if (e.crit) renewCrits++; } else { heals++; if (e.crit) crits++; }
+      }
+    }
+    expect(renewCrits).toBe(0);
+    expect(crits / heals).toBeGreaterThan(0.2);
+    expect(crits / heals).toBeLessThan(0.4);
   });
   it('a higher item level never means fewer points in the same slot; rarity raises item level', () => {
     for (const slot of SLOTS) for (const r1 of RARITIES) for (const r2 of RARITIES) for (let l1 = 1; l1 <= 20; l1++) for (let l2 = 1; l2 <= 20; l2++) {

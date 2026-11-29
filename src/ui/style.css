@@ -52,6 +52,8 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .fr.target{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 12px #f2a54155}
 .fr.target .nm::after{content:'◀';position:absolute;left:62px;top:12px;color:var(--gold);font-size:11px}
 .fr.casting{border-color:var(--heal);box-shadow:0 0 10px #5ee08a66 inset}
+.ft.crit{font-size:20px;color:#b8ffcf!important;animation:critup 1s ease-out forwards}
+@keyframes critup{0%{transform:translateY(0) scale(.6)}20%{transform:translateY(-4px) scale(1.35)}100%{transform:translateY(-22px) scale(1);opacity:0}}
 .ft{position:absolute;font:13px Silkscreen,monospace;pointer-events:none;animation:up .9s ease-out forwards;text-shadow:0 1px 0 #000;z-index:2}
 @keyframes up{from{transform:translateY(6px);opacity:1}to{transform:translateY(-18px);opacity:0}}
 #castbar{height:14px;margin:6px 0 4px;background:#0c0a12;border:1px solid var(--edge);border-radius:4px;position:relative;overflow:hidden}

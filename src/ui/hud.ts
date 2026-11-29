@@ -36,11 +36,11 @@ export function buildSpells(s: CombatState, bar: Hotbar, onPick: (slot: Slot) =>
     onPick({ spell: b.dataset.k as SpellId, rank: Number(b.dataset.rank) })));
 }
 
-export function floatText(i: number, text: string, colour: string) {
+export function floatText(i: number, text: string, colour: string, big = false) {
   const fr = document.querySelectorAll('.fr')[i];
   if (!fr) return;
   const d = document.createElement('div');
-  d.className = 'ft'; d.textContent = text; d.style.color = colour;
+  d.className = big ? 'ft crit' : 'ft'; d.textContent = text; d.style.color = colour;
   d.style.left = `${110 + Math.random() * 120}px`; d.style.top = '6px';
   fr.appendChild(d);
   setTimeout(() => d.remove(), 900);

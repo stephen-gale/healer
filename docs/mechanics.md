@@ -126,16 +126,17 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
 | Intellect (Int) | Max mana |
 | Spell Power (SP) | How much you heal and ward |
 | Haste (Hst) | Cast speed (cast times are divided by it) |
+| Critical Strike (Crit) | Chance a direct heal (Lesser Mend, Mend, Rapid Mend) crits for 1.5×: 5% with no gear, 10% in full greens of your level. Renewal and wards never crit, as in Classic |
 
 - **Item level** = the level it dropped at + its rarity's lift (grey −10, white −7, green 0, blue +9, purple +15,
   orange +20), at least 1. As in later WoW, a blue outranks a green from the same dungeon.
 - **Item points** = slot weight × 1.336 × 1.08^(item level − 1), rounded (at least 1): set only by slot and item level,
   so a higher item level never has fewer points in the same slot. Items saved under older rules are rescaled to their
   item level's points, keeping their mix (the starting robe stays at 1 Int). Poor and common items put
-  them in **one** attribute (1–2 points at low levels); uncommon in one or two; rare two; epic three; legendary all four.
+  them in **one** attribute (1–2 points at low levels); uncommon in one or two; rare two; epic three or four; legendary all five.
   Staves always include Spell Power.
 - **Your attributes** = a base from your level + your gear. "Par" is what a full green set of your level gives per
-  attribute; base Spell Power is 4 × par, the others 9 × par.
+  attribute; base Spell Power is 4 × par, Critical Strike 1 × par, the others 9 × par.
 - **Effect** of each attribute = your total ÷ (base + par): exactly **1× with a full green set of your level**, the
   balance every dungeon is tuned and tested at. Spell Power swings the most; the others about half as much.
 

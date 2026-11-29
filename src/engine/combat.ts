@@ -2,6 +2,8 @@
 // with no DOM and no clock. The UI calls step() with a fixed timestep and plays the events.
 import { HEALER, PARTY, SPELLS, TANK } from '../data/content';
 import { roll } from './rng';
+/** A critical heal heals this much more (kept here so the engine doesn't depend on item data). */
+const CRIT_HEAL = 1.5;
 import { power, scaleMember, scaleRoom } from './scaling';
 import { rankAt, spellRank } from './ranks';
 import { rollDrop } from './loot';
@@ -52,7 +54,7 @@ export function createCombat(baseRoom: RoomDef, known: SpellId[], seed: number, 
   const room = scaleRoom(baseRoom, roomPower);
   const level = levels.party ?? 1;
   const yourPower = power(level);
-  const mods: Mods = { heal: 1, mana: 1, regen: 1, haste: 1, ...levels.mods };
+  const mods: Mods = { heal: 1, mana: 1, regen: 1, haste: 1, crit: 0, ...levels.mods };
   const maxMana = Math.round(MAX_MANA * yourPower * mods.mana);
   const s: CombatState = {
     rng: seed >>> 0, time: 0, room, known: [...known], level, mods, lootLevel: levels.lootLevel ?? 0, loot: [],
@@ -146,7 +148,11 @@ export function step(state: CombatState, dt = STEP): Result {
       if (s.mana >= rank.cost) {
         spend(s, rank.cost);
         ev.push({ type: 'castEnd', spell, rank: castRank, target });
-        if (rank.heal) heal(s, ev, target, rank.heal, spell);
+        // Direct heals can be critical (1.5×); Renewal's ticks and wards can't, as in Classic.
+        if (rank.heal) {
+          const crit = roll(s) < s.mods.crit;
+          heal(s, ev, target, crit ? Math.round(rank.heal * CRIT_HEAL) : rank.heal, spell, crit);
+        }
       }
     }
   }
@@ -270,14 +276,14 @@ function spend(s: CombatState, cost: number) {
   s.stats.manaSpent += cost;
 }
 
-function heal(s: CombatState, ev: GameEvent[], target: number, amount: number, source: string) {
+function heal(s: CombatState, ev: GameEvent[], target: number, amount: number, source: string, crit = false) {
   const m = s.party[target];
   if (m.hp <= 0) return;
   const eff = Math.min(amount, m.def.maxHp - m.hp);
   m.hp += eff;
   s.stats.healing += eff;
   s.stats.overhealing += amount - eff;
-  ev.push({ type: 'heal', target, amount: eff, overheal: amount - eff, source });
+  ev.push({ type: 'heal', target, amount: eff, overheal: amount - eff, source, ...(crit ? { crit } : {}) });
 }
 
 function damage(s: CombatState, ev: GameEvent[], target: number, raw: number, source: string) {

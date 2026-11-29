@@ -20,7 +20,7 @@ function diffLine(i: Item, worn: Item | null) {
   return parts.length ? parts.join(' ') : 'same as worn';
 }
 
-const MOD: Record<Attr, keyof Mods> = { spr: 'regen', int: 'mana', sp: 'heal', hst: 'haste' };
+const MOD: Record<Attr, keyof Mods> = { spr: 'regen', int: 'mana', sp: 'heal', hst: 'haste', crt: 'crit' };
 
 /** A list of items found, for end-of-room screens. */
 export function lootHtml(items: Item[], title = 'Loot') {
@@ -59,7 +59,7 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
     if (pickedItem && picked?.from === 'bag') actions = `<button class="btn main small" id="iequip">Equip</button><button class="btn alt small" id="idiscard">Discard</button>`;
     if (pickedItem && picked?.from === 'worn') actions = `<button class="btn alt small" id="iunequip">Take off</button>`;
     const attrs = ATTRS.map(a => `<div class="attr"><b>${ATTR_INFO[a].name}</b><span class="n">${Math.round(totals[a])}</span>
-      <span class="g${Math.round(fromGear[a]) ? '' : ' none'}">+${Math.round(fromGear[a])}</span><small>${ATTR_INFO[a].does} ${Math.round(mods[MOD[a]] * 100)}%</small></div>`).join('');
+      <span class="g${Math.round(fromGear[a]) ? '' : ' none'}">+${Math.round(fromGear[a])}</span><small>${ATTR_INFO[a].does} ${a === 'crt' ? (mods.crit * 100).toFixed(1).replace(/\.0$/, '') : Math.round(mods[MOD[a]] * 100)}%</small></div>`).join('');
     ov.innerHTML = `<div class="card inv"><h2>Character</h2>
       <div class="gear"><div class="attrs">${attrs}</div><span>Difficulty: <b>${gearFeel(gearScore(mods))}</b></span>${note ? `<small>${note}</small>` : ''}</div>
       <h3>Wearing</h3><div class="ilist">${worn}</div>
