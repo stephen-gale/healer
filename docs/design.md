@@ -26,7 +26,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-28 | **Button icons:** WoW-inspired pixel art beside every menu button, in dark framed squares like WoW action-bar icons (`src/ui/icons.ts`). |
 | 2026-11-28 | **WoW-like, not a roguelike:** loot and XP are why you run dungeons; everything you find is kept, win or wipe. |
 | 2026-11-28 | **Loot:** Helm, Shoulders, Robe, Staff, Gloves, Boots in WoW's rarities (poor, common, uncommon, rare, epic, legendary). Start with only a grey robe. Bosses always drop an item; mobs sometimes do. Gear sets difficulty: all greens of your level = medium, all blues = easy, all legendaries = very easy. Inventory on Home and in the pause menu. |
-| 2026-11-28 | **End-game boss at level 20** (to come): tuned to need excellent gear even with legendaries in mind. Level 16 Queen Hrimvale stays a normal boss. |
+| 2026-11-28 | **End-game boss at level 20** (built 2026-11-29: Vaelith the Fallen, Starfall Sanctum): tuned to need excellent gear even with legendaries in mind. Level 16 Queen Hrimvale stays a normal boss. |
 | 2026-11-28 | **Choose your dungeon:** Run again (your last dungeon) and Dungeon select (only the dungeons open to you, and only when there's more than one). |
 | 2026-11-28 | **Track all useful data** for future features (lifetime records and run history, `docs/saving.md`). **Save progress to GitHub** with a linked token. |
 | 2026-11-28 | **Leave with your XP and loot:** after any cleared room you can end the run and keep what you've earned. |
@@ -48,6 +48,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-29 | Buttons that end a dungeon (Leave with your XP and loot, Give up the run) sit at the top of their screen, away from the spell bar; end-of-fight screens ignore taps for half a second. |
 | 2026-11-29 | Fifth attribute, Critical Strike: direct heals crit for 1.5× (5% base, 10% in full greens); Renewal and wards don't crit. Crits float bigger with a "!". |
 | 2026-11-29 | Character screen is a paper doll: you in the middle, wearing your gear in its rarity colours, with Helm, Shoulders, Robe down the left and Staff, Gloves, Boots down the right; attributes and bag below. |
+| 2026-11-29 | End-game: Starfall Sanctum (level 20, Dungeon select only) and Vaelith the Fallen, who drops the epic **Starward Regalia** set (farmed, one random piece per kill). Set bonuses from Steve's ideas: (2) Renewal ticks twice as fast, (4) a crit speeds casting 20% for 8 s, (6) a crit makes the next cast instant. |
 
 ## Spells: modelled on the WoW Priest
 

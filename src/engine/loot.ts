@@ -1,7 +1,7 @@
 // Loot drops, seeded like everything else in the engine. A boss always drops one item; each other enemy has a small
 // chance. Rarity odds differ for bosses and mobs (WoW-like: greys and whites are common off mobs, bosses drop greens
 // and better). Items are made at the fight's loot level: your level, held within the dungeon's bracket.
-import { RARITIES, SLOTS, itemName, rollStats } from '../data/items';
+import { RARITIES, SLOTS, itemName, rollStats, setItem } from '../data/items';
 import { roll } from './rng';
 import type { CombatState, Item, Rarity } from './types';
 
@@ -27,9 +27,14 @@ export function makeItem(s: CombatState, rarity: Rarity): Item {
   return { id, slot, rarity, level: s.lootLevel, name, stats };
 }
 
-/** Roll for a drop when an enemy dies. Only call on a state you own (a clone). */
-export function rollDrop(s: CombatState, boss: boolean): Item | null {
+/** Roll for a drop when an enemy dies. Only call on a state you own (a clone). The end-game boss always drops a
+ * Starward Regalia piece, in a random slot (so the set is farmed over several kills). */
+export function rollDrop(s: CombatState, boss: boolean, endgame = false): Item | null {
   if (!s.lootLevel) return null;
+  if (boss && endgame) {
+    const slot = SLOTS[Math.floor(roll(s) * SLOTS.length)];
+    return setItem('starward', slot, s.lootLevel, `${s.lootLevel}-${Math.floor(roll(s) * 2 ** 32).toString(36)}`);
+  }
   if (!boss && roll(s) >= MOB_DROP_CHANCE) return null;
   return makeItem(s, pickRarity(s, boss ? BOSS_ODDS : MOB_ODDS));
 }

@@ -2,7 +2,7 @@
 // compare it with what you wear, then Equip or Discard it; tap a worn slot to take its item off. Changes save as you make them.
 import { iconSvg, itemIcon } from './icons';
 import { drawDoll } from './sprites';
-import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, gearAttrs, gearFeel, itemLevel, gearMods, gearScore } from '../data/items';
+import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, gearAttrs, gearFeel, itemLevel, gearMods, gearScore, SETS, SET_IDS, setCounts, type Equipped } from '../data/items';
 import { type Profile, discard, equip, unequip } from '../data/profile';
 import type { Attr, Item, Mods, Slot } from '../engine/types';
 
@@ -19,6 +19,16 @@ function diffLine(i: Item, worn: Item | null) {
   const parts = ATTRS.map(a => [a, (i.stats[a] ?? 0) - (worn?.stats[a] ?? 0)] as const).filter(([, d]) => d)
     .map(([a, d]) => `<b class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d)} ${ATTR_INFO[a].short}</b>`);
   return parts.length ? parts.join(' ') : 'same as worn';
+}
+
+/** "· Starward Regalia" after a set piece's stats. */
+const setTag = (i: Item) => (i.set ? ` · <span class="set">${SETS[i.set].name}</span>` : '');
+
+/** Each set you wear a piece of: pieces worn and its bonuses, lit when active. */
+function setPanel(equipped: Equipped) {
+  const counts = setCounts(equipped);
+  return SET_IDS.filter(id => counts[id]).map(id => `<div class="setp"><b>${SETS[id].name} ${counts[id]}/${SLOTS.length}</b>${SETS[id].bonuses
+    .map(b => `<div class="${counts[id]! >= b.pieces ? 'on' : ''}">(${b.pieces}) ${b.text}</div>`).join('')}</div>`).join('');
 }
 
 /** Slots down each side of the paper doll. */
@@ -55,25 +65,25 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
         ${i ? itemIcon(i) : '<span class="icof empty"></span>'}<small>${SLOT_INFO[sl].label}</small></button>`;
     };
     const wornInfo = pickedItem && picked?.from === 'worn'
-      ? `<div class="dinfo">${itemHtml(pickedItem)}<small>${statsLine(pickedItem)} · ilvl ${itemLevel(pickedItem)}</small>
+      ? `<div class="dinfo">${itemHtml(pickedItem)}<small>${statsLine(pickedItem)} · ilvl ${itemLevel(pickedItem)}${setTag(pickedItem)}</small>
         <button class="btn alt small" id="iunequip">Take off</button></div>` : '';
     const bag = p.bag.length ? p.bag.map(i => {
       const on = picked?.from === 'bag' && picked.id === i.id;
       const cur = p.equipped[i.slot];
       return `<button class="irow${on ? ' held' : ''}" data-id="${esc(i.id)}">
         ${itemIcon(i)}<span class="itx"><span class="islot">${SLOT_INFO[i.slot].label}</span>${itemHtml(i)}
-        <small>${statsLine(i)} · ilvl ${itemLevel(i)}${on ? `<br>${diffLine(i, cur)}` : ''}</small></span></button>
+        <small>${statsLine(i)} · ilvl ${itemLevel(i)}${setTag(i)}${on ? `<br>${diffLine(i, cur)}` : ''}</small></span></button>
         ${on ? `<div class="bactions"><button class="btn main small" id="iequip">Equip</button><button class="btn alt small" id="idiscard">Discard</button></div>` : ''}`;
     }).join('') : '<p class="hint">Empty</p>';
     const attrs = ATTRS.map(a => `<div class="attr"><b>${ATTR_INFO[a].name}</b><span class="n">${Math.round(totals[a])}</span>
-      <span class="g${Math.round(fromGear[a]) ? '' : ' none'}">+${Math.round(fromGear[a])}</span><small>${ATTR_INFO[a].does} ${a === 'crt' ? (mods.crit * 100).toFixed(1).replace(/\.0$/, '') : Math.round(mods[MOD[a]] * 100)}%</small></div>`).join('');
+      <span class="g${Math.round(fromGear[a]) ? '' : ' none'}">+${Math.round(fromGear[a])}</span><small>${ATTR_INFO[a].does} ${a === 'crt' ? (mods.crit * 100).toFixed(1).replace(/\.0$/, '') : Math.round((mods[MOD[a]] as number) * 100)}%</small></div>`).join('');
     ov.innerHTML = `<div class="card inv"><h2>Character</h2>
       <div class="doll"><div class="dcol">${LEFT.map(tile).join('')}</div>
         <canvas class="dfig" width="28" height="30"></canvas>
         <div class="dcol">${RIGHT.map(tile).join('')}</div></div>
       ${wornInfo}
       <h3>Attributes</h3>
-      <div class="gear"><div class="attrs">${attrs}</div><span>Difficulty: <b>${gearFeel(gearScore(mods))}</b></span>${note ? `<small>${note}</small>` : ''}</div>
+      <div class="gear"><div class="attrs">${attrs}</div>${setPanel(p.equipped)}<span>Difficulty: <b>${gearFeel(gearScore(mods))}</b></span>${note ? `<small>${note}</small>` : ''}</div>
       <h3>Bag (${p.bag.length})</h3><div class="ilist">${bag}</div>
       <div class="btns"><button class="btn main withico" id="idone">${iconSvg('tick')}<span class="lbl">Done</span></button></div></div>`;
     ov.hidden = false;

@@ -59,7 +59,7 @@ export function createCombat(baseRoom: RoomDef, known: SpellId[], seed: number, 
   const s: CombatState = {
     rng: seed >>> 0, time: 0, room, known: [...known], level, mods, lootLevel: levels.lootLevel ?? 0, loot: [],
     party: [], enemies: [],
-    mana: maxMana, maxMana, lastSpend: -99, gcd: 0, cooldowns: {},
+    mana: maxMana, maxMana, lastSpend: -99, gcd: 0, cooldowns: {}, quick: 0, instant: false,
     cast: null, aoeTimer: room.aoe?.first ?? 0, aoeWarned: false, pending: [],
     stats: { healing: 0, overhealing: 0, manaSpent: 0, absorbed: 0, time: 0, xp: 0 }, outcome: null,
   };
@@ -81,13 +81,28 @@ export function spellNow(s: CombatState, spell: SpellId, rank?: number) {
 }
 
 /** A spell's cast time for you, sped up by Haste. */
-export const castTime = (s: CombatState, spell: SpellId) => SPELLS[spell].cast / s.mods.haste;
+/** Cast time now: base ÷ Haste, and faster while a set bonus's quickening lasts. */
+export const castTime = (s: CombatState, spell: SpellId) =>
+  SPELLS[spell].cast / (s.mods.haste * (s.quick > 0 ? 1 + (s.mods.critHaste ?? 0) : 1));
+/** How long a set bonus's faster casting lasts. */
+export const QUICK_SECONDS = 8;
+
+/** A direct heal lands: it can be critical (1.5×), which can trigger set bonuses. Renewal's ticks and wards can't crit, as in Classic. */
+function land(s: CombatState, ev: GameEvent[], amount: number | undefined, spell: SpellId, target: number, fromInstant = false) {
+  if (!amount) return;
+  const crit = roll(s) < s.mods.crit;
+  heal(s, ev, target, crit ? Math.round(amount * CRIT_HEAL) : amount, spell, crit);
+  if (!crit) return;
+  if (s.mods.critHaste) { s.quick = QUICK_SECONDS; ev.push({ type: 'buff', buff: 'quick' }); }
+  // A heal made instant by the bonus can't make the next one instant too (no endless chains).
+  if (s.mods.critInstant && !s.instant && !fromInstant) { s.instant = true; ev.push({ type: 'buff', buff: 'instant' }); }
+}
 
 /** Fast regen is on: no mana spent for FOCUS_DELAY seconds. */
 export const isFocused = (s: CombatState) => s.time - s.lastSpend > FOCUS_DELAY;
 
 /** Seconds left on a heal over time, for display. */
-export const hotRemaining = (m: Member) => (m.hot ? m.hot.ticksLeft - m.hot.tickTimer : 0);
+export const hotRemaining = (m: Member) => (m.hot ? m.hot.ticksLeft * (m.hot.every ?? 1) - m.hot.tickTimer : 0);
 
 /** Start casting a spell on a party member: a chosen rank (from the spell bar), or your highest. */
 export function cast(state: CombatState, spell: SpellId, target: number, chosenRank?: number): Result {
@@ -107,6 +122,15 @@ export function cast(state: CombatState, spell: SpellId, target: number, chosenR
   const rank = spellNow(s, spell, chosenRank);
   if (s.mana < rank.cost) return reject('oom');
 
+  if (def.cast > 0 && s.instant) {
+    // Set bonus: this cast is instant.
+    s.instant = false;
+    spend(s, rank.cost);
+    s.gcd = GCD;
+    ev.push({ type: 'instant', spell, rank: rank.rank, target });
+    land(s, ev, rank.heal, spell, target, true);
+    return { state: s, events: ev };
+  }
   if (def.cast > 0) {
     s.cast = { spell, rank: rank.rank, target, elapsed: 0 };
     ev.push({ type: 'castStart', spell, rank: rank.rank, target });
@@ -115,7 +139,9 @@ export function cast(state: CombatState, spell: SpellId, target: number, chosenR
   spend(s, rank.cost);
   s.gcd = GCD;
   if (def.cooldown) s.cooldowns[spell] = def.cooldown;
-  if (rank.hot && def.ticks) m.hot = { ticksLeft: def.ticks, tickTimer: 0, perTick: rank.hot / def.ticks };
+  if (rank.hot && def.ticks) {
+    m.hot = { ticksLeft: def.ticks, tickTimer: 0, perTick: rank.hot / def.ticks, every: 1 / (s.mods.hotRate ?? 1) };
+  }
   if (rank.absorb) m.absorb = rank.absorb;
   if (def.lockout) m.weakenedSoul = def.lockout.seconds;
   ev.push({ type: 'instant', spell, rank: rank.rank, target });
@@ -135,6 +161,7 @@ export function step(state: CombatState, dt = STEP): Result {
   s.mana = Math.min(s.maxMana, s.mana + (isFocused(s) ? REGEN_FAST : REGEN_SLOW) * power(s.level) * s.mods.regen * dt);
   s.gcd = Math.max(0, s.gcd - dt);
   for (const k of Object.keys(s.cooldowns) as SpellId[]) s.cooldowns[k] = Math.max(0, (s.cooldowns[k] ?? 0) - dt);
+  s.quick = Math.max(0, s.quick - dt);
 
   // Your cast.
   if (s.cast && !healerAlive(s)) s.cast = null;
@@ -148,11 +175,7 @@ export function step(state: CombatState, dt = STEP): Result {
       if (s.mana >= rank.cost) {
         spend(s, rank.cost);
         ev.push({ type: 'castEnd', spell, rank: castRank, target });
-        // Direct heals can be critical (1.5×); Renewal's ticks and wards can't, as in Classic.
-        if (rank.heal) {
-          const crit = roll(s) < s.mods.crit;
-          heal(s, ev, target, crit ? Math.round(rank.heal * CRIT_HEAL) : rank.heal, spell, crit);
-        }
+        land(s, ev, rank.heal, spell, target);
       }
     }
   }
@@ -162,8 +185,9 @@ export function step(state: CombatState, dt = STEP): Result {
     m.weakenedSoul = Math.max(0, m.weakenedSoul - dt);
     if (!m.hot) return;
     m.hot.tickTimer += dt;
-    if (m.hot.tickTimer >= 1) {
-      m.hot.tickTimer -= 1;
+    const every = m.hot.every ?? 1;
+    if (m.hot.tickTimer >= every) {
+      m.hot.tickTimer -= every;
       m.hot.ticksLeft -= 1;
       heal(s, ev, i, m.hot.perTick, 'renew');
     }
@@ -183,7 +207,7 @@ export function step(state: CombatState, dt = STEP): Result {
     if (tgt.hp <= 0) {
       tgt.hp = 0; tgt.dead = true; s.stats.xp += tgt.def.xp;
       ev.push({ type: 'enemyDied', enemy: targetIdx, xp: tgt.def.xp });
-      const item = rollDrop(s, !!s.room.boss);
+      const item = rollDrop(s, !!s.room.boss, !!s.room.endgame);
       if (item) { s.loot.push(item); ev.push({ type: 'loot', enemy: targetIdx, item }); }
     }
   }

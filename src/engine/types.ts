@@ -54,6 +54,7 @@ export type EnemyKind =
   | 'skeleton' | 'ghoul' | 'lich'
   | 'imp' | 'golem' | 'overseer'
   | 'wolf' | 'treant' | 'thornback'
+  | 'sentinel' | 'acolyte' | 'vaelith'
   | 'troll' | 'wisp' | 'queen';
 
 export interface EnemyDef {
@@ -98,7 +99,12 @@ export interface Item {
   name: string;
   /** Attribute points it gives. */
   stats: Partial<Record<Attr, number>>;
+  /** The gear set it belongs to, if any (wearing several pieces gives set bonuses). */
+  set?: SetId;
 }
+
+/** Gear sets. Starward Regalia: the epic set from the level 20 boss. */
+export type SetId = 'starward';
 
 /** What your attributes do in a fight, as multipliers (1 = a full set of green gear of your level). */
 export interface Mods {
@@ -112,6 +118,12 @@ export interface Mods {
   haste: number;
   /** Chance (0–1) a direct heal is critical, healing 1.5× (Critical Strike). Not a multiplier: 10% at par. */
   crit: number;
+  /** Set bonus: Renewal ticks this many times faster (same healing, sooner). */
+  hotRate?: number;
+  /** Set bonus: after a critical heal, cast speed rises by this share for QUICK_SECONDS. */
+  critHaste?: number;
+  /** Set bonus: after a critical heal, your next spell with a cast time is instant. */
+  critInstant?: boolean;
 }
 
 /** Colours for a dungeon's backdrop. */
@@ -130,9 +142,11 @@ export interface DungeonDef {
   theme: SceneTheme;
   /** Two rooms of mobs, then the boss. */
   rooms: RoomDef[];
+  /** The level 20 end-game dungeon: never picked by Start run, only from Dungeon select. */
+  endgame?: boolean;
 }
 
-export interface Hot { ticksLeft: number; tickTimer: number; perTick: number }
+export interface Hot { ticksLeft: number; tickTimer: number; perTick: number; /** Seconds between ticks (1 unless a set bonus speeds it up). */ every?: number }
 
 export interface Member {
   def: MemberDef;
@@ -189,6 +203,10 @@ export interface CombatState {
   gcd: number;
   cooldowns: Partial<Record<SpellId, number>>;
   cast: Cast | null;
+  /** Seconds of faster casting left (set bonus). */
+  quick: number;
+  /** Your next spell with a cast time is instant (set bonus). */
+  instant: boolean;
   aoeTimer: number;
   aoeWarned: boolean;
   pending: PendingHit[];
@@ -200,6 +218,8 @@ export type RejectReason = 'busy' | 'oom' | 'cooldown' | 'locked' | 'dead' | 'fa
 
 export type GameEvent =
   | { type: 'damage'; target: number; amount: number; absorbed: number; source: string }
+  /** A set bonus triggered: faster casting for a while, or the next cast instant. */
+  | { type: 'buff'; buff: 'quick' | 'instant' }
   | { type: 'heal'; target: number; amount: number; overheal: number; source: string; crit?: boolean }
   | { type: 'death'; target: number }
   | { type: 'castStart'; spell: SpellId; rank: number; target: number }

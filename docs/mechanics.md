@@ -145,7 +145,7 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
 | Just the grey robe | 0.8× | ~0.92× | Hard |
 | All green | 1× | 1× | Medium |
 | All blue | ~1.15× | ~1.12× | Easy |
-| All legendary | ~1.65× | ~1.35× | Very easy (the level 20 end-game boss, to come, will still ask for it) |
+| All legendary | ~1.65× | ~1.35× | Very easy (except Vaelith, the level 20 end-game boss) |
 
 - "Feel" uses a score: healing × (½ + ¼ mana + ¼ regen) × (0.8 + 0.2 haste): under 0.9 hard, under 1.15 medium,
   under 1.6 easy, otherwise very easy. Gear for a lower level counts for less as you level (its points stay, your base
@@ -156,6 +156,12 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
   fight's seed.
 - The drop's name floats under the enemy in its rarity colour; room and run screens list the loot.
 - The Character screen shows each attribute's total with the points from gear below it (e.g. 30, then +5).
+- **Gear sets:** **Starward Regalia**, six epic pieces (one per slot), drop only from Vaelith (one per kill, random
+  slot, so it's farmed). Pieces are 3 item levels above other epics of their level, with fixed stat mixes. Bonuses:
+  - (2) Renewal ticks twice as fast (same healing in 5 s).
+  - (4) A critical heal speeds your casting 20% for 8 s ("Quickened").
+  - (6) A critical heal makes your next spell with a cast time instant (spells glow gold). A heal made instant this way
+    can't trigger another.
 - **Item icons:** one pixel icon per slot, the cloth dyed by rarity (worn brown, white, green, blue, purple, gold), in a
   frame coloured by rarity, on the Character screen and in loot lists.
 - **Character** (Home, and the pause menu): your four attributes with what each does now, how dungeons of your level
@@ -198,6 +204,10 @@ Each run is one dungeon: two rooms of mobs, then the boss. Brackets overlap, so 
 | The Ashen Forge (fire) | 8–14 | 9 | 3 Fire Imps that Firebolt the party | 2 Molten Golems (slow, very hard hits) + Slag Wave | **Overseer Kragg**: Hammerfall (2 s wind-up), Molten Floor | 395 XP |
 | Thornwood Hollow (forest) | 12–17 | 13 | 4 Wolves (fast, small hits) | 3 Treants + Thorn Volley | **The Elder Thornback**: Uproot, Thorn Spit, Thorn Volley | 490 XP |
 | Frostspire Keep (ice) | 15–20 | 16 | 3 Ice Trolls | 3 Frost Wisps that Frostbolt the party + Biting Wind | **Queen Hrimvale**: Glacial Spike, Frostbolt, Blizzard | 640 XP |
+| Starfall Sanctum (fallen star), **end game** | 20 | 20 | 3 Star Sentinels | 3 Void Acolytes that Void Bolt the party + Starfall | **Vaelith the Fallen**: Collapsing Star (600, 2.5 s wind-up), Void Lance, Starfall. Drops a Starward Regalia piece | 930 XP |
+
+Starfall Sanctum is only in Dungeon select (Start run never picks it). Vaelith needs excellent gear: in the bot tests
+greens never win, blues about 1 in 6, epics 2 in 3, the full Starward set or legendaries nearly always.
 
 That's about 4–8 full clears per bracket, roughly 30 from level 1 to 20.
 

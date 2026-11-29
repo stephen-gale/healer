@@ -122,6 +122,10 @@ export const ICONS: Record<string, Icon> = {
     map: ['........GGG.', '......GGgggG', '.....GgggggG', '....GgggbggG', '...GgggbgggG', '..GgggbgggG.', '..GggbgggG..', '.GggbgggG...', '.GgbggGG....', '.GbGGG......', '.b..........', 'b...........'],
     pal: { G: '#2f6a3a', g: '#5aa04a', b: '#c8e8a0' },
   },
+  star: {
+    map: ['.....y......', '.....y......', '....yYy.....', '....yYy.....', 'yyyyYWYyyyy.', '.yyYWWWYyy..', '..yyYWYyy...', '...yYyYy....', '..yYy.yYy...', '..yy...yy...', '.y.......y..', '............'],
+    pal: { y: '#f2c14a', Y: '#ffe48a', W: '#ffffff' },
+  },
   snow: {
     map: ['.....c......', '...c.c.c....', '....ccc.....', '.c...c...c..', '..c..c..c...', 'cccccWccccc.', '..c..c..c...', '.c...c...c..', '....ccc.....', '...c.c.c....', '.....c......', '............'],
     pal: { c: '#9fe0ff', W: '#ffffff' },
@@ -159,7 +163,7 @@ export const spellIcon = (spell: string, rank: number) =>
   `<span class="sicon">${iconSvg(SPELL_ICON[spell] ?? 'lesser')}<i>${ROMAN[rank] ?? ''}</i></span>`;
 
 /** Each dungeon's icon. */
-export const DUNGEON_ICON: Record<string, string> = { den: 'goblin', crypt: 'skull', forge: 'flame', thornwood: 'leaf', frostspire: 'snow' };
+export const DUNGEON_ICON: Record<string, string> = { den: 'goblin', crypt: 'skull', forge: 'flame', thornwood: 'leaf', frostspire: 'snow', sanctum: 'star' };
 
 /** An icon for a menu button, from its id or label. */
 export function iconFor(id: string, label: string): string {

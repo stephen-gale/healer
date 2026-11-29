@@ -41,6 +41,9 @@ export const ENEMY_SPRITES: Record<EnemyKind, { map: SpriteMap; pal: Palette; px
   thornback: { map: TREANT, pal: { l: '#2f6a3a', b: '#4a3a24', e: '#ff8040', m: '#1a1008', r: '#3a2814' }, px: 4 },
   troll: { map: HUMAN, pal: { h: '#d8e8f0', s: '#6aa0b8', e: '#ff5040', b: '#5a4a3a', a: '#6aa0b8', l: '#4a3a2a', f: '#2a2018' }, px: 2 },
   wisp: { map: WISP, pal: { c: '#7fc8ff', w: '#e8f6ff', e: '#1a3a6a' }, px: 2 },
+  sentinel: { map: GOLEM, pal: { g: '#3a3f6a', o: '#ffe48a', l: '#9fb4ff' }, px: 2 },
+  acolyte: { map: HUMAN, pal: { h: '#1a1030', s: '#8a7ab8', e: '#d8b0ff', b: '#2a1850', a: '#1a1030', l: '#1a1030', f: '#0a0618' }, px: 2 },
+  vaelith: { map: HUMAN, pal: { h: '#ffe48a', s: '#c8d0ff', e: '#ffffff', b: '#1e2460', a: '#f2c14a', l: '#141a48', f: '#0a0e2a' }, px: 4 },
   queen: { map: HUMAN, pal: { h: '#cfe8ff', s: '#d8e8f8', e: '#3ab0ff', b: '#5a8ad8', a: '#3a6ab0', l: '#3a6ab0', f: '#1a3a70' }, px: 4 },
 };
 

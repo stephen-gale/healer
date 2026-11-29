@@ -251,3 +251,12 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .dfig{width:140px;height:150px;justify-self:center;image-rendering:pixelated;background:radial-gradient(circle at 50% 60%,#f2d26b22,transparent 65%)}
 .dinfo{display:grid;justify-items:center;gap:4px;text-align:center;margin:0 0 4px}
 .dinfo small{font-size:11px;color:#b9aecb}
+
+/* Set bonus: the next cast is instant. */
+.sp.inst{border-color:#ffe48a;box-shadow:0 0 0 2px #ffe48a66,0 0 12px #f2c14a88;animation:inst 1s ease-in-out infinite alternate}
+@keyframes inst{to{box-shadow:0 0 0 2px #ffe48aaa,0 0 18px #f2c14acc}}
+/* Character: gear set and its bonuses. */
+.setp{margin-top:8px;font-size:12px;color:var(--dim)}
+.setp b{color:#a335ee;font-size:13px}
+.setp .on{color:#5ee08a}
+.irow small .set,.dinfo .set{color:#c9a0ff}

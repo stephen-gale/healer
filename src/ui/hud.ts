@@ -103,6 +103,8 @@ export function updateHud(s: CombatState, target: number, tip: string, warn: boo
   document.querySelectorAll<HTMLButtonElement>('.sp:not(.empty)').forEach(b => {
     const k = b.dataset.k as SpellId, sp = SPELLS[k];
     b.classList.toggle('oom', s.mana < spellNow(s, k, Number(b.dataset.rank)).cost);
+    // Set bonus: glow spells with a cast time while the next cast is instant.
+    b.classList.toggle('inst', s.instant && SPELLS[k].cast > 0);
     // A spell's sweep shows its cooldown, or the debuff that blocks it on your current target.
     const cd = $('.cd', b);
     const left = sp.lockout ? (s.party[target]?.weakenedSoul ?? 0) : (s.cooldowns[k] ?? 0);

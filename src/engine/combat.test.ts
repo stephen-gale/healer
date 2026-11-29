@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { fullSet, fullStarward, gearMods } from '../data/items';
+import type { Mods } from './types';
 import { DUNGEONS, HEALER, ROOMS, SPELLS, TANK, availableDungeons, dungeonForLevel, spellsForLevel, spellsLearned, tipFor } from '../data/content';
 import { autoPlay } from './bot';
 import { FOCUS_DELAY, MAX_MANA, NO_ARMOUR, REGEN_FAST, REGEN_SLOW, STEP, aggroTarget, cast, concede, createCombat, step } from './combat';
@@ -169,10 +171,21 @@ describe('balance', () => {
   for (const d of DUNGEONS) d.rooms.forEach(room => {
     const known = spellsForLevel(d.level);
     const levels = { party: d.level, room: d.level };
-    it(`${d.name}, ${room.name}: the bot clears it most of the time`, () => {
-      let wins = 0;
-      for (let seed = 1; seed <= 30; seed++) if (autoPlay(createCombat(room, known, seed, levels)).state.outcome === 'clear') wins++;
-      expect(wins).toBeGreaterThanOrEqual(24);
+    const wins = (mods?: Partial<Mods>) => {
+      let n = 0;
+      for (let seed = 1; seed <= 30; seed++) if (autoPlay(createCombat(room, known, seed, { ...levels, mods })).state.outcome === 'clear') n++;
+      return n;
+    };
+    if (room.endgame) {
+      // The end-game boss needs excellent gear: greens never beat it, epics usually, the Starward set almost always.
+      it(`${d.name}, ${room.name}: greens fail, blues rarely win, epics usually do, Starward almost always`, { timeout: 30000 }, () => {
+        expect(wins(gearMods(fullSet('uncommon', d.level), d.level))).toBeLessThanOrEqual(2);
+        expect(wins(gearMods(fullSet('rare', d.level), d.level))).toBeLessThanOrEqual(10);
+        expect(wins(gearMods(fullSet('epic', d.level), d.level))).toBeGreaterThanOrEqual(15);
+        expect(wins(gearMods(fullStarward(d.level), d.level))).toBeGreaterThanOrEqual(27);
+      });
+    } else it(`${d.name}, ${room.name}: the bot clears it most of the time`, () => {
+      expect(wins()).toBeGreaterThanOrEqual(24);
     });
     it(`${d.name}, ${room.name}: without healing, it's a wipe`, () => {
       expect(autoPlay(createCombat(room, known, 5, levels), false).state.outcome).toBe('wipe');
@@ -206,7 +219,8 @@ describe('dungeons and levels', () => {
     expect(availableDungeons(1).map(d => d.id)).toEqual(['den']);
     expect(availableDungeons(3).map(d => d.id)).toEqual(['den']);
     expect(availableDungeons(4).map(d => d.id)).toEqual(['den', 'crypt']);
-    expect(availableDungeons(20)).toHaveLength(5);
+    expect(availableDungeons(20)).toHaveLength(6);
+    expect(availableDungeons(19).map(d => d.id)).not.toContain('sanctum');
     expect(parseProfile('{"lastDungeon":"crypt"}').lastDungeon).toBe('crypt');
     expect(parseProfile('{"lastDungeon":"nowhere"}').lastDungeon).toBeNull();
   });

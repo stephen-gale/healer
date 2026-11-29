@@ -74,6 +74,8 @@ const wolf = mob({ kind: 'wolf', name: 'Thornwood Wolf', hp: 560, xp: 25, hit: [
 const treant = mob({ kind: 'treant', name: 'Treant', hp: 950, xp: 30, hit: [75, 100] });
 const troll = mob({ kind: 'troll', name: 'Ice Troll', hp: 900, xp: 40, hit: [85, 115] });
 const wisp = mob({ kind: 'wisp', name: 'Frost Wisp', hp: 750, xp: 40, hit: [65, 85] });
+const sentinel = mob({ kind: 'sentinel', name: 'Star Sentinel', hp: 1100, xp: 55, hit: [100, 135] });
+const acolyte = mob({ kind: 'acolyte', name: 'Void Acolyte', hp: 800, xp: 55, hit: [70, 90] });
 
 const TIP_ROOM1 = 'Brom is targeted. Heal him when he needs it.';
 
@@ -211,6 +213,37 @@ export const DUNGEONS: DungeonDef[] = [
   },
 ];
 
+// The end-game dungeon (level 20), picked from Dungeon select. Its boss drops the Starward Regalia set.
+DUNGEONS.push({
+  id: 'sanctum', name: 'Starfall Sanctum', blurb: 'A temple built round a fallen star, and the one who fell with it.',
+  minLevel: 20, maxLevel: 20, level: 20, endgame: true,
+  theme: { wall: '#151530', brick: '#1d1d40', mortar: '#0c0c20', floorA: '#262650', floorB: '#212146', edge: '#08081a', flame: '#ffe48a', glow: '#f2c14a' },
+  rooms: [
+    { id: 'nave', name: 'Room 1 · Shattered Nave', tip: 'Star Sentinels hit Brom hard.', enemies: [sentinel(2.1), sentinel(2), sentinel(2.2)] },
+    {
+      id: 'echoes', name: 'Room 2 · Hall of Echoes',
+      tip: 'Acolytes throw Void Bolts at the party.',
+      aoe: { name: 'Starfall', every: 8, damage: [55, 75], first: 6, warnAt: 2 },
+      enemies: [
+        acolyte(2, { bolt: { name: 'Void Bolt', every: 6, damage: [115, 145], first: 3, travel: 0.4 } }),
+        acolyte(2.1, { bolt: { name: 'Void Bolt', every: 6, damage: [115, 145], first: 5, travel: 0.4 } }),
+        acolyte(1.9, { bolt: { name: 'Void Bolt', every: 6, damage: [115, 145], first: 7, travel: 0.4 } }),
+      ],
+    },
+    {
+      id: 'vaelith', name: 'Boss · Vaelith the Fallen', boss: true, endgame: true,
+      tip: 'Collapsing Star crushes Brom. Starfall hits everyone.',
+      spellTips: { shield: 'Ward Brom before Collapsing Star.' },
+      aoe: { name: 'Starfall', every: 10, damage: [70, 90], first: 8, warnAt: 2 },
+      enemies: [{
+        kind: 'vaelith', name: 'Vaelith the Fallen', hp: 4800, xp: 600, hit: [120, 150], every: 2,
+        big: { name: 'Collapsing Star', every: 10, cast: 2.5, damage: 600, first: 7 },
+        bolt: { name: 'Void Lance', every: 5, damage: [150, 190], first: 4, travel: 0.4 },
+      }],
+    },
+  ],
+});
+
 export const dungeonById = (id: string) => DUNGEONS.find(d => d.id === id) ?? DUNGEONS[0];
 
 /** Dungeons open to you: every one whose bracket starts at or below your level (out-levelled ones included). */
@@ -218,7 +251,7 @@ export const availableDungeons = (level: number) => DUNGEONS.filter(d => d.minLe
 
 /** The dungeon Start run picks: the highest-level one at or below yours, so its enemies are never above you. */
 export function dungeonForLevel(level: number): DungeonDef {
-  return [...DUNGEONS].reverse().find(d => d.level <= level) ?? DUNGEONS[0];
+  return [...DUNGEONS].reverse().find(d => d.level <= level && !d.endgame) ?? DUNGEONS[0];
 }
 
 /** A room's tip, with advice only for the spells you know. */

@@ -143,6 +143,7 @@ function handle(events: GameEvent[]) {
         if (e.absorbed) floatText(e.target, `absorb ${e.absorbed}`, '#cfe3ff');
         if (e.amount) floatText(e.target, `-${e.amount}`, '#ff7070');
         break;
+      case 'buff': floatText(HEALER, e.buff === 'quick' ? 'Quickened' : 'Instant!', '#ffe48a', e.buff === 'instant'); break;
       case 'heal': floatText(e.target, e.amount > 0 ? `+${Math.round(e.amount)}${e.crit ? '!' : ''}` : 'overheal', e.amount > 0 ? '#5ee08a' : '#8a8f99', e.crit); break;
       case 'enemyDied': showXp(); break;
       case 'death': {
@@ -267,7 +268,7 @@ function dungeonSelect() {
     ...availableDungeons(level).reverse().map(dg => ({
       id: `dg-${dg.id}`,
       label: dg.name,
-      sub: `Levels ${dg.minLevel}–${dg.maxLevel}${dg.id === best.id ? ' · suggested' : ''}`,
+      sub: dg.endgame ? `Level ${dg.minLevel} · end game` : `Levels ${dg.minLevel}–${dg.maxLevel}${dg.id === best.id ? ' · suggested' : ''}`,
       onGo: () => startRun(dg), kind: 'menu' as const,
     })),
     { id: 'back', label: 'Back', onGo: home, kind: 'alt' },

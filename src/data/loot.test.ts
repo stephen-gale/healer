@@ -4,7 +4,7 @@ import { autoPlay } from '../engine/bot';
 import { cast, createCombat, step } from '../engine/combat';
 import { enterRoom, lootLevel, newRun } from '../engine/run';
 import { MOB_DROP_CHANCE } from '../engine/loot';
-import { ATTRS, CRIT_AT_PAR, emptyEquipped, RARITIES, SLOTS, ilvlFor, STARTING_ROBE, fullSet, gearFeel, gearMods, gearScore, itemBudget, itemPoints, readItem, rollStats, startingGear } from './items';
+import { ATTRS, CRIT_AT_PAR, fullStarward, setItem, emptyEquipped, RARITIES, SLOTS, ilvlFor, STARTING_ROBE, fullSet, gearFeel, gearMods, gearScore, itemBudget, itemPoints, readItem, rollStats, startingGear } from './items';
 import { addLoot, discard, equip, parseProfile, unequip } from './profile';
 import type { Item } from '../engine/types';
 
@@ -51,6 +51,47 @@ describe('attributes', () => {
     expect(renewCrits).toBe(0);
     expect(crits / heals).toBeGreaterThan(0.2);
     expect(crits / heals).toBeLessThan(0.4);
+  });
+  it('Starward Regalia: the end-game boss always drops a piece; pieces outrank other epics; bonuses at 2, 4 and 6', () => {
+    const sanctum = DUNGEONS.find(d => d.id === 'sanctum')!, boss = sanctum.rooms[2];
+    const drops = new Set<string>();
+    for (let seed = 1; seed <= 12; seed++) {
+      const r = autoPlay(createCombat(boss, spellsForLevel(20), seed, { party: 20, room: 20, lootLevel: 20, mods: gearMods(fullStarward(20), 20) }));
+      if (r.state.outcome !== 'clear') continue;
+      expect(r.state.loot).toHaveLength(1);
+      expect(r.state.loot[0].set).toBe('starward');
+      drops.add(r.state.loot[0].slot);
+    }
+    expect(drops.size).toBeGreaterThan(2);
+    const cowl = setItem('starward', 'head', 20, 'x');
+    expect(itemPoints(cowl)).toBeGreaterThan(itemBudget('head', 'epic', 20));
+    expect(readItem(JSON.parse(JSON.stringify(cowl)))).toEqual(cowl);
+    const wear = (n: number) => { const e = startingGear(); SLOTS.slice(0, n).forEach(sl => (e[sl] = setItem('starward', sl, 20, sl))); return gearMods(e, 20); };
+    expect(wear(1).hotRate).toBeUndefined();
+    expect(wear(2).hotRate).toBe(2);
+    expect(wear(3).critHaste).toBeUndefined();
+    expect(wear(4).critHaste).toBe(0.2);
+    expect(wear(5).critInstant).toBeUndefined();
+    expect(wear(6).critInstant).toBe(true);
+  });
+  it('set bonuses: Renewal ticks twice as fast; a crit quickens casting or makes the next cast instant', () => {
+    const room = DUNGEONS[0].rooms[0];
+    let s = createCombat(room, spellsForLevel(20), 1, { party: 20, room: 1, mods: { hotRate: 2 } });
+    s = cast(s, 'renew', 0).state;
+    expect(s.party[0].hot!.every).toBe(0.5);
+    for (let t = 0; t < 5.05 / 0.05; t++) s = step(s).state;
+    expect(s.party[0].hot).toBeNull();
+    // Always crit: the first Lesser Mend crits, which quickens and readies an instant cast.
+    s = createCombat(room, spellsForLevel(20), 1, { party: 20, room: 1, mods: { crit: 1, critHaste: 0.2, critInstant: true } });
+    s = cast(s, 'lesserHeal', 1).state;
+    const ev: string[] = [];
+    for (let t = 0; t < 60 && !s.instant; t++) { const r = step(s); s = r.state; r.events.forEach(e => e.type === 'buff' && ev.push(e.buff)); }
+    expect(ev).toEqual(['quick', 'instant']);
+    expect(s.quick).toBeGreaterThan(7);
+    for (let t = 0; t < 10; t++) s = step(s).state;
+    const r = cast(s, 'heal', 0);
+    expect(r.events.map(e => e.type)).toContain('instant');
+    expect(r.state.instant).toBe(false);
   });
   it('a higher item level never means fewer points in the same slot; rarity raises item level', () => {
     for (const slot of SLOTS) for (const r1 of RARITIES) for (const r2 of RARITIES) for (let l1 = 1; l1 <= 20; l1++) for (let l2 = 1; l2 <= 20; l2++) {

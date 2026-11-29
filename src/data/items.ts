@@ -6,7 +6,7 @@
 //   a full set of blue           → easy
 //   a full set of legendary      → very easy (the level 20 end-game boss, to come, will still ask for it)
 // Spell Power counts the most; Intellect, Spirit and Haste about half as much each.
-import type { Attr, Item, Mods, Rarity, Slot } from '../engine/types';
+import type { SetId, Attr, Item, Mods, Rarity, Slot } from '../engine/types';
 
 export const SLOTS: Slot[] = ['head', 'shoulders', 'chest', 'weapon', 'hands', 'feet'];
 
@@ -37,7 +37,9 @@ export const RARITY: Record<Rarity, { label: string; colour: string; ilvl: numbe
 /** Item level of an item of a rarity that dropped at a level (at least 1). */
 export const ilvlFor = (rarity: Rarity, level: number) => Math.max(1, level + RARITY[rarity].ilvl);
 /** An item's item level: higher always means at least as many points in the same slot. */
-export const itemLevel = (item: Pick<Item, 'rarity' | 'level'>) => ilvlFor(item.rarity, item.level);
+export const itemLevel = (item: Pick<Item, 'rarity' | 'level' | 'set'>) => ilvlFor(item.rarity, item.level) + (item.set ? SET_ILVL : 0);
+/** Set pieces sit this many item levels above other epics of their level (so carry more points). */
+export const SET_ILVL = 3;
 
 export const ATTRS: Attr[] = ['spr', 'int', 'sp', 'hst', 'crt'];
 export const ATTR_INFO: Record<Attr, { name: string; short: string; does: string }> = {
@@ -94,15 +96,18 @@ export const CRIT_HEAL = 1.5; // the engine uses the same number
 /** What your gear does in a fight, at your level. */
 export function gearMods(equipped: Equipped, level: number): Mods {
   const t = attributes(equipped, level);
-  return {
+  const mods: Mods = {
     heal: effect('sp', t.sp, level), mana: effect('int', t.int, level), regen: effect('spr', t.spr, level), haste: effect('hst', t.hst, level),
     crit: CRIT_AT_PAR * effect('crt', t.crt, level),
   };
+  for (const b of activeBonuses(equipped)) Object.assign(mods, b.mods);
+  return mods;
 }
 
 /** One number for how strong your gear makes your healing (1 = full green set): heal × a share of mana, regen, speed. */
 export const gearScore = (m: Mods) => m.heal * (0.5 + 0.25 * m.mana + 0.25 * m.regen) * (0.8 + 0.2 * m.haste) *
-  (1 + (CRIT_HEAL - 1) * m.crit) / (1 + (CRIT_HEAL - 1) * CRIT_AT_PAR);
+  (1 + (CRIT_HEAL - 1) * m.crit) / (1 + (CRIT_HEAL - 1) * CRIT_AT_PAR) *
+  (m.hotRate && m.hotRate > 1 ? 1.04 : 1) * (m.critHaste ? 1.04 : 1) * (m.critInstant ? 1.05 : 1);
 
 export type GearFeel = 'Hard' | 'Medium' | 'Easy' | 'Very easy';
 /** How dungeons of your level will feel with this gear. */
@@ -197,9 +202,9 @@ export function readItem(v: unknown): Item | null {
   if (!i || typeof i.id !== 'string' || !SLOTS.includes(i.slot) || !RARITIES.includes(i.rarity) || !Number.isInteger(i.level) || i.level < 1 || typeof i.name !== 'string') return null;
   const stats: Partial<Record<Attr, number>> = {};
   if (i.stats && typeof i.stats === 'object') for (const a of ATTRS) { const n = (i.stats as Record<string, unknown>)[a]; if (typeof n === 'number' && n > 0) stats[a] = Math.floor(n); }
-  const base = { id: i.id, slot: i.slot, rarity: i.rarity, level: i.level, name: i.name };
+  const base: Omit<Item, 'stats'> = { id: i.id, slot: i.slot, rarity: i.rarity, level: i.level, name: i.name, ...(i.set && i.set in SETS ? { set: i.set } : {}) };
   if (i.id === STARTING_ROBE.id) return { ...base, stats: { ...STARTING_ROBE.stats } };
-  return { ...base, stats: Object.keys(stats).length ? fitBudget(stats, itemBudget(base.slot, base.rarity, base.level)) : legacyStats(base) };
+  return { ...base, stats: Object.keys(stats).length ? fitBudget(stats, budgetAt(base.slot, itemLevel(base))) : legacyStats(base) };
 }
 
 /** Scale an item's points to its budget, keeping the mix (items rolled under older rules match their item level). */
@@ -216,4 +221,53 @@ export function fitBudget(stats: Partial<Record<Attr, number>>, budget: number):
   for (const w of [...want].sort((p, q) => (q.x % 1) - (p.x % 1))) { if (left <= 0) break; out[w.a]!++; left--; }
   while (left < 0) { const a = keys.filter(k => out[k]! > 1).sort((p, q) => out[q]! - out[p]!)[0]; if (!a) break; out[a]!--; left++; }
   return out;
+}
+
+// Gear sets. Starward Regalia: six epic pieces, one per slot, that drop only from the level 20 end-game boss.
+export interface SetBonus { pieces: number; text: string; mods: Partial<Mods> }
+export const SETS: Record<SetId, { name: string; pieces: Record<Slot, { name: string; mix: Partial<Record<Attr, number>> }>; bonuses: SetBonus[] }> = {
+  starward: {
+    name: 'Starward Regalia',
+    pieces: {
+      head: { name: 'Starward Cowl', mix: { sp: 3, int: 2, crt: 2, spr: 1 } },
+      shoulders: { name: 'Starward Mantle', mix: { crt: 2, sp: 2, hst: 1, spr: 1 } },
+      chest: { name: 'Starward Robes', mix: { sp: 3, int: 2, spr: 2, crt: 1 } },
+      weapon: { name: 'Starward Staff', mix: { sp: 4, crt: 2, int: 1, hst: 1 } },
+      hands: { name: 'Starward Handwraps', mix: { hst: 2, crt: 2, sp: 1 } },
+      feet: { name: 'Starward Treads', mix: { spr: 2, int: 2, hst: 1, crt: 1 } },
+    },
+    bonuses: [
+      { pieces: 2, text: 'Renewal ticks twice as fast', mods: { hotRate: 2 } },
+      { pieces: 4, text: 'A critical heal speeds your casting 20% for 8 s', mods: { critHaste: 0.2 } },
+      { pieces: 6, text: 'A critical heal makes your next cast instant', mods: { critInstant: true } },
+    ],
+  },
+};
+export const SET_IDS = Object.keys(SETS) as SetId[];
+
+/** A set piece for a slot at a level: its stats are the piece's mix scaled to its item level. */
+export function setItem(set: SetId, slot: Slot, level: number, id: string): Item {
+  const p = SETS[set].pieces[slot];
+  const base = { id, slot, rarity: 'epic' as const, level, name: p.name, set };
+  return { ...base, stats: fitBudget(p.mix, budgetAt(slot, itemLevel(base))) };
+}
+
+/** How many pieces of each set you wear. */
+export function setCounts(equipped: Equipped): Partial<Record<SetId, number>> {
+  const out: Partial<Record<SetId, number>> = {};
+  for (const s of SLOTS) { const set = equipped[s]?.set; if (set) out[set] = (out[set] ?? 0) + 1; }
+  return out;
+}
+
+/** The set bonuses your gear gives now. */
+export const activeBonuses = (equipped: Equipped): SetBonus[] => {
+  const c = setCounts(equipped);
+  return SET_IDS.flatMap(id => SETS[id].bonuses.filter(b => (c[id] ?? 0) >= b.pieces));
+};
+
+/** A full Starward set at a level (for balance tests). */
+export function fullStarward(level: number): Equipped {
+  const e = emptyEquipped();
+  for (const s of SLOTS) e[s] = setItem('starward', s, level, `starward-${s}`);
+  return e;
 }
