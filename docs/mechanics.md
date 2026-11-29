@@ -49,6 +49,8 @@ at (power at that level, see Level scaling). For example Lesser Mend: rank I 280
 rank III (level 10) 532 for 209. Mana and costs are taken when a cast finishes.
 
 - Instant spells trigger a 1 s global cooldown; a finished cast a 0.3 s pause.
+- A spell tapped up to 1 s before you're free is queued and cast the moment you are (the latest tap wins), as in WoW.
+- While Renewal is on someone, small pluses drift along their health bar and it glows green.
 - You can't start a spell while casting, during the global cooldown, on a dead target, without enough mana, while it's
   on cooldown, a rank you haven't learned, or (Word of Warding) on someone with Frayed Soul.
 - The frame shows Frayed Soul as ⊘ with the seconds left; a Word of Warding button's sweep shows it for your target.
@@ -125,7 +127,11 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
 | Spell Power (SP) | How much you heal and ward |
 | Haste (Hst) | Cast speed (cast times are divided by it) |
 
-- **Item points** = slot weight × rarity value × power at its item level × 16.7 (at least 1). Poor and common items put
+- **Item level** = the level it dropped at + its rarity's lift (grey −10, white −7, green 0, blue +9, purple +15,
+  orange +20), at least 1. As in later WoW, a blue outranks a green from the same dungeon.
+- **Item points** = slot weight × 1.336 × 1.08^(item level − 1), rounded (at least 1): set only by slot and item level,
+  so a higher item level never has fewer points in the same slot. Items saved under older rules are rescaled to their
+  item level's points, keeping their mix (the starting robe stays at 1 Int). Poor and common items put
   them in **one** attribute (1–2 points at low levels); uncommon in one or two; rare two; epic three; legendary all four.
   Staves always include Spell Power.
 - **Your attributes** = a base from your level + your gear. "Par" is what a full green set of your level gives per
@@ -144,7 +150,7 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
   under 1.6 easy, otherwise very easy. Gear for a lower level counts for less as you level (its points stay, your base
   grows).
 - **Drops:** a boss always drops one item (55% green, 33% blue, 10% purple, 2% orange). Every other enemy has an 8%
-  chance (40% grey, 35% white, 22% green, 3% blue). The slot is random. **Item level** = your level, held within the
+  chance (40% grey, 35% white, 22% green, 3% blue). The slot is random. **Drop level** = your level, held within the
   dungeon's bracket (so out-levelled dungeons drop their own level of gear). Drops are rolled by the engine from the
   fight's seed.
 - The drop's name floats under the enemy in its rarity colour; room and run screens list the loot.

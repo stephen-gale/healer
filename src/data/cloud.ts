@@ -52,8 +52,14 @@ let listener: Listener = () => {};
 /** Hear about uploads finishing (for a status line or a toast). */
 export const onSync = (fn: Listener) => { listener = fn; };
 
-/** Upload this device's save now. */
-export async function pushNow(): Promise<SyncResult> {
+let queue: Promise<SyncResult> = Promise.resolve('saved');
+/** Upload this device's save now (one upload at a time: a second waits for the first, then sends the latest save). */
+export function pushNow(): Promise<SyncResult> {
+  queue = queue.then(upload, upload);
+  return queue;
+}
+
+async function upload(): Promise<SyncResult> {
   const token = getToken();
   if (!token) return 'no-token';
   try {

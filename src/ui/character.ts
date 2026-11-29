@@ -1,7 +1,7 @@
 // Character: your attributes, what you wear in each slot and everything in your bag. Tap a bag item to compare it with
 // what you wear, then Equip or Discard it; tap a worn item to take it off. Changes save as you make them.
 import { iconSvg, itemIcon } from './icons';
-import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, gearAttrs, gearFeel, gearMods, gearScore } from '../data/items';
+import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, gearAttrs, gearFeel, itemLevel, gearMods, gearScore } from '../data/items';
 import { type Profile, discard, equip, unequip } from '../data/profile';
 import type { Attr, Item, Mods, Slot } from '../engine/types';
 
@@ -46,14 +46,14 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
       const on = picked?.from === 'worn' && picked.slot === s;
       return `<button class="irow${on ? ' held' : ''}${i ? '' : ' empty'}" data-slot="${s}">
         ${i ? itemIcon(i) : '<span class="icof empty"></span>'}<span class="itx"><span class="islot">${SLOT_INFO[s].label}</span>
-        ${i ? `${itemHtml(i)}<small>${statsLine(i)} · ilvl ${i.level}</small>` : '<small>Empty</small>'}</span></button>`;
+        ${i ? `${itemHtml(i)}<small>${statsLine(i)} · ilvl ${itemLevel(i)}</small>` : '<small>Empty</small>'}</span></button>`;
     }).join('');
     const bag = p.bag.length ? p.bag.map(i => {
       const on = picked?.from === 'bag' && picked.id === i.id;
       const cur = p.equipped[i.slot];
       return `<button class="irow${on ? ' held' : ''}" data-id="${esc(i.id)}">
         ${itemIcon(i)}<span class="itx"><span class="islot">${SLOT_INFO[i.slot].label}</span>${itemHtml(i)}
-        <small>${statsLine(i)} · ilvl ${i.level}${on ? `<br>${diffLine(i, cur)}` : ''}</small></span></button>`;
+        <small>${statsLine(i)} · ilvl ${itemLevel(i)}${on ? `<br>${diffLine(i, cur)}` : ''}</small></span></button>`;
     }).join('') : '<p class="hint">Empty</p>';
     let actions = '';
     if (pickedItem && picked?.from === 'bag') actions = `<button class="btn main small" id="iequip">Equip</button><button class="btn alt small" id="idiscard">Discard</button>`;

@@ -44,6 +44,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-27 | **Power Word: Shield leaves Weakened Soul** (15 s): the same person can't be shielded again; heals still land. Its 8 s cooldown is gone. |
 | 2026-11-27 | **Target first, then spell** (like World of Warcraft): tap a party member, then the spell. Everything down to the spell bar must fit on Steve's phone screen without scrolling; tips float over the scene instead of taking a row. |
 | 2026-11-27 | **First release stays very simple:** the 2 mob rooms and the boss. A wipe ends the run; XP is kept after a wipe or a win (10 per basic mob, 100 for the boss). Everything else is added one piece at a time so each can be tested properly. |
+| 2026-11-29 | Item level includes rarity (a blue outranks a green from the same dungeon) and alone sets an item's points: more points always means a higher item level. Renewal shows as pluses drifting along the health bar. Spells tapped slightly early are queued. Out-levelling kept as is (a level 9 clears Gorvak's Den with Renewal and a few Lesser Mend IIs). |
 
 ## Spells: modelled on the WoW Priest
 

@@ -6,7 +6,6 @@
 //   a full set of blue           → easy
 //   a full set of legendary      → very easy (the level 20 end-game boss, to come, will still ask for it)
 // Spell Power counts the most; Intellect, Spirit and Haste about half as much each.
-import { power } from '../engine/scaling';
 import type { Attr, Item, Mods, Rarity, Slot } from '../engine/types';
 
 export const SLOTS: Slot[] = ['head', 'shoulders', 'chest', 'weapon', 'hands', 'feet'];
@@ -24,15 +23,21 @@ const TOTAL_WEIGHT = SLOTS.reduce((t, s) => t + SLOT_INFO[s].weight, 0); // 7.3
 
 export const RARITIES: Rarity[] = ['poor', 'common', 'uncommon', 'rare', 'epic', 'legendary'];
 
-/** WoW's quality colours and names; `value` is how much a slot's worth of this rarity adds. */
-export const RARITY: Record<Rarity, { label: string; colour: string; value: number }> = {
-  poor: { label: 'Poor', colour: '#9d9d9d', value: 0.02 },
-  common: { label: 'Common', colour: '#ffffff', value: 0.045 },
-  uncommon: { label: 'Uncommon', colour: '#1eff00', value: 0.08 },
-  rare: { label: 'Rare', colour: '#0070dd', value: 0.16 },
-  epic: { label: 'Epic', colour: '#a335ee', value: 0.25 },
-  legendary: { label: 'Legendary', colour: '#ff8000', value: 0.36 },
+/** WoW's quality colours and names; `ilvl` is how far the rarity lifts an item's level above the level it dropped at
+ * (as in WoW, a blue has a higher item level than a green from the same dungeon). */
+export const RARITY: Record<Rarity, { label: string; colour: string; ilvl: number }> = {
+  poor: { label: 'Poor', colour: '#9d9d9d', ilvl: -10 },
+  common: { label: 'Common', colour: '#ffffff', ilvl: -7 },
+  uncommon: { label: 'Uncommon', colour: '#1eff00', ilvl: 0 },
+  rare: { label: 'Rare', colour: '#0070dd', ilvl: 9 },
+  epic: { label: 'Epic', colour: '#a335ee', ilvl: 15 },
+  legendary: { label: 'Legendary', colour: '#ff8000', ilvl: 20 },
 };
+
+/** Item level of an item of a rarity that dropped at a level (at least 1). */
+export const ilvlFor = (rarity: Rarity, level: number) => Math.max(1, level + RARITY[rarity].ilvl);
+/** An item's item level: higher always means at least as many points in the same slot. */
+export const itemLevel = (item: Pick<Item, 'rarity' | 'level'>) => ilvlFor(item.rarity, item.level);
 
 export const ATTRS: Attr[] = ['spr', 'int', 'sp', 'hst'];
 export const ATTR_INFO: Record<Attr, { name: string; short: string; does: string }> = {
@@ -42,16 +47,20 @@ export const ATTR_INFO: Record<Attr, { name: string; short: string; does: string
   hst: { name: 'Haste', short: 'Hst', does: 'Cast speed' },
 };
 
-/** Attribute points an item of a slot, rarity and level carries (at least 1). */
-const POINTS_PER = 16.7;
-export const itemBudget = (slot: Slot, rarity: Rarity, level: number) =>
-  Math.max(1, Math.round(SLOT_INFO[slot].weight * RARITY[rarity].value * power(level) * POINTS_PER));
+/** Points per slot weight at item level 1; each item level adds 8% (so +9 item levels, a blue, is about double). */
+const POINTS_AT_1 = 1.336;
+const ILVL_GROWTH = 1.08;
+const pointsAt = (ilvl: number) => POINTS_AT_1 * ILVL_GROWTH ** (ilvl - 1);
+/** Attribute points an item carries (at least 1): set only by its slot and item level. */
+export const budgetAt = (slot: Slot, ilvl: number) => Math.max(1, Math.round(SLOT_INFO[slot].weight * pointsAt(ilvl)));
+/** Attribute points of an item of a slot and rarity that dropped at a level. */
+export const itemBudget = (slot: Slot, rarity: Rarity, level: number) => budgetAt(slot, ilvlFor(rarity, level));
 
 /** How many different attributes an item of a rarity spreads its points across. */
 export const ATTR_COUNT: Record<Rarity, [number, number]> = { poor: [1, 1], common: [1, 1], uncommon: [1, 2], rare: [2, 2], epic: [3, 3], legendary: [4, 4] };
 
 /** Points per attribute a full green set of a level gives ("par"). */
-export const par = (level: number) => (TOTAL_WEIGHT * RARITY.uncommon.value * power(level) * POINTS_PER) / ATTRS.length;
+export const par = (level: number) => (TOTAL_WEIGHT * pointsAt(level)) / ATTRS.length;
 /** Your base attributes at a level, before gear: relative to par, Spell Power's base is smallest so gear moves it most. */
 const BASE_X: Record<Attr, number> = { sp: 4, int: 9, spr: 9, hst: 9 };
 export const baseAttr = (a: Attr, level: number) => BASE_X[a] * par(level);
@@ -178,5 +187,22 @@ export function readItem(v: unknown): Item | null {
   const stats: Partial<Record<Attr, number>> = {};
   if (i.stats && typeof i.stats === 'object') for (const a of ATTRS) { const n = (i.stats as Record<string, unknown>)[a]; if (typeof n === 'number' && n > 0) stats[a] = Math.floor(n); }
   const base = { id: i.id, slot: i.slot, rarity: i.rarity, level: i.level, name: i.name };
-  return { ...base, stats: Object.keys(stats).length ? stats : i.id === STARTING_ROBE.id ? STARTING_ROBE.stats : legacyStats(base) };
+  if (i.id === STARTING_ROBE.id) return { ...base, stats: { ...STARTING_ROBE.stats } };
+  return { ...base, stats: Object.keys(stats).length ? fitBudget(stats, itemBudget(base.slot, base.rarity, base.level)) : legacyStats(base) };
+}
+
+/** Scale an item's points to its budget, keeping the mix (items rolled under older rules match their item level). */
+export function fitBudget(stats: Partial<Record<Attr, number>>, budget: number): Partial<Record<Attr, number>> {
+  const keys = ATTRS.filter(a => (stats[a] ?? 0) > 0);
+  const total = keys.reduce((t, a) => t + stats[a]!, 0);
+  if (total === budget || !keys.length) return stats;
+  // Every attribute keeps at least a point; the rest go by largest share.
+  const n = Math.max(budget, keys.length);
+  const want = keys.map(a => ({ a, x: (stats[a]! / total) * n }));
+  const out: Partial<Record<Attr, number>> = {};
+  want.forEach(w => (out[w.a] = Math.max(1, Math.floor(w.x))));
+  let left = n - keys.reduce((t, a) => t + out[a]!, 0);
+  for (const w of [...want].sort((p, q) => (q.x % 1) - (p.x % 1))) { if (left <= 0) break; out[w.a]!++; left--; }
+  while (left < 0) { const a = keys.filter(k => out[k]! > 1).sort((p, q) => out[q]! - out[p]!)[0]; if (!a) break; out[a]!--; left++; }
+  return out;
 }

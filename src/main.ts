@@ -6,7 +6,7 @@ import './ui/style.css';
 import { availableDungeons, dungeonById, dungeonForLevel, tipFor } from './data/content';
 import type { DungeonDef } from './engine/types';
 import { addDungeonTime, formatDuration, loadAccount, newSession, saveAccount } from './data/account';
-import { STEP, aggroTarget, cast, concede, step } from './engine/combat';
+import { CAST_RECOVERY, STEP, aggroTarget, cast, castTime, concede, step } from './engine/combat';
 import { HEALER, TANK } from './data/content';
 import { newSeed } from './engine/rng';
 import { atLevel, enterRoom, finishRoom, leaveRun, newRun, runDungeon, type RunState } from './engine/run';
@@ -30,6 +30,8 @@ const canvas = document.querySelector<HTMLCanvasElement>('#cv')!;
 canvas.width = W; canvas.height = H;
 const cx = canvas.getContext('2d')!;
 
+/** A spell tapped while still busy, cast as soon as you're free (as in WoW, so a slightly early tap isn't lost). */
+let queued: { slot: Slot; target: number } | null = null;
 let run: RunState = newRun(newSeed());
 let profile = loadProfile();
 let account = newSession(loadAccount());
@@ -66,7 +68,7 @@ function startRoom() {
 
 /** Show a fight (new, or restored from a save). */
 function mount(c: CombatState, t: number) {
-  combat = c;
+  combat = c; queued = null;
   target = t;
   paused = false;
   fx = newFx();
@@ -116,8 +118,16 @@ function showXp() {
   document.querySelector('#xp')!.textContent = `Lv ${levelFromXp(profile.xp + room).level} · +${run.totals.xp + room} XP`;
 }
 
+/** Seconds until you can cast again. */
+const busyFor = (s: CombatState) => (s.cast ? castTime(s, s.cast.spell) - s.cast.elapsed + CAST_RECOVERY : s.gcd);
+/** How early a tap can be and still be queued. */
+const QUEUE_WINDOW = 1;
+
 function castOn(slot: Slot) {
   if (!combat || combat.outcome) return;
+  const wait = busyFor(combat);
+  if (wait > 0) { if (wait <= QUEUE_WINDOW) queued = { slot, target }; return; }
+  queued = null;
   const r = cast(combat, slot.spell, target, slot.rank);
   combat = r.state;
   handle(r.events);
@@ -288,6 +298,12 @@ function loop(ts: number) {
       combat = r.state;
       handle(r.events);
       acc -= STEP;
+      if (queued && !combat.outcome && busyFor(combat) <= 0) {
+        const q = queued; queued = null;
+        const c = cast(combat, q.slot.spell, q.target, q.slot.rank);
+        combat = c.state;
+        handle(c.events);
+      }
     }
   }
   drawScene(cx, combat, fx, paused ? 0 : dt, ts / 1000, combat ? runDungeon(run).theme : dungeonForLevel(levelFromXp(profile.xp).level).theme);

@@ -14,7 +14,7 @@ export function buildFrames(s: CombatState, onTap: (i: number) => void) {
   const root = $('#frames');
   root.innerHTML = s.party.map((m, i) => `<div class="fr" data-i="${i}" tabindex="0" role="button" aria-label="Target ${esc(m.def.name)}">
     <div class="nm" style="color:${m.def.colour}">${esc(m.def.name)}<small>${esc(m.def.role)}</small></div>
-    <div class="hp"><div class="f"></div><div class="ab"></div><span class="hot"></span><span class="deb" title="Frayed Soul: can't be warded"></span><span class="tx"></span></div></div>`).join('');
+    <div class="hp"><div class="f"></div><div class="rn"></div><div class="ab"></div><span class="hot"></span><span class="deb" title="Frayed Soul: can't be warded"></span><span class="tx"></span></div></div>`).join('');
   root.querySelectorAll<HTMLElement>('.fr').forEach(el => {
     const i = Number(el.dataset.i);
     el.addEventListener('pointerdown', () => onTap(i));
@@ -64,6 +64,7 @@ export function updateHud(s: CombatState, target: number, tip: string, warn: boo
     a.style.width = `${m.absorb > 0 ? Math.max(ab, 2) : 0}%`;
     $('.tx', el).textContent = m.hp > 0 ? `${Math.ceil(m.hp)} / ${m.def.maxHp}` : 'DEAD';
     $('.hot', el).textContent = m.hot ? `❋ ${Math.ceil(hotRemaining(m))}` : '';
+    $('.hp', el).classList.toggle('renewing', !!m.hot && m.hp > 0);
     $('.deb', el).textContent = m.weakenedSoul > 0 ? `⊘ ${Math.ceil(m.weakenedSoul)}` : '';
     el.classList.toggle('dead', m.hp <= 0);
     el.classList.toggle('low', m.hp > 0 && pct < 30);

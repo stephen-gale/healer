@@ -20,6 +20,8 @@ repo, so progress survives a cleared browser and moves between devices.
 - **Uploads** happen a few seconds after anything is saved (a room ending, leaving a run, changing the spell bar,
   pausing or hiding the game), one upload per burst of changes. A failed upload shows a short message; the next save
   tries again. Settings also has **Save to GitHub now**.
+- Uploads go one at a time (a second waits for the first). Each write remembers the file's new version (sha), because
+  GitHub can still report the old one for a moment after a write; on a conflict it re-reads and retries up to 3 times.
 - **Loading**: when the game opens, it loads GitHub's copy if it has been saved more times than this device's (the
   save counter, not the clock, decides), then restarts once. Settings has **Load from GitHub**, which asks first. When a
   token is linked and GitHub already has a newer save, the game offers to load it rather than overwrite it.

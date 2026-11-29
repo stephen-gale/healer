@@ -4,7 +4,7 @@ import { autoPlay } from '../engine/bot';
 import { cast, createCombat, step } from '../engine/combat';
 import { enterRoom, lootLevel, newRun } from '../engine/run';
 import { MOB_DROP_CHANCE } from '../engine/loot';
-import { ATTRS, RARITIES, STARTING_ROBE, fullSet, gearFeel, gearMods, gearScore, itemBudget, itemPoints, readItem, rollStats, startingGear } from './items';
+import { ATTRS, RARITIES, SLOTS, ilvlFor, STARTING_ROBE, fullSet, gearFeel, gearMods, gearScore, itemBudget, itemPoints, readItem, rollStats, startingGear } from './items';
 import { addLoot, discard, equip, parseProfile, unequip } from './profile';
 import type { Item } from '../engine/types';
 
@@ -32,8 +32,21 @@ describe('attributes', () => {
     expect(Object.keys(rollStats('chest', 'epic', 15, rnd))).toHaveLength(3);
     expect(Object.keys(rollStats('chest', 'legendary', 20, rnd)).sort()).toEqual([...ATTRS].sort());
     expect(rollStats('weapon', 'uncommon', 5, rnd).sp).toBeGreaterThan(0);
-    for (let k = 1; k < RARITIES.length; k++) expect(itemBudget('weapon', RARITIES[k], 10)).toBeGreaterThan(itemBudget('weapon', RARITIES[k - 1], 10));
+    for (let k = 1; k < RARITIES.length; k++) expect(itemBudget('weapon', RARITIES[k], 10)).toBeGreaterThanOrEqual(itemBudget('weapon', RARITIES[k - 1], 10));
+    expect(itemBudget('weapon', 'rare', 10)).toBeGreaterThan(itemBudget('weapon', 'uncommon', 10));
     expect(itemBudget('chest', 'rare', 15)).toBeGreaterThan(itemBudget('chest', 'rare', 5));
+  });
+  it('a higher item level never means fewer points in the same slot; rarity raises item level', () => {
+    for (const slot of SLOTS) for (const r1 of RARITIES) for (const r2 of RARITIES) for (let l1 = 1; l1 <= 20; l1++) for (let l2 = 1; l2 <= 20; l2++) {
+      if (ilvlFor(r1, l1) > ilvlFor(r2, l2)) expect(itemBudget(slot, r1, l1)).toBeGreaterThanOrEqual(itemBudget(slot, r2, l2));
+    }
+    expect(ilvlFor('rare', 6)).toBeGreaterThan(ilvlFor('uncommon', 9));
+    for (let k = 1; k < RARITIES.length; k++) expect(ilvlFor(RARITIES[k], 10)).toBeGreaterThan(ilvlFor(RARITIES[k - 1], 10));
+  });
+  it('items saved under older rules are brought to their item level\'s points, keeping their mix', () => {
+    const old = readItem({ id: 'o', slot: 'shoulders', rarity: 'uncommon', level: 20, name: 'Old', stats: { int: 2, sp: 1 } })!;
+    expect(itemPoints(old)).toBe(itemBudget('shoulders', 'uncommon', 20));
+    expect(old.stats.int!).toBeGreaterThan(old.stats.sp!);
   });
   it('attributes do what they say in a fight', () => {
     const room = DUNGEONS[0].rooms[0];
@@ -92,7 +105,7 @@ describe('drops', () => {
 
 describe('inventory', () => {
   const helm: Item = { id: 'h1', slot: 'head', rarity: 'uncommon', level: 3, name: 'Cowl of Light', stats: { spr: 2 } };
-  const robe: Item = { id: 'r1', slot: 'chest', rarity: 'rare', level: 3, name: 'Hallowed Robe', stats: { int: 2, sp: 2 } };
+  const robe: Item = { id: 'r1', slot: 'chest', rarity: 'rare', level: 3, name: 'Hallowed Robe', stats: { int: 3, sp: 2 } };
   it('a new character wears only the grey robe and has an empty bag', () => {
     const p = parseProfile(null);
     expect(p.equipped.chest).toEqual(STARTING_ROBE);

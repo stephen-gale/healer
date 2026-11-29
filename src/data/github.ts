@@ -57,20 +57,34 @@ export async function getFile(token: string, path: string): Promise<{ text: stri
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`GitHub ${r.status}`);
   const j = (await r.json()) as { content: string; sha: string };
+  shas.set(path, j.sha);
   return { text: unb64(j.content), sha: j.sha };
 }
 
-/** Write a file on the saves branch (creating the branch the first time). */
+// Each file's version (sha) from our last read or write. GitHub's read can lag just after a write, so a fresh read may
+// still give the old sha; remembering the one our write returned avoids that conflict.
+const shas = new Map<string, string>();
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+/** Write a file on the saves branch (creating the branch the first time). Retries if it changed underneath us. */
 export async function putFile(token: string, path: string, text: string, message: string) {
-  const attempt = async () => {
-    const existing = await getFile(token, path).catch(() => null);
-    return gh(token, `/repos/${REPO}/contents/${path}`, {
-      method: 'PUT',
-      body: JSON.stringify({ message, content: b64(text), branch: BRANCH, ...(existing ? { sha: existing.sha } : {}) }),
-    });
-  };
-  let r = await attempt();
-  if (r.status === 404 || r.status === 422) { await createBranch(token); r = await attempt(); }
-  if (r.status === 409) r = await attempt(); // changed underneath us: retry once with the new sha
-  if (!r.ok) throw new Error(`GitHub ${r.status}`);
+  const put = (sha?: string) => gh(token, `/repos/${REPO}/contents/${path}`, {
+    method: 'PUT',
+    body: JSON.stringify({ message, content: b64(text), branch: BRANCH, ...(sha ? { sha } : {}) }),
+  });
+  let sha = shas.get(path) ?? (await getFile(token, path).catch(() => null))?.sha;
+  for (let tries = 0; ; tries++) {
+    const r = await put(sha);
+    if (r.ok) {
+      const j = (await r.json().catch(() => null)) as { content?: { sha?: string } } | null;
+      if (j?.content?.sha) shas.set(path, j.content.sha); else shas.delete(path);
+      return;
+    }
+    if (tries >= 3 || ![404, 409, 422].includes(r.status)) throw new Error(`GitHub ${r.status}`);
+    if (tries === 0 && r.status !== 409) await createBranch(token).catch(() => {});
+    // Stale or missing sha: read it again (after a moment, as GitHub may lag) and retry.
+    shas.delete(path);
+    await wait(400 * (tries + 1));
+    sha = (await getFile(token, path).catch(() => null))?.sha;
+  }
 }
