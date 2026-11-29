@@ -95,7 +95,7 @@ function pause(title = 'Paused') {
     { id: 'go', label: 'Resume', onGo: () => { paused = false; } },
     { id: 'book', label: 'Spellbook', onGo: () => spellbook(c.level, () => { paused = false; pause(title); }), kind: 'alt' },
     { id: 'inv', label: 'Character', onGo: () => character(c.level, () => { paused = false; pause(title); }, 'Changes apply next room.'), kind: 'alt' },
-    { id: 'alt', label: 'Give up the run', onGo: () => { paused = false; if (combat) { const r = concede(combat); combat = r.state; handle(r.events); } }, kind: 'alt' },
+    { id: 'alt', label: 'Give up the run', onGo: () => { paused = false; if (combat) { const r = concede(combat); combat = r.state; handle(r.events); } }, kind: 'alt', top: true },
   ]);
 }
 
@@ -196,14 +196,16 @@ function finish(done: CombatState) {
   const again = { label: 'Home', onGo: home };
   if (run.ended === 'wiped') {
     const gaveUp = done.party.some(m => m.hp > 0);
-    overlay(`<h2>${gaveUp ? 'Run abandoned' : 'Party wiped'}</h2>${xpHtml()}${lootHtml(runLoot, 'Loot this run')}${statsHtml(done.stats)}`, 'Start a new run', startRun, again);
+    overlay(`<h2>${gaveUp ? 'Run abandoned' : 'Party wiped'}</h2>${xpHtml()}${lootHtml(runLoot, 'Loot this run')}${statsHtml(done.stats)}`, 'Start a new run', startRun, again, true);
   } else if (run.ended === 'won') {
     const boss = done.enemies[0].def.name;
-    overlay(`<h2>${boss} defeated!</h2>${xpHtml()}${lootHtml(runLoot, 'Loot this run')}${statsHtml(run.totals)}`, 'Home', home);
+    overlay(`<h2>${boss} defeated!</h2>${xpHtml()}${lootHtml(runLoot, 'Loot this run')}${statsHtml(run.totals)}`, 'Home', home, undefined, true);
   } else {
     const next = runDungeon(run).rooms[run.room];
-    overlay(`<h2>Room cleared!</h2>${xpHtml()}${lootHtml(done.loot)}${statsHtml(done.stats)}`,
-      `Enter ${next.name.split(' · ')[0]}`, startRoom, { label: 'Leave with your XP and loot', onGo: leave });
+    menu(`<h2>Room cleared!</h2>${xpHtml()}${lootHtml(done.loot)}${statsHtml(done.stats)}`, [
+      { id: 'leave', label: 'Leave with your XP and loot', onGo: leave, kind: 'alt', top: true },
+      { id: 'go', label: `Enter ${next.name.split(' · ')[0]}`, onGo: startRoom },
+    ], '', true);
   }
 }
 
@@ -366,7 +368,7 @@ if (saved?.combat) {
   const next = runDungeon(run).rooms[run.room];
   menu(`<h2>Welcome back</h2><p>${runDungeon(run).name} · ${next.name}</p>${levelHtml(profile.xp, run.totals.xp)}`, [
     { id: 'go', label: `Enter ${next.name.split(' · ')[0]}`, onGo: startRoom },
-    { id: 'leave', label: 'Leave with your XP and loot', onGo: leave, kind: 'alt' },
+    { id: 'leave', label: 'Leave with your XP and loot', onGo: leave, kind: 'alt', top: true },
     { id: 'alt', label: 'Home', onGo: home, kind: 'alt' },
   ]);
 } else home();

@@ -148,25 +148,39 @@ export function statsHtml(st: CombatStats) {
   return `<div class="stats">${rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>`;
 }
 
-export interface MenuButton { id: string; label: string; onGo: () => void; kind?: 'main' | 'alt' | 'menu'; sub?: string; icon?: string }
+export interface MenuButton { id: string; label: string; onGo: () => void; kind?: 'main' | 'alt' | 'menu'; sub?: string; icon?: string;
+  /** Put it at the top of the screen, away from the spell bar (for leaving, so a stray spell tap can't hit it). */
+  top?: boolean }
 
 /** Show a screen over the game: some content and a column of buttons. A button's onGo runs after the screen closes. */
-export function menu(html: string, buttons: MenuButton[], cls = '') {
+/** Milliseconds a new screen ignores taps for. */
+const TAP_GUARD = 500;
+
+/** Screens that appear by themselves (a fight ending) set `guard`, so a tap meant for a spell can't press a button. */
+export function menu(html: string, buttons: MenuButton[], cls = '', guard = false) {
   const ov = $('#ov');
-  ov.innerHTML = `<div class="card ${cls}">${html}<div class="btns">${buttons.map(b =>
-    `<button class="btn ${b.kind ?? 'main'} withico" id="${b.id}">${iconSvg(b.icon ?? iconFor(b.id, b.label))}<span class="lbl">${esc(b.label)}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</span></button>`).join('')}</div></div>`;
+  const html_ = (b: MenuButton) =>
+    `<button class="btn ${b.kind ?? 'main'} withico" id="${b.id}">${iconSvg(b.icon ?? iconFor(b.id, b.label))}<span class="lbl">${esc(b.label)}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</span></button>`;
+  const top = buttons.filter(b => b.top), rest = buttons.filter(b => !b.top);
+  ov.innerHTML = `<div class="card ${cls}">${top.length ? `<div class="btns topbtns">${top.map(html_).join('')}</div>` : ''}${html}<div class="btns">${rest.map(html_).join('')}</div></div>`;
   ov.hidden = false;
   ov.scrollTop = 0;
-  buttons.forEach((b, i) => {
+  const shown = guard ? performance.now() : -Infinity;
+  buttons.forEach(b => {
     const el = $<HTMLButtonElement>(`#${b.id}`, ov);
-    if (i === 0) el.focus({ preventScroll: true });
-    el.addEventListener('click', () => { ov.hidden = true; b.onGo(); }, { once: true });
+    if (b === rest[0]) el.focus({ preventScroll: true });
+    const go = () => {
+      if (performance.now() - shown < TAP_GUARD) return;
+      el.removeEventListener('click', go);
+      ov.hidden = true; b.onGo();
+    };
+    el.addEventListener('click', go);
   });
 }
 
 /** A screen with a main button and optionally a second, quieter one. */
-export function overlay(html: string, button: string, onGo: () => void, alt?: { label: string; onGo: () => void }) {
-  menu(html, [{ id: 'go', label: button, onGo }, ...(alt ? [{ id: 'alt', label: alt.label, onGo: alt.onGo, kind: 'alt' as const }] : [])]);
+export function overlay(html: string, button: string, onGo: () => void, alt?: { label: string; onGo: () => void }, guard = false) {
+  menu(html, [{ id: 'go', label: button, onGo }, ...(alt ? [{ id: 'alt', label: alt.label, onGo: alt.onGo, kind: 'alt' as const }] : [])], '', guard);
 }
 
 export const overlayOpen = () => !$('#ov').hidden;

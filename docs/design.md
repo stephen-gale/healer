@@ -45,6 +45,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-27 | **Target first, then spell** (like World of Warcraft): tap a party member, then the spell. Everything down to the spell bar must fit on Steve's phone screen without scrolling; tips float over the scene instead of taking a row. |
 | 2026-11-27 | **First release stays very simple:** the 2 mob rooms and the boss. A wipe ends the run; XP is kept after a wipe or a win (10 per basic mob, 100 for the boss). Everything else is added one piece at a time so each can be tested properly. |
 | 2026-11-29 | Item level includes rarity (a blue outranks a green from the same dungeon) and alone sets an item's points: more points always means a higher item level. Renewal shows as pluses drifting along the health bar. Spells tapped slightly early are queued. Out-levelling kept as is (a level 9 clears Gorvak's Den with Renewal and a few Lesser Mend IIs). |
+| 2026-11-29 | Buttons that end a dungeon (Leave with your XP and loot, Give up the run) sit at the top of their screen, away from the spell bar; end-of-fight screens ignore taps for half a second. |
 
 ## Spells: modelled on the WoW Priest
 

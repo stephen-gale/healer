@@ -62,10 +62,13 @@ with sync_playwright() as p:
     page.wait_for_timeout(1500)
     page.screenshot(path=f'{SHOTS}/cleared.png')
     page.click('#go'); page.wait_for_timeout(800)
-    page.evaluate("__set(c => { c.party[0].hp = 1; })")
-    page.wait_for_timeout(2500)
+    # Give up from the pause menu (its button sits at the top, away from the spell bar) for the run-over screen.
+    page.click('#pauseBtn'); page.wait_for_timeout(300)
+    page.screenshot(path=f'{SHOTS}/paused2.png')
+    page.click('#alt'); page.wait_for_timeout(1000)
     page.screenshot(path=f'{SHOTS}/wiped.png', full_page=True)
     print('profile:', page.evaluate('__profile()'))
+    page.wait_for_timeout(600)  # end-of-fight screens ignore taps for half a second
     page.click('#alt'); page.wait_for_timeout(300)
     assert page.locator('#start').is_visible(), 'Home button did not go home'
     cdp = page.context.new_cdp_session(page)
