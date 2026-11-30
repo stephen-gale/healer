@@ -170,6 +170,15 @@ export interface MenuButton { id: string; label: string; onGo: () => void; kind?
   top?: boolean }
 
 /** Show a screen over the game: some content and a column of buttons. A button's onGo runs after the screen closes. */
+/** A back arrow at the top left of the open page (it stays in view as the page scrolls) that presses the page's own
+ * Back or Done button. */
+export function addTopBack(closeSel: string) {
+  const ov = $('#ov'), card = ov.querySelector('.card'), close = ov.querySelector<HTMLButtonElement>(closeSel);
+  if (!card || !close) return;
+  card.insertAdjacentHTML('afterbegin', `<button class="topback" aria-label="Back">${iconSvg('back')}</button>`);
+  card.querySelector('.topback')!.addEventListener('click', () => close.click());
+}
+
 /** Milliseconds a new screen ignores taps for. */
 const TAP_GUARD = 500;
 
@@ -196,6 +205,7 @@ export function menu(html: string, buttons: MenuButton[], cls = '', guard = fals
     };
     el.addEventListener('click', go);
   });
+  if (buttons.some(b => b.id === 'back')) addTopBack('#back');
 }
 
 /** A screen with a main button and optionally a second, quieter one. */

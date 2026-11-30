@@ -1,6 +1,7 @@
 // The Spellbook: every rank of every spell you've learned (nothing you haven't), and your six-slot spell bar.
 // Tap a rank, then a slot, to place it. Tap a spell already on the bar to pick it up, then another slot to move it
 // there (swapping with whatever's in it), or Remove to take it off. Changes save as you make them.
+import { addTopBack } from './hud';
 import { iconSvg, spellIcon } from './icons';
 import { SPELLS, SPELL_ORDER } from '../data/content';
 import { type Hotbar, type Slot, defaultHotbar, place, sameSlot, swap } from '../data/hotbar';
@@ -48,6 +49,7 @@ export function openSpellbook(bar: Hotbar, level: number, onChange: (bar: Hotbar
       <div class="blist">${book}</div>
       <div class="btns"><button class="btn main withico" id="bdone">${iconSvg('tick')}<span class="lbl">Done</span></button></div></div>`;
     ov.hidden = false;
+    addTopBack('#bdone');
 
     ov.querySelectorAll<HTMLButtonElement>('.bslot').forEach(el => el.addEventListener('click', () => {
       const i = Number(el.dataset.slot);

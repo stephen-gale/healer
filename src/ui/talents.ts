@@ -1,6 +1,7 @@
 // Talents screen, laid out like a WoW talent tree: a row per tier (opening at 0, 5, 10 and 15 points spent), talents
 // as square icons with their rank on them, arrows where one talent needs another maxed. Tap a talent to see what it
 // does and Learn a rank. Reset gets every point back (free). Changes save at once and apply from the next room.
+import { addTopBack } from './hud';
 import { iconSvg } from './icons';
 import { type Profile, setTalents } from '../data/profile';
 import { TALENTS, TIER_POINTS, FIRST_TALENT_LEVEL, canLearn, learn, spent, talentById, talentPoints, tierOpen, whyNot, type TalentId } from '../data/talents';
@@ -33,6 +34,7 @@ export function openTalents(get: () => Profile, set: (p: Profile) => void, level
       <div class="btns"><button class="btn main withico" id="tdone">${iconSvg('tick')}<span class="lbl">Done</span></button>
       ${spent(t) ? '<button class="btn alt small" id="treset">Reset</button>' : ''}</div></div>`;
     ov.hidden = false;
+    addTopBack('#tdone');
     ov.querySelectorAll<HTMLButtonElement>('.tnode').forEach(el => el.addEventListener('click', () => { picked = el.dataset.id as TalentId; render(); }));
     ov.querySelector('#tlearn')!.addEventListener('click', () => {
       const p = get(), next = learn(p.talents, picked, level);

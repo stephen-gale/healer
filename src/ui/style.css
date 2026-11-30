@@ -376,3 +376,9 @@ header h1{white-space:nowrap}
 .card.home .lvl small{font-size:14px}
 .card.home .btns{margin:30px 0 30px}
 .card.home .tiles{margin-top:0}
+
+/* Back arrow at the top left of every page (stays in view while the page scrolls). */
+.card{position:relative}
+.topback{position:fixed;top:8px;left:8px;z-index:30;width:44px;height:44px;margin:0;padding:0;display:grid;place-items:center;background:#1a1426e6;border:2px solid var(--edge);border-radius:10px;cursor:pointer}
+.topback .icof .ico{width:24px;height:24px}
+.topback:active{border-color:var(--gold)}

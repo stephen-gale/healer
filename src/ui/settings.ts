@@ -1,4 +1,5 @@
 // Settings: link a GitHub token so progress is saved to the repo (and can be loaded on another device).
+import { addTopBack } from './hud';
 import { iconSvg } from './icons';
 import { REPO, checkToken, getToken, setToken } from '../data/github';
 import { applyBundle, isNewer, lastPushedAt, localBundle, pullBundle, pushNow } from '../data/cloud';
@@ -30,6 +31,7 @@ export function openSettings(onDone: () => void) {
       <p class="status" role="status">${esc(status)}</p>
       <div class="btns"><button class="btn alt withico" id="done">${iconSvg('tick')}<span class="lbl">Done</span></button></div></div>`;
     ov.hidden = false;
+    addTopBack('#done');
     const on = (id: string, fn: () => void) => ov.querySelector(`#${id}`)?.addEventListener('click', fn);
     on('done', () => { ov.hidden = true; onDone(); });
     on('link', async () => {

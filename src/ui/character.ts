@@ -1,5 +1,6 @@
 // Character: you in the middle with your six gear slots around you, then your attributes and bag. Tap a bag item to
 // compare it with what you wear, then Equip or Discard it; tap a worn slot to take its item off. Changes save as you make them.
+import { addTopBack } from './hud';
 import { iconSvg, itemIcon } from './icons';
 import { drawDoll } from './sprites';
 import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, gearAttrs, itemLevel, gearMods, SETS, SET_IDS, setCounts, type Equipped } from '../data/items';
@@ -87,6 +88,7 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
       <h3>Bag (${p.bag.length})</h3><div class="ilist">${bag}</div>
       <div class="btns"><button class="btn main withico" id="idone">${iconSvg('tick')}<span class="lbl">Done</span></button></div></div>`;
     ov.hidden = false;
+    addTopBack('#idone');
     const fig = ov.querySelector<HTMLCanvasElement>('.dfig')!.getContext('2d')!;
     drawDoll(fig, Object.fromEntries(SLOTS.map(sl => [sl, p.equipped[sl]?.rarity ?? null])));
 
