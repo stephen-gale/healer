@@ -9,7 +9,7 @@ const fresh = () => catchUpMarks(parseProfile(null), 1);
 
 describe('discovery and red dots', () => {
   it('a new character has nothing new; old saves start with everything seen', () => {
-    expect(homeDots(fresh(), 1)).toEqual({ inv: false, talents: false, achievements: false, book: false, guide: false });
+    expect(homeDots(fresh(), 1)).toEqual({ inv: false, talents: false, achievements: false, book: false, guide: false, ench: false });
     const old = parseProfile(JSON.stringify({ xp: TOTAL_FOR[12], lifetime: { kills: { goblin: 3 } } }));
     const d = homeDots(catchUpMarks(old, 12), 12);
     expect(d.book || d.guide || d.achievements).toBe(false);

@@ -401,3 +401,27 @@ header h1{white-space:nowrap}
 .itabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:14px 0 6px}
 .itab{font:inherit;font-size:16px;min-height:44px;color:var(--dim);background:var(--panel);border:2px solid var(--edge);border-radius:8px 8px 0 0;cursor:pointer}
 .itab.on{color:var(--gold);border-color:var(--gold);background:#2a2140}
+
+/* Enchants on items, and the Reagents tab. */
+.ench{color:#c88aff;white-space:nowrap}
+.irow.reag{cursor:default;grid-template-columns:auto 1fr auto}
+.rcount{font:24px "Jersey 10",monospace;color:#f0e4cc}
+.itabs{grid-template-columns:1fr 1fr 1fr}
+.itab{font-size:15px}
+
+/* Enchanting page */
+.card.ench{max-width:440px;width:100%;text-align:left}
+.card.ench h2{text-align:center}
+.eskill{max-width:none;width:100%;box-sizing:border-box}
+.ereag{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0;justify-content:center}
+.ereag span{display:flex;align-items:center;gap:4px}.ereag b{font:20px "Jersey 10",monospace}
+.ereag .icof .ico,.rc .icof .ico,.irow.reag .icof .ico{width:22px;height:22px}
+.erow{font:inherit;color:var(--ink);width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;min-height:52px;margin-top:6px;padding:6px 10px;text-align:left;background:var(--panel);border:2px solid var(--edge);border-radius:8px;cursor:pointer}
+.erow.no{opacity:.6}.erow.held{border-color:var(--gold)}
+.erow .en{display:grid}.erow b{color:#d8b0ff;font-size:14px}.erow small{color:var(--dim);font-size:12px}
+.ecost{display:flex;gap:6px}.rc{display:flex;align-items:center;gap:2px;font:16px "Jersey 10",monospace;color:#f0e4cc}.rc.short{color:#ff6a6a}
+.etargets{padding:4px 0 6px 10px}
+.etarget{font:inherit;color:var(--ink);width:100%;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;min-height:48px;margin-top:5px;padding:5px 8px;text-align:left;background:#1a1426;border:2px solid #7a3ab8;border-radius:8px;cursor:pointer}
+.etarget span{display:grid}.etarget small{color:var(--dim);font-size:11px}
+.etarget .icof .ico{width:24px;height:24px}
+.enext{margin-top:12px;padding:8px 10px;border:2px dashed var(--edge);border-radius:8px;color:var(--dim);font-size:12px}

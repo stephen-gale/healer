@@ -6,6 +6,7 @@
 //   a full set of blue           → easy
 //   a full set of legendary      → very easy (the level 30 end-game boss, to come, will still ask for it)
 // Spell Power counts the most; Intellect, Spirit and Haste about half as much each.
+import { enchantById } from './enchants';
 import type { SpellId, SetId, Attr, Item, Mods, Rarity, Slot } from '../engine/types';
 
 export const SLOTS: Slot[] = ['head', 'shoulders', 'chest', 'weapon', 'hands', 'feet'];
@@ -77,7 +78,13 @@ export type Equipped = Record<Slot, Item | null>;
 /** Gear's points per attribute. */
 export function gearAttrs(equipped: Equipped): Record<Attr, number> {
   const out: Record<Attr, number> = { spr: 0, int: 0, sp: 0, hst: 0, crt: 0 };
-  for (const s of SLOTS) { const i = equipped[s]; if (i) for (const a of ATTRS) out[a] += i.stats[a] ?? 0; }
+  for (const s of SLOTS) {
+    const i = equipped[s];
+    if (!i) continue;
+    for (const a of ATTRS) out[a] += i.stats[a] ?? 0;
+    const en = i.enchant ? enchantById(i.enchant) : undefined;
+    if (en) out[en.attr] += en.points;
+  }
   return out;
 }
 
@@ -205,8 +212,9 @@ export function readItem(v: unknown): Item | null {
   if (i.stats && typeof i.stats === 'object') for (const a of ATTRS) { const n = (i.stats as Record<string, unknown>)[a]; if (typeof n === 'number' && n > 0) stats[a] = Math.floor(n); }
   const set = typeof i.set === 'string' && i.set in SETS ? i.set : undefined;
   const unique = typeof i.unique === 'string' && i.unique in UNIQUES ? i.unique : undefined;
+  const enchant = typeof i.enchant === 'string' && enchantById(i.enchant)?.slot === i.slot ? i.enchant : undefined;
   // A set piece takes its set's rarity (Starward Regalia was epic before it became the Sanctum's blue set).
-  const base: Omit<Item, 'stats'> = { id: i.id, slot: i.slot, rarity: set ? SETS[set].rarity : i.rarity, level: i.level, name: i.name, ...(set ? { set } : {}), ...(unique ? { unique } : {}) };
+  const base: Omit<Item, 'stats'> = { id: i.id, slot: i.slot, rarity: set ? SETS[set].rarity : i.rarity, level: i.level, name: i.name, ...(set ? { set } : {}), ...(unique ? { unique } : {}), ...(enchant ? { enchant } : {}) };
   if (i.id === STARTING_ROBE.id) return { ...base, stats: { ...STARTING_ROBE.stats } };
   return { ...base, stats: Object.keys(stats).length ? fitBudget(stats, budgetAt(base.slot, itemLevel(base))) : legacyStats(base) };
 }

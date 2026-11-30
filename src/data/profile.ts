@@ -1,5 +1,6 @@
 // One character, saved in this browser: XP, the Stats page's counts and the spell bar.
 import { type Talents, parseTalents } from './talents';
+import { REAGENT_IDS, type ReagentId } from './enchants';
 import { type Hotbar, applyLevelUp, defaultHotbar, parseHotbar } from './hotbar';
 import { levelFromXp } from './levels';
 import { DUNGEONS } from './content';
@@ -25,16 +26,20 @@ export interface Profile {
   collected: string[];
   /** Enemy kinds you've met (the Guide only shows these). */
   seen: string[];
+  /** Enchanting skill, 1 to 50. */
+  enchanting: number;
+  /** Dust and Essence from disenchanting. */
+  reagents: Partial<Record<ReagentId, number>>;
   /** What's new since you last looked, for the red dots on Home: items not yet viewed, and how many achievements,
    * spell ranks and Guide enemies you'd seen when you last opened those pages. */
-  marks: { items: string[]; ach: number; book: number; guide: number };
+  marks: { items: string[]; ach: number; book: number; guide: number; ench: number };
 }
 
 type Count = 'xp' | 'runsStarted' | 'bossesDefeated';
 const COUNTS: Count[] = ['xp', 'runsStarted', 'bossesDefeated'];
 
 const KEY = 'healer-profile';
-const empty = (): Profile => ({ xp: 0, runsStarted: 0, bossesDefeated: 0, hotbar: defaultHotbar(1), lifetime: emptyLifetime(), lastDungeon: null, equipped: startingGear(), bag: [], bank: [], talents: {}, achievements: {}, collected: [], seen: [], marks: { items: [], ach: -1, book: -1, guide: -1 } });
+const empty = (): Profile => ({ xp: 0, runsStarted: 0, bossesDefeated: 0, hotbar: defaultHotbar(1), lifetime: emptyLifetime(), lastDungeon: null, equipped: startingGear(), bag: [], bank: [], talents: {}, achievements: {}, collected: [], seen: [], enchanting: 1, reagents: {}, marks: { items: [], ach: -1, book: -1, guide: -1, ench: -1 } });
 /** Earlier saves used other names for the counts. */
 const OLD_NAMES: Partial<Record<Count, string>> = { runsStarted: 'runs', bossesDefeated: 'wins' };
 
@@ -63,12 +68,15 @@ export function parseProfile(raw: string | null): Profile {
       p.achievements = Object.fromEntries(Object.entries(v.achievements as Record<string, unknown>).filter(([, t]) => typeof t === 'number')) as Record<string, number>;
     if (Array.isArray(v.collected)) p.collected = v.collected.filter((x): x is string => typeof x === 'string');
     if (Array.isArray(v.seen)) p.seen = v.seen.filter((x): x is string => typeof x === 'string');
+    if (Number.isInteger(v.enchanting)) p.enchanting = Math.max(1, Math.min(50, v.enchanting as number));
+    if (v.reagents && typeof v.reagents === 'object')
+      p.reagents = Object.fromEntries(REAGENT_IDS.map(id => [id, Math.max(0, Math.floor(Number((v.reagents as Record<string, unknown>)[id]) || 0))]).filter(([, n]) => n));
     const m = v.marks as Partial<Profile['marks']> | undefined;
     // Saved before the red dots: -1 means "take what's there now as already seen" (see catchUpMarks).
-    if (!m || typeof m !== 'object') p.marks = { items: [], ach: -1, book: -1, guide: -1 };
+    if (!m || typeof m !== 'object') p.marks = { items: [], ach: -1, book: -1, guide: -1, ench: -1 };
     else p.marks = {
       items: Array.isArray(m.items) ? m.items.filter((x): x is string => typeof x === 'string') : [],
-      ach: Number(m.ach) || 0, book: Number(m.book) || 0, guide: Number(m.guide) || 0,
+      ach: Number(m.ach) || 0, book: Number(m.book) || 0, guide: Number(m.guide) || 0, ench: m.ench === undefined ? -1 : Number(m.ench) || 0,
     };
   } catch { /* corrupt save: start fresh */ }
   return p;

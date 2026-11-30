@@ -1,14 +1,16 @@
 // Character: you in the middle with your six gear slots around you, then your attributes and bag. Tap a bag item to
 // compare it with what you wear, then Equip or Discard it; tap a worn slot to take its item off. Changes save as you make them.
-import { addTopBack } from './hud';
-import { iconSvg, itemIcon } from './icons';
+import { addTopBack, banner } from './hud';
+import { iconSvg, itemIcon, reagentIcon } from './icons';
 import { REGEN_SLOW, createCombat } from '../engine/combat';
 import { power } from '../engine/scaling';
 import { ROOMS } from '../data/content';
 import { combatMods, knownSpells } from '../data/talents';
 import { drawDoll } from './sprites';
 import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, emptyEquipped, gearAttrs, itemLevel, SETS, SET_IDS, setCounts, type Equipped } from '../data/items';
-import { type Profile, discard, equip, fromBank, toBank, unequip } from '../data/profile';
+import { type Profile, equip, fromBank, toBank, unequip } from '../data/profile';
+import { disenchant } from '../data/enchanting';
+import { REAGENTS, REAGENT_IDS, enchantById, type ReagentId } from '../data/enchants';
 import type { Attr, Item, Slot } from '../engine/types';
 
 const esc = (v: unknown) => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -17,7 +19,17 @@ const esc = (v: unknown) => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt
 export const itemHtml = (i: Item) => `<span class="item r-${i.rarity}">${esc(i.name)}</span>`;
 
 /** An item's attributes, short: "+2 Int +1 SP". */
-export const statsLine = (i: Item) => ATTRS.filter(a => i.stats[a]).map(a => `+${i.stats[a]} ${ATTR_INFO[a].short}`).join(' ');
+export const statsLine = (i: Item) => ATTRS.filter(a => i.stats[a]).map(a => `+${i.stats[a]} ${ATTR_INFO[a].short}`).join(' ') + enchantTag(i);
+
+/** " · ✦ +3 SP" for an enchanted item. */
+export function enchantTag(i: Item) {
+  const e = i.enchant ? enchantById(i.enchant) : undefined;
+  return e ? ` <span class="ench">✦ +${e.points} ${ATTR_INFO[e.attr].short}</span>` : '';
+}
+
+/** "2 Faint Dust, 1 Lesser Essence". */
+export const reagentText = (r: Partial<Record<ReagentId, number>>) =>
+  REAGENT_IDS.filter(id => r[id]).map(id => `${r[id]} ${REAGENTS[id].name}`).join(', ');
 
 /** Attribute changes if you wore this instead: "+1 SP −2 Int" (empty if identical). */
 function diffLine(i: Item, worn: Item | null) {
@@ -34,6 +46,14 @@ function setPanel(equipped: Equipped) {
   const counts = setCounts(equipped);
   return SET_IDS.filter(id => counts[id]).map(id => `<div class="setp"><b>${SETS[id].name} ${counts[id]}/${SLOTS.length}</b>${SETS[id].bonuses
     .map(b => `<div class="${counts[id]! >= b.pieces ? 'on' : ''}">(${b.pieces}) ${b.text}</div>`).join('')}</div>`).join('');
+}
+
+/** The Reagents tab: Dust and Essence you have, with counts. */
+function reagentList(p: Profile) {
+  const have = REAGENT_IDS.filter(id => p.reagents[id]);
+  return have.length ? have.map(id => `<div class="irow reag">${reagentIcon(id)}<span class="itx"><span class="item r-${REAGENTS[id].rarity}">${REAGENTS[id].name}</span>
+    <small>${REAGENTS[id].kind === 'dust' ? 'Dust' : 'Essence'}</small></span><b class="rcount">${p.reagents[id]}</b></div>`).join('')
+    : '<p class="hint">Disenchant items to get Dust and Essence.</p>';
 }
 
 /** Slots down each side of the paper doll. */
@@ -53,7 +73,7 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
   const ov = document.querySelector<HTMLElement>('#ov')!;
   let picked: Picked = null;
   /** Which tab shows below the attributes: the bag or the bank. */
-  let tab: 'bag' | 'bank' = 'bag';
+  let tab: 'bag' | 'bank' | 'reagents' = 'bag';
 
   const render = () => {
     const p = get();
@@ -93,7 +113,7 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
         ${itemIcon(i)}<span class="itx"><span class="islot">${SLOT_INFO[i.slot].label}</span>${itemHtml(i)}
         <small>${statsLine(i)} · ilvl ${itemLevel(i)}${setTag(i)}${on ? `<br>${diffLine(i, cur)}` : ''}</small></span></button>
         ${on ? `<div class="bactions"><button class="btn main small" id="iequip">Equip</button>${from === 'bag'
-          ? '<button class="btn alt small" id="ibank">Bank</button>' : '<button class="btn alt small" id="iunbank">Take out</button>'}<button class="btn danger small" id="idiscard">Discard</button></div>` : ''}`;
+          ? '<button class="btn alt small" id="ibank">Bank</button>' : '<button class="btn alt small" id="iunbank">Take out</button>'}<button class="btn danger small" id="idiscard">Disenchant</button></div>` : ''}`;
     }).join('') : '<p class="hint">Empty</p>';
     const bag = list(p.bag, 'bag');
     // Name and total on the first line; what it gives you, and the points from gear, on the second.
@@ -106,8 +126,8 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
       ${wornInfo}
       <h3>Attributes</h3>
       <div class="gear"><div class="attrs">${attrs}</div>${setPanel(p.equipped)}${note ? `<small>${note}</small>` : ''}</div>
-      <div class="itabs" role="tablist"><button class="itab${tab === 'bag' ? ' on' : ''}" data-tab="bag" role="tab">Bag (${p.bag.length})</button><button class="itab${tab === 'bank' ? ' on' : ''}" data-tab="bank" role="tab">Bank (${p.bank.length})</button></div>
-      <div class="ilist">${tab === 'bag' ? bag : list(p.bank, 'bank')}</div>
+      <div class="itabs" role="tablist"><button class="itab${tab === 'bag' ? ' on' : ''}" data-tab="bag" role="tab">Bag (${p.bag.length})</button><button class="itab${tab === 'bank' ? ' on' : ''}" data-tab="bank" role="tab">Bank (${p.bank.length})</button><button class="itab${tab === 'reagents' ? ' on' : ''}" data-tab="reagents" role="tab">Reagents</button></div>
+      <div class="ilist">${tab === 'bag' ? bag : tab === 'bank' ? list(p.bank, 'bank') : reagentList(p)}</div>
       <div class="btns"><button class="btn main withico" id="idone">${iconSvg('tick')}<span class="lbl">Done</span></button></div></div>`;
     ov.hidden = false;
     addTopBack('#idone');
@@ -115,7 +135,7 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
     drawDoll(fig, Object.fromEntries(SLOTS.map(sl => [sl, p.equipped[sl]?.rarity ?? null])));
 
     ov.querySelectorAll<HTMLButtonElement>('.itab').forEach(el => el.addEventListener('click', () => {
-      tab = el.dataset.tab as 'bag' | 'bank';
+      tab = el.dataset.tab as typeof tab;
       if (picked && picked.from !== 'worn') picked = null;
       render();
     }));
@@ -133,7 +153,14 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
     on('iequip', () => { if (picked && picked.from !== 'worn') set(equip(get(), picked.id)); picked = null; render(); });
     on('ibank', () => { if (picked?.from === 'bag') set(toBank(get(), picked.id)); picked = null; render(); });
     on('iunbank', () => { if (picked?.from === 'bank') set(fromBank(get(), picked.id)); picked = null; render(); });
-    on('idiscard', () => { if (picked && picked.from !== 'worn') set(discard(get(), picked.id)); picked = null; render(); });
+    on('idiscard', () => {
+      if (picked && picked.from !== 'worn') {
+        const r = disenchant(get(), picked.id);
+        set(r.profile);
+        banner(`${iconSvg('enchant')}<span><small>Disenchanted</small>${reagentText(r.got)}</span>`);
+      }
+      picked = null; render();
+    });
     on('iunequip', () => { if (picked?.from === 'worn') set(unequip(get(), picked.slot)); picked = null; render(); });
     on('idone', () => { ov.hidden = true; onDone(); });
   };

@@ -62,6 +62,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-30 | Cooldowns fit our short rooms (packs ~20 s, bosses ~35 s): Recede 20 s (Swift Retreat −4 s a rank), Desperate Plea 40 s, Inner Clarity 45 s. |
 | 2026-11-30 | Vaelith's Fallen Star is legendary (orange). |
 | 2026-11-30 | Character attributes show what they give, as real numbers (regen per second, max mana, healing and cast time as what gear adds against wearing nothing, crit chance), under the attribute name, with the gear points beside it. No more percentages against a green set. |
+| 2026-11-30 | **Enchanting** profession (Home tile): Disenchant replaces Discard, giving Dust or Essence by rarity (greys/whites/greens mostly Dust, greens/blues Essence, epics/legendaries the best Essence); skill 1–50 from disenchanting and enchanting; new enchants every 5 levels, each adding stats to a slot's item; higher enchants need better reagents, not more. Reagents tab after Bank. |
 
 ## Spells: modelled on the WoW Priest
 

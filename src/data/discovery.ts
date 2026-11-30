@@ -4,6 +4,7 @@ import type { Profile } from './profile';
 import { ACHIEVEMENTS } from './achievements';
 import { ranksLearned } from '../engine/ranks';
 import { spent, talentPoints, talentSpells } from './talents';
+import { enchantsKnown } from './enchanting';
 
 /** Enemy kinds you've met: noted as rooms start, plus anything in your kill records from before. */
 export function seenKinds(p: Profile): Set<string> {
@@ -16,6 +17,7 @@ const counts = (p: Profile, level: number) => ({
   ach: ACHIEVEMENTS.filter(a => p.achievements[a.id]).length,
   book: ranksLearned(0, level).length + talentSpells(p.talents).length,
   guide: seenKinds(p).size,
+  ench: enchantsKnown(p.enchanting).length,
 });
 
 /** Which Home tiles have something new: an unseen item, a talent point to spend, a new achievement, spell or rank,
@@ -28,23 +30,25 @@ export function homeDots(p: Profile, level: number) {
     achievements: c.ach > p.marks.ach,
     book: c.book > p.marks.book,
     guide: c.guide > p.marks.guide,
+    ench: c.ench > p.marks.ench,
   };
 }
 
 /** Mark a page as looked at. */
-export function markSeen(p: Profile, page: 'inv' | 'achievements' | 'book' | 'guide', level: number): Profile {
+export function markSeen(p: Profile, page: 'inv' | 'achievements' | 'book' | 'guide' | 'ench', level: number): Profile {
   const c = counts(p, level);
   const m = { ...p.marks };
   if (page === 'inv') m.items = [];
   if (page === 'achievements') m.ach = c.ach;
   if (page === 'book') m.book = c.book;
   if (page === 'guide') m.guide = c.guide;
+  if (page === 'ench') m.ench = c.ench;
   return { ...p, marks: m };
 }
 
 /** Profiles saved before the red dots start with everything already seen. */
 export function catchUpMarks(p: Profile, level: number): Profile {
-  if (p.marks.ach >= 0) return p;
   const c = counts(p, level);
+  if (p.marks.ach >= 0) return p.marks.ench >= 0 ? p : { ...p, marks: { ...p.marks, ench: c.ench } };
   return { ...p, marks: { items: [], ...c } };
 }

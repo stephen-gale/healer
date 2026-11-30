@@ -204,8 +204,19 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
   the content and the loot constants, so it always matches the game. It only shows enemies you've met (and the
   dungeons and rooms they're in); past kills count.
 - **Bank** (Character screen, a tab beside the bag): store items (set pieces and the like) out of the bag. Tap a bag item
-  for Equip, Bank or Discard (red, it can't be undone); a banked one for Equip, Take out or Discard. Banked set pieces
+  for Equip, Bank or Disenchant (red, it can't be undone); a banked one for Equip, Take out or Disenchant. Banked set pieces
   count for set achievements.
+- **Enchanting** (`src/data/enchanting.ts`, `src/data/enchants.ts`; a Home tile, and a Reagents tab after Bank):
+  - Disenchanting replaces discarding: the item becomes Dust or Essence, in three qualities each (Faint, Shimmering,
+    Radiant Dust; Lesser, Greater, Prismatic Essence). Rarity sets the odds: greys always and whites mostly give Dust;
+    greens split Dust and Essence (Lesser 30%, Greater 20%); blues mostly Greater Essence; epics and legendaries always
+    give Prismatic Essence (legendaries two) plus Radiant Dust or Greater Essence. Each item always gives the same.
+  - Skill 1 to 50; each disenchant or enchant adds 1. New enchants unlock at 1 and then every 5 levels.
+  - An enchant adds points of one attribute to one slot's item (Robe: Minor Intellect +2 … Staff: Greater Spell Power
+    +10), replacing any enchant it had; it works on worn items or ones in the bag or bank. Higher enchants need better
+    reagents rather than more: levels 1–14 Faint Dust and Lesser Essence, 15–29 Shimmering Dust and Greater Essence,
+    30–44 Radiant Dust and Greater Essence, 45–50 Radiant Dust and Prismatic Essence (never more than 6 reagents).
+  - The Enchanting tile gets a red dot when new enchants unlock.
 - **Red dots** on Home tiles (`src/data/discovery.ts`): Character (an item you haven't looked at), Talents (a point to
   spend), Achievements (a new one), Spellbook (a new spell or rank), Guide (a new enemy). Opening the page clears it.
 - **Achievements** (`src/data/achievements.ts`, from Home): Defeated each boss, Full Uncommon gear (green or better in

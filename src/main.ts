@@ -32,6 +32,7 @@ import type { CombatState, GameEvent } from './engine/types';
 import { banner, buildFrames, buildSpells, esc, floatText, levelHtml, menu, overlay, overlayOpen, statsHtml, updateHud } from './ui/hud';
 import { iconSvg } from './ui/icons';
 import { guide } from './ui/guide';
+import { openEnchanting } from './ui/enchanting';
 import { H, W, drawScene, fxFromEvents, newFx } from './ui/scene';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#cv')!;
@@ -282,6 +283,7 @@ function home() {
     { id: 'book', label: 'Spellbook', onGo: () => spellbook(levelFromXp(profile.xp).level, home), kind: 'tile', dot: dots.book },
     { id: 'talents', label: 'Talents', onGo: talents, kind: 'tile', dot: dots.talents },
     { id: 'guide', label: 'Guide', icon: 'scroll', onGo: () => { profile = markSeen(profile, 'guide', levelFromXp(profile.xp).level); keepProfile(); guide(home, levelFromXp(profile.xp).level, seenKinds(profile)); }, kind: 'tile', dot: dots.guide },
+    { id: 'enchanting', label: 'Enchanting', icon: 'enchant', onGo: enchanting, kind: 'tile', dot: dots.ench },
     { id: 'achievements', label: 'Achievements', icon: 'trophy', onGo: achievementsPage, kind: 'tile', dot: dots.achievements },
     { id: 'stats', label: 'Stats', onGo: stats, kind: 'tile' },
     { id: 'settings', label: 'Settings', onGo: () => openSettings(home), kind: 'tile' },
@@ -310,6 +312,11 @@ function keepProfile() {
   profile = r.profile;
   saveProfile(profile);
   r.earned.forEach((a, k) => setTimeout(() => banner(`${iconSvg('trophy')}<span><small>Achievement</small>${esc(a.name)}</span>`), k * 2600));
+}
+
+function enchanting() {
+  profile = markSeen(profile, 'ench', levelFromXp(profile.xp).level); keepProfile();
+  openEnchanting(() => profile, p => { profile = p; profile = markSeen(profile, 'ench', levelFromXp(profile.xp).level); keepProfile(); markSaved(); }, home);
 }
 
 function achievementsPage() {

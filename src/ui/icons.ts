@@ -1,4 +1,5 @@
 import { RARITY } from '../data/items';
+import { REAGENTS } from '../data/enchants';
 import type { Item, Rarity, Slot } from '../engine/types';
 
 // Pixel-art icons for buttons, WoW-inspired (a hearthstone for Home, a bag for Inventory, a purple spellbook…).
@@ -119,6 +120,11 @@ export const ICONS: Record<string, Icon> = {
   clarity: {
     map: ['............', '.....y......', '..y..y..y...', '...y...y....', '..bbbbbbb...', '.bwwwwwwwb..', 'bwwwBBBwwwb.', 'bwwBBkBBwwb.', '.bwwBBBwwb..', '..bbbbbbb...', '...y...y....', '..y..y..y...'],
     pal: { y: '#ffe48a', b: '#3a2a6a', w: '#e8e0ff', B: '#6a8aff', k: '#101030' },
+  },
+  // Enchanting: a rod with a glowing rune at its tip
+  enchant: {
+    map: ['........pp..', '.......pPPp.', '......pPWWPp', '.......pPPp.', '......wwpp..', '.....ww.....', '....ww......', '...ww.......', '..ww........', '.ww.........', 'ww..........', 'w...........'],
+    pal: { p: '#7a3ab8', P: '#c88aff', W: '#ffffff', w: '#c8a040' },
   },
   // A gold cup
   trophy: {
@@ -254,4 +260,18 @@ export const DYES: Record<Rarity, { c: string; d: string; t: string }> = {
 export function itemIcon(item: Pick<Item, 'slot' | 'rarity'>): string {
   const dye = DYES[item.rarity], colour = RARITY[item.rarity].colour;
   return framed({ map: ITEM_MAPS[item.slot], pal: { ...dye, k: '#1a1420', w: '#7a4a22', g: colour, G: '#ffffff' } }, colour);
+}
+
+// Reagents: a heap of dust or a glowing orb of essence, coloured by quality.
+const DUST_MAP = ['............', '............', '............', '.....d......', '...d..d.d...', '.....dDd....', '...ddDDDdd..', '..dDDDWDDDd.', '.dDDDDDDDDDd', '.ddddddddddd', '............', '............'];
+const ESSENCE_MAP = ['............', '....dddd....', '...dDDDDd...', '..dDWWDDDd..', '..dDWDDDDd..', '..dDDDDDDd..', '..dDDDDDDd..', '...dDDDDd...', '....dddd....', '...d....d...', '....d..d....', '............'];
+const REAGENT_TINT: Record<string, { d: string; D: string }> = {
+  faintDust: { d: '#8a8a9a', D: '#d8d8e8' }, shimmerDust: { d: '#2f8a45', D: '#8ff0a0' }, radiantDust: { d: '#1f5ab8', D: '#8fc8ff' },
+  lesserEssence: { d: '#2f8a45', D: '#8ff0a0' }, greaterEssence: { d: '#1f5ab8', D: '#8fc8ff' }, prismaticEssence: { d: '#7a3ab8', D: '#e0b0ff' },
+};
+/** A reagent's icon, framed in its quality colour. */
+export function reagentIcon(id: string): string {
+  const t = REAGENT_TINT[id] ?? REAGENT_TINT.faintDust;
+  const r = REAGENTS[id as keyof typeof REAGENTS];
+  return framed({ map: id.endsWith('Dust') ? DUST_MAP : ESSENCE_MAP, pal: { ...t, W: '#ffffff' } }, r ? RARITY[r.rarity].colour : undefined);
 }

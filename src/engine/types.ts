@@ -125,6 +125,8 @@ export interface Item {
   set?: SetId;
   /** A named item (key in UNIQUES), such as Vaelith's epic staff. */
   unique?: string;
+  /** The enchant on it (an id in ENCHANTS, src/data/enchants.ts): extra points of one attribute. */
+  enchant?: string;
 }
 
 /** Gear sets: each dungeon has a blue set, keyed by the dungeon's id (src/data/items.ts). */
