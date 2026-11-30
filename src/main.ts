@@ -314,7 +314,7 @@ function dungeonSelect() {
   const open = openDungeons(profile);
   const best = dungeonForLevel(level, open);
   menu(`<h2>Dungeon select</h2>`, [
-    ...[...open].reverse().map(dg => ({
+    ...open.map(dg => ({
       id: `dg-${dg.id}`,
       label: dg.name,
       sub: (dg.endgame ? `Level ${dg.minLevel} · end game` : `Levels ${dg.minLevel}–${dg.maxLevel}${dg.id === best.id ? ' · suggested' : ''}`) + (profile.lifetime.dungeons[dg.id]?.runs ? '' : ' · new'),

@@ -295,7 +295,8 @@ party, and a boss is a wipe.
   its boss in older saves).
 - A new character's **Start run** picks the highest open dungeon at or below your level.
 - After that the button is **Run again**: the dungeon of your last run (saved with the character as `lastDungeon`).
-- **Dungeon select** (only shown when more than one is open) lists the open dungeons, with the suggested one marked.
+- **Dungeon select** (only shown when more than one is open) lists the open dungeons, easiest first (as in the Guide),
+  with the suggested one marked.
 - Clearing your furthest dungeon announces the newly unlocked one on the win screen and makes it Home's **Start run**.
   The Dungeons tile has a red dot, and Dungeon select tags it "new", while an open dungeon has never been run.
 - A wipe (not giving up) in any dungeon but the first shows a tip to gear up in the one before it.
