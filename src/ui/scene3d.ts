@@ -11,6 +11,7 @@ import type { CombatState, GameEvent, Item, SceneTheme } from '../engine/types';
 import type { Equipped } from '../data/items';
 import { RARITY } from '../data/items';
 import { ENEMY_SPRITES } from './sprites';
+import { DYES } from './icons';
 import { PARTY_POS, W, H, enemyPos, type Fx } from './scene';
 
 /** The pixel scene's coordinates (feet, 240 × 150) on the 3D floor. */
@@ -61,7 +62,16 @@ function humanoid(o: { skin: string; body: string; legs: string; scale?: number;
   return { root, body, armL, armR, mats: [skin, bodyM, legsM, armsM] };
 }
 
-const gearColour = (i: Item | null | undefined, plain: string) => (i ? RARITY[i.rarity].colour : plain);
+// Gear uses the same cloth dyes as the item icons (softer than the bright rarity colours).
+const gearColour = (i: Item | null | undefined, plain: string) => (i ? DYES[i.rarity].c : plain);
+
+/** A wizard's hat: wide brim, tall bent cone, a band in the trim colour. */
+export function wizardHat(g: Object3D, cloth: Material, trim: Material, y = 1.29) {
+  part(g, CYL, cloth, [0, y, 0], [0.3, 0.03, 0.3]);
+  part(g, CONE, cloth, [0, y + 0.17, 0], [0.19, 0.34, 0.19]);
+  const tip = part(g, CONE, cloth, [0, y + 0.42, -0.06], [0.1, 0.22, 0.1]); tip.rotation.x = -0.5;
+  part(g, CYL, trim, [0, y + 0.05, 0], [0.185, 0.05, 0.185]);
+}
 
 /** Party members, by class; the healer is dressed in what you're wearing. */
 export function member(cls: string, gear: Equipped): Figure {
@@ -103,12 +113,12 @@ export function member(cls: string, gear: Equipped): Figure {
       // You: the robe is your chest piece, the rest only shows when worn.
       const robe = gearColour(gear.chest, '#8a7a62');
       f = humanoid({ skin: '#f0d0b0', body: robe, legs: robe, robe: true, arms: gearColour(gear.hands, robe) });
-      if (gear.head) part(f.body, BOX, m(gearColour(gear.head, '')), [0, 1.25, -0.02], [0.36, 0.24, 0.34]);
+      if (gear.head) wizardHat(f.body, m(gearColour(gear.head, '')), m(DYES[gear.head.rarity].t, 0.4, 0.6));
       if (gear.shoulders) for (const x of [-0.29, 0.29]) part(f.body, SPHERE, m(gearColour(gear.shoulders, '')), [x, 0.93, 0], [0.13, 0.08, 0.13]);
       if (gear.feet) for (const x of [-0.1, 0.1]) part(f.body, BOX, m(gearColour(gear.feet, '')), [x, 0.04, 0.03], [0.13, 0.08, 0.2]);
       if (gear.weapon) {
         part(f.armR, CYL, m('#6b4a2a'), [0, -0.3, 0.05], [0.025, 1.1, 0.025]);
-        glow = part(f.armR, SPHERE, new MeshBasicMaterial({ color: gearColour(gear.weapon, '#fff') }), [0, 0.26, 0.05], [0.07, 0.07, 0.07], false);
+        glow = part(f.armR, SPHERE, new MeshBasicMaterial({ color: RARITY[gear.weapon.rarity].colour }), [0, 0.26, 0.05], [0.07, 0.07, 0.07], false);
       }
       break;
     }

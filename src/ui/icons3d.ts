@@ -2,12 +2,12 @@
 // Each icon is rendered once into a picture and cached; the paper doll turns slowly. Turned on by the same Settings
 // toggle as the 3D scene; with it off (or this file gone) the pixel icons in src/ui/icons.ts are used.
 import {
-  AmbientLight, CylinderGeometry, DirectionalLight, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial,
+  AmbientLight, Box3, CylinderGeometry, DirectionalLight, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial,
   OctahedronGeometry, PerspectiveCamera, Scene, Shape, SphereGeometry, TorusGeometry, WebGLRenderer, type Object3D,
 } from 'three';
 import type { Item, Rarity, Slot } from '../engine/types';
 import { RARITY, type Equipped } from '../data/items';
-import { BOX, CYL, SIZE, build, mat, member, part } from './scene3d';
+import { BOX, CYL, SIZE, build, mat, member, part, wizardHat } from './scene3d';
 import { DYES } from './icons';
 
 const SPHERE = new SphereGeometry(1, 20, 14), OCTA = new OctahedronGeometry(1), HALF = new SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -42,12 +42,10 @@ function itemModel(slot: Slot, rarity: Rarity): Object3D {
   const c = mat(dye.c, 0.8), d = mat(dye.d, 0.8), t = metal(dye.t);
   switch (slot) {
     case 'head': {
-      const dome = new Mesh(HALF, c); dome.scale.set(0.42, 0.46, 0.42); dome.position.y = -0.05; g.add(dome);
-      part(g, CYL, c, [0, -0.15, 0], [0.42, 0.2, 0.42]);
-      part(g, BOX, mat('#1a1420'), [0, -0.12, 0.33], [0.42, 0.22, 0.12]);
-      const band = new Mesh(new TorusGeometry(0.42, 0.035, 8, 32), t); band.rotation.x = Math.PI / 2; band.position.y = -0.03; g.add(band);
-      part(g, OCTA, shine(gem), [0, 0.12, 0.4], [0.06, 0.08, 0.04]);
-      g.rotation.set(0.15, -0.5, 0);
+      // A wizard's hat.
+      const hat = new Group(); wizardHat(hat, c, t, 0); hat.scale.setScalar(1.45); hat.position.y = -0.42; g.add(hat);
+      part(g, OCTA, shine(gem), [0, -0.3, 0.27], [0.05, 0.06, 0.03]);
+      g.rotation.set(0.2, -0.4, 0);
       break;
     }
     case 'shoulders':
@@ -128,6 +126,15 @@ function iconModel(name: string): Object3D | null {
       break;
     case 'hearth': part(g, SPHERE, mat('#8a8a9a', 0.9), [0, 0, 0], [0.42, 0.34, 0.25]); { const r = new Mesh(new TorusGeometry(0.15, 0.04, 8, 24), shine('#5ab0ff', 1)); r.position.z = 0.24; g.add(r); } break;
     case 'helm': case 'head': return itemModel('head', name === 'head' ? 'common' : 'rare');
+    case 'character': {
+      // A portrait: you, head and shoulders, in a plain robe and hat.
+      const f = member('healer', { head: { id: '', slot: 'head', rarity: 'rare', level: 1, name: '', stats: {} }, shoulders: null, chest: { id: '', slot: 'chest', rarity: 'rare', level: 1, name: '', stats: {} }, weapon: null, hands: null, feet: null } as unknown as Equipped);
+      // Fit the top half (hat to shoulders) to the frame.
+      f.root.rotation.y = 0.35; f.root.updateMatrixWorld(true);
+      const box = new Box3().setFromObject(f.root), k = 1.05 / ((box.max.y - box.min.y) * 0.5);
+      f.root.scale.multiplyScalar(k); f.root.position.y = 0.52 - box.max.y * k; g.add(f.root);
+      break;
+    }
     case 'shoulders': case 'chest': case 'weapon': case 'hands': case 'feet': return itemModel(name, 'common');
     case 'bag': part(g, SPHERE, mat('#8a5a2a'), [0, -0.08, 0], [0.38, 0.36, 0.34]); part(g, CYL, mat('#6a4020'), [0, 0.3, 0], [0.12, 0.14, 0.12]); part(g, CYL, gold, [0, 0.22, 0], [0.15, 0.04, 0.15]); break;
     case 'book':

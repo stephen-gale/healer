@@ -196,7 +196,7 @@ const pic = (url: string, frame?: string) => `<span class="icof"${frameStyle(fra
 export function iconSvg(name: string): string {
   const url = in3d?.icon(name);
   if (url) return pic(url);
-  const icon = ICONS[name];
+  const icon = ICONS[name] ?? (name === 'character' ? ICONS.helm : undefined);
   return icon ? framed(icon) : '';
 }
 
@@ -230,7 +230,7 @@ export const DUNGEON_ICON: Record<string, string> = { den: 'goblin', crypt: 'sku
 /** An icon for a menu button, from its id or label. */
 export function iconFor(id: string, label: string): string {
   if (id.startsWith('dg-')) return DUNGEON_ICON[id.slice(3)] ?? 'swords';
-  const byId: Record<string, string> = { start: 'swords', select: 'map', inv: 'helm', book: 'book', talents: 'talent', stats: 'chart', settings: 'cog', leave: 'door', back: 'back' };
+  const byId: Record<string, string> = { start: 'swords', select: 'map', inv: 'character', book: 'book', talents: 'talent', stats: 'chart', settings: 'cog', leave: 'door', back: 'back' };
   if (byId[id]) return byId[id];
   const l = label.toLowerCase();
   if (l.startsWith('home')) return 'hearth';
@@ -239,7 +239,7 @@ export function iconFor(id: string, label: string): string {
   if (l.startsWith('leave')) return 'door';
   if (l.startsWith('start') || l.startsWith('enter') || l.startsWith('run') || l.startsWith('try')) return 'swords';
   if (l.startsWith('spellbook')) return 'book';
-  if (l.startsWith('character')) return 'helm';
+  if (l.startsWith('character')) return 'character';
   if (l.startsWith('back')) return 'back';
   if (l.startsWith('done')) return 'tick';
   return '';
@@ -258,7 +258,7 @@ const ITEM_MAPS: Record<Slot, string[]> = {
 export const DYES: Record<Rarity, { c: string; d: string; t: string }> = {
   poor: { c: '#8a7a62', d: '#5a4e3e', t: '#6a6a6a' },
   common: { c: '#d8d2c4', d: '#9a9282', t: '#a8a8a8' },
-  uncommon: { c: '#4aa04a', d: '#2a6a2a', t: '#c8b070' },
+  uncommon: { c: '#4f8a4a', d: '#2f5a2e', t: '#c8b070' },
   rare: { c: '#3a7ad8', d: '#1f4a8a', t: '#d8d8e8' },
   epic: { c: '#8a4ad8', d: '#4a2a7a', t: '#f2c14a' },
   legendary: { c: '#f29a2a', d: '#a8561a', t: '#fff0a0' },
