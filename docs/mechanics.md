@@ -172,16 +172,16 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
   under 1.6 easy, otherwise very easy. Gear for a lower level counts for less as you level (its points stay, your base
   grows).
 - **Drops** (`src/engine/loot.ts`): every enemy other than a boss has an 8% chance of a grey, white or green (40%,
-  35%, 25%), in a random slot. A boss always drops one item: a piece of its dungeon's **blue set** (35%, random slot)
+  35%, 25%), in a random slot. A boss always drops one item: a piece of its dungeon's **set** (35%, random slot, purple)
   or a random green. **Vaelith** is the first boss with an **epic**, the staff **Fallen Star** (20% a kill, before the
   set roll). Purples drop nowhere else yet, and oranges not at all (the next dungeon brings more epics). **Drop level** = your level, held within the
   dungeon's bracket (so out-levelled dungeons drop their own level of gear). Drops are rolled by the engine from the
   fight's seed.
 - The drop's name floats under the enemy in its rarity colour; room and run screens list the loot.
 - The Character screen shows each attribute's total with the points from gear below it (e.g. 30, then +5).
-- **Blue sets** (`SETS` in `src/data/items.ts`): every dungeon has one, six pieces (Cowl, Mantle, Robes, Staff,
-  Handwraps, Treads) dropped by its boss. Pieces sit 3 item levels above other blues of their level, with fixed stat
-  mixes. Each set has its own bonuses, suited to its dungeon; the full set's is the strongest:
+- **Sets** (`SETS` in `src/data/items.ts`): every dungeon has one, six pieces (Cowl, Mantle, Robes, Staff, Handwraps,
+  Treads) dropped by its boss. Set pieces **show as epic (purple)** so they're easy to spot, but are about as strong as
+  blues: 3 item levels above a blue of their level, with fixed stat mixes. Greens and blues are standalone pieces. Each set has its own bonuses, suited to its dungeon; the full set's is the strongest:
 
 | Set (dungeon) | (2) | (4) | (6) |
 |---|---|---|---|
@@ -204,7 +204,7 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
 - **Red dots** on Home tiles (`src/data/discovery.ts`): Character (an item you haven't looked at), Talents (a point to
   spend), Achievements (a new one), Spellbook (a new spell or rank), Guide (a new enemy). Opening the page clears it.
 - **Achievements** (`src/data/achievements.ts`, from Home): Defeated each boss, Full Uncommon gear (green or better in
-  every slot), Full Rare gear (blue or better), and Rare set acquired for each dungeon (all six pieces collected, even if
+  every slot), Full Rare gear (blue or better), and Set acquired for each dungeon (all six pieces collected, even if
   some were discarded since). Earned ones keep their date and pop up when earned; past boss kills count.
 - **Talents** (`src/data/talents.ts`, the Talents screen from Home or pause): one point per level from 10 (21 at 30).
   Tiers open at 0, 5, 10 and 15 points spent. Reset is free. Changes apply from the next room. The screen is a WoW-style
@@ -278,7 +278,7 @@ party, and a boss is a wipe.
 | Frostspire Keep (ice) | 15–20 | 16 | 3 Ice Trolls | 3 Frost Wisps that Frostbolt the party, Frostbite (magic) + Biting Wind | **Queen Hrimvale**: Glacial Spike, Frostbolt, Blizzard | 640 XP |
 | Saltmire Grotto (sea caves) | 19–25 | 21 | 3 Reef Crabs | 3 Tidecallers: Brine Bolt, Drowning Curse (magic) + Tidal Surge | **Mother Brinescale**: Crushing Claw, Brine Bolt, Rotting Bite (disease), Riptide | 800 XP |
 | Stormreach Aerie (storm cliffs) | 23–30 | 26 | 4 Storm Harpies, Festering Talons (disease) | 3 Stormlings: Shock + Chain Lightning | **Kaldris Stormcaller**: Thunderclap, Shock, Static Charge (magic), Tempest | 1084 XP |
-| Starfall Sanctum (fallen star), **end game** | 30 | 30 | 3 Star Sentinels | 3 Void Acolytes: Void Bolt, Unmaking (magic) + Starfall | **Vaelith the Fallen**: Collapsing Star (600, 2.5 s wind-up), Void Lance, Starburn (magic), Starfall. Drops Fallen Star (epic staff) or Starward Regalia (blue set) | 1350 XP |
+| Starfall Sanctum (fallen star), **end game** | 30 | 30 | 3 Star Sentinels | 3 Void Acolytes: Void Bolt, Unmaking (magic) + Starfall | **Vaelith the Fallen**: Collapsing Star (600, 2.5 s wind-up), Void Lance, Starburn (magic), Starfall. Drops Fallen Star (epic staff) or Starward Regalia (its set) | 1350 XP |
 
 Starfall Sanctum is only in Dungeon select (Start run never picks it). Vaelith needs excellent gear: in the bot tests
 greens win about 1 in 4, blues about half the time, the full Starward set with Fallen Star nearly always.
