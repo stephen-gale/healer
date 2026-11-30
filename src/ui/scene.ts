@@ -158,7 +158,7 @@ export function drawScene(cx: CanvasRenderingContext2D, s: CombatState | null, f
   }
   cx.globalAlpha = 1;
   fx.particles = fx.particles.filter(q => q.life > 0);
-  cx.font = '8px Silkscreen, monospace';
+  cx.font = '11px "Jersey 10", monospace';
   cx.textAlign = 'center';
   for (const ft of fx.texts) {
     ft.life -= dt; ft.y -= 14 * dt;

@@ -1,7 +1,7 @@
 import '@fontsource/pixelify-sans/latin-400.css';
 import '@fontsource/pixelify-sans/latin-600.css';
 import '@fontsource/pixelify-sans/latin-700.css';
-import '@fontsource/silkscreen/latin-400.css';
+import '@fontsource/jersey-10/latin-400.css';
 import './ui/style.css';
 import { availableDungeons, dungeonById, dungeonForLevel, tipFor } from './data/content';
 import type { DungeonDef } from './engine/types';

@@ -51,6 +51,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-29 | End-game: Starfall Sanctum (level 20, Dungeon select only) and Vaelith the Fallen, who drops the epic **Starward Regalia** set (farmed, one random piece per kill). Set bonuses from Steve's ideas: (2) Renewal ticks twice as fast, (4) a crit speeds casting 20% for 8 s, (6) a crit makes the next cast instant. |
 | 2026-11-30 | **Level cap 30** (Classic's group heal comes at 30), with Classic ranks to 30, two new dungeons (Saltmire Grotto 21, Stormreach Aerie 26) and the end game (Starfall Sanctum, Vaelith) moved to 30. Added, from WoW: dispelling (Cleanse Blight 14, Unravel 18; diseases and magic from Thornwood up), healing threat with Recede (8) and the tank's taunt, Litany of Mending (30), and talents from level 10. Spell bar now 8 slots. |
 | 2026-11-30 | Tips and warnings sit in a line just above the spell bar (easiest to see). Text on health bars sits on dark outlined chips. |
+| 2026-11-30 | Numbers use Jersey 10 (Silkscreen's and Pixelify's 2 looked like S). Rank numerals stay in Pixelify. |
 
 ## Spells: modelled on the WoW Priest
 

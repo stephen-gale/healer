@@ -3,7 +3,7 @@
    IDEA: a pocket game console: scene on top, raid frames + spell bar below
    PICTURE: pixel-art dungeon with party vs enemies, live combat
    COLOUR: deep stone #14111c, torch amber #f2a541, heal green #5ee08a, blood #e04646
-   TYPE: Pixelify Sans for UI, Silkscreen for numbers; LAYOUT: single column ≤480px */
+   TYPE: Pixelify Sans for UI, Jersey 10 for numbers (Silkscreen's and Pixelify's 2 read as S); LAYOUT: single column ≤480px */
 :root{color-scheme:dark;--bg:#14111c;--panel:#1f1a2b;--edge:#3a3150;--ink:#efe7d6;--dim:#9b90ad;--heal:#5ee08a;--mana:#4aa3ff;--hurt:#e04646;--gold:#f2a541;--shield:#cfe3ff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:radial-gradient(ellipse at top,#2a2140,#0c0a12 70%);color:var(--ink);font:16px/1.4 "Pixelify Sans",system-ui,sans-serif;min-height:100%;overflow-x:clip}
@@ -40,7 +40,7 @@ canvas{display:block;width:100%;aspect-ratio:240/150;image-rendering:pixelated}
 .hp.renewing{box-shadow:0 0 0 1px #5ee08a88,0 0 6px #5ee08a55}
 .hp .ab{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,#cfe3ffcc 0 4px,#9fc4ffaa 4px 8px);transition:width .12s,left .12s}
 /* Text on the bars sits on dark chips with an outline, so it reads over any fill. */
-.hp .tx{position:absolute;right:4px;top:3px;padding:0 4px;border-radius:3px;background:#000a;font:12px Silkscreen,monospace;color:#fff;text-shadow:-1px 0 #000,1px 0 #000,0 -1px #000,0 1px #000}
+.hp .tx{position:absolute;right:4px;top:3px;padding:0 4px;border-radius:3px;background:#000a;font:16px "Jersey 10",monospace;color:#fff;text-shadow:-1px 0 #000,1px 0 #000,0 -1px #000,0 1px #000}
 .hp .deb,.hp .hot{position:absolute;top:3px;padding:0 4px;border-radius:3px;background:#000b;font-size:13px;line-height:17px;font-weight:600;text-shadow:-1px 0 #000,1px 0 #000,0 -1px #000,0 1px #000}
 .hp .hot{left:3px;color:#b4ffcc}
 .hp .deb{left:48px;color:#e4ecff}
@@ -61,14 +61,14 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .fr.casting{border-color:var(--heal);box-shadow:0 0 10px #5ee08a66 inset}
 .ft.crit{font-size:20px;color:#b8ffcf!important;animation:critup 1s ease-out forwards}
 @keyframes critup{0%{transform:translateY(0) scale(.6)}20%{transform:translateY(-4px) scale(1.35)}100%{transform:translateY(-22px) scale(1);opacity:0}}
-.ft{position:absolute;font:13px Silkscreen,monospace;pointer-events:none;animation:up .9s ease-out forwards;text-shadow:0 1px 0 #000;z-index:2}
+.ft{position:absolute;font:17px "Jersey 10",monospace;pointer-events:none;animation:up .9s ease-out forwards;text-shadow:0 1px 0 #000;z-index:2}
 @keyframes up{from{transform:translateY(6px);opacity:1}to{transform:translateY(-18px);opacity:0}}
 #castbar{height:14px;margin:6px 0 4px;background:#0c0a12;border:1px solid var(--edge);border-radius:4px;position:relative;overflow:hidden}
 #castbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#9af0b8,#38a861);width:0}
 #castbar span{position:absolute;inset:0;text-align:center;font-size:11px;line-height:12px;text-shadow:0 1px 0 #000}
 #mana{height:18px;background:#0c0a12;border:1px solid var(--edge);border-radius:4px;position:relative;overflow:hidden}
 #mana i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#7cc0ff,#2a6fc4)}
-#mana span{position:absolute;inset:0;text-align:center;font:11px/16px Silkscreen,monospace;text-shadow:0 1px 0 #000}
+#mana span{position:absolute;inset:0;text-align:center;font:14px/16px "Jersey 10",monospace;text-shadow:0 1px 0 #000}
 #mana.focus{box-shadow:0 0 10px #4aa3ffaa;border-color:var(--mana)}
 #spells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:6px}
 .sp{position:relative;font:inherit;color:var(--ink);background:linear-gradient(#2c2440,#1b1628);border:2px solid var(--edge);border-radius:9px;padding:5px 4px;min-height:56px;text-align:center;cursor:pointer;overflow:hidden}
@@ -88,7 +88,7 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .newspell{border:2px solid var(--heal);border-radius:10px;padding:10px;margin:12px 0;background:#173022}
 .newspell b{color:var(--heal);font-size:18px}
 .stats{display:grid;grid-template-columns:1fr auto;gap:2px 14px;text-align:left;font-size:14px;margin:12px auto;max-width:260px}
-.stats span:nth-child(even){font-family:Silkscreen,monospace;text-align:right}
+.stats span:nth-child(even){font-family:"Jersey 10",monospace;text-align:right}
 .btn{font:600 18px "Pixelify Sans",sans-serif;background:var(--gold);color:#2a1606;border:0;border-radius:8px;padding:12px 26px;min-height:48px;cursor:pointer;box-shadow:0 4px 0 #9a5f12;margin-top:6px}
 .btn:active{transform:translateY(2px);box-shadow:0 2px 0 #9a5f12}
 
@@ -111,7 +111,7 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .lvl{border:2px solid var(--gold);border-radius:10px;background:#2e2210;padding:8px 12px 7px;margin:12px auto;max-width:280px;text-align:left}
 .lvtop{display:flex;justify-content:space-between;align-items:baseline}
 .lvtop b{color:var(--gold);font-size:20px}
-.lvtop span{font:14px Silkscreen,monospace;color:#ffd890}
+.lvtop span{font:18px "Jersey 10",monospace;color:#ffd890}
 .lvbar{height:10px;margin:5px 0 4px;background:#0c0a12;border:1px solid #000;border-radius:3px;overflow:hidden}
 .lvbar i{display:block;height:100%;background:linear-gradient(#ffd27a,#c9861e)}
 .lvl small{display:block;font-size:12px;color:#d8ccb6}
@@ -131,9 +131,9 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 #ov .card{margin:auto}
 .card .hint{font-size:13px;color:var(--dim)}
 .btn.alt{display:block;margin:14px auto 0;background:none;color:var(--dim);box-shadow:none;border:2px solid var(--edge);font-size:15px;padding:8px 18px;min-height:44px}
-#xp{font:12px Silkscreen,monospace;color:var(--gold);margin-top:2px}
+#xp{font:16px "Jersey 10",monospace;color:var(--gold);margin-top:2px}
 .xpbox{border:2px solid var(--gold);border-radius:10px;background:#2e2210;padding:8px 10px;margin:12px auto;max-width:260px}
-.xpbox b{display:block;color:var(--gold);font-size:22px;font-family:Silkscreen,monospace;font-weight:400}
+.xpbox b{display:block;color:var(--gold);font-size:28px;font-family:"Jersey 10",monospace;font-weight:400}
 .xpbox span{display:block;color:#d8ccb6;font-size:13px}
 
 /* Six-slot spell bar (two rows of three), set up in the Spellbook. */
@@ -170,7 +170,7 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .settings h3{color:var(--gold);font-size:18px;margin:6px 0 4px}
 .settings p{font-size:15px}
 .settings .steps{text-align:left;font-size:14px;color:#d8ccb6;padding-left:20px}
-.settings input{width:100%;font:16px Silkscreen,monospace;padding:10px;border-radius:8px;border:2px solid var(--edge);background:#0c0a12;color:var(--ink);margin:6px 0 12px}
+.settings input{width:100%;font:16px monospace;padding:10px;border-radius:8px;border:2px solid var(--edge);background:#0c0a12;color:var(--ink);margin:6px 0 12px}
 .settings input:focus{outline:2px solid var(--gold)}
 .settings .status{min-height:20px;color:var(--gold);font-size:14px}
 .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);max-width:360px;width:calc(100% - 32px);background:#2a1a1a;border:2px solid var(--hurt);color:#ffdede;border-radius:10px;padding:10px 12px;font-size:14px;z-index:20;text-align:center}
@@ -219,7 +219,7 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 /* Spell icons with the rank in Roman numerals in the corner */
 .sicon{position:relative;flex:none;display:inline-flex}
 .sicon .icof{padding:2px}
-.sicon i{position:absolute;right:-3px;bottom:-4px;font:9px/1 Silkscreen,monospace;font-style:normal;color:#ffe9b0;background:#000c;border:1px solid #5a4a6e;border-radius:3px;padding:1px 2px;letter-spacing:-.5px}
+.sicon i{position:absolute;right:-3px;bottom:-4px;font:700 9px/1 "Pixelify Sans",sans-serif;font-style:normal;color:#ffe9b0;background:#000c;border:1px solid #5a4a6e;border-radius:3px;padding:1px 2px;letter-spacing:-.5px}
 .sp:not(.empty){display:flex;align-items:center;gap:6px;text-align:left;padding:4px 5px}
 .sp .sicon .ico{width:28px;height:28px}
 .sptx{min-width:0;display:block}
@@ -237,8 +237,8 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .attrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin-bottom:6px}
 .attr{display:grid;grid-template-columns:1fr auto;align-items:baseline}
 .attr b{color:var(--gold);font-size:14px}
-.attr .n{font:16px Silkscreen,monospace;color:var(--ink)}
-.attr .g{grid-column:2;justify-self:end;font:12px Silkscreen,monospace;color:#1eff00}
+.attr .n{font:21px "Jersey 10",monospace;color:var(--ink)}
+.attr .g{grid-column:2;justify-self:end;font:16px "Jersey 10",monospace;color:#1eff00}
 .attr .g.none{color:var(--dim)}
 .attr small{grid-column:span 2;font-size:11px;color:#d8ccb6}
 
@@ -295,7 +295,7 @@ header h1{white-space:nowrap}
 .tier.locked h3{color:var(--dim)}
 .trow{font:inherit;color:var(--ink);width:100%;display:grid;grid-template-columns:1fr auto;min-height:48px;padding:6px 10px;margin-top:5px;text-align:left;background:var(--panel);border:2px solid var(--edge);border-radius:8px;cursor:pointer}
 .trow .tn{font-size:15px}
-.trow .tr{font:14px Silkscreen,monospace;color:var(--dim)}
+.trow .tr{font:18px "Jersey 10",monospace;color:var(--dim)}
 .trow small{grid-column:span 2;font-size:11px;color:#b9aecb}
 .trow.has{border-color:#5ee08a88}.trow.has .tr{color:#5ee08a}
 .trow.no{opacity:.55}
@@ -304,3 +304,7 @@ header h1{white-space:nowrap}
 /* Spellbook bar: four to a row, icon over name. */
 .bbar .bslot{flex-direction:column;justify-content:center;gap:2px;text-align:center;font-size:11px;padding:4px 2px;min-width:0}
 .bbar .bslot b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+
+/* Numbers use Jersey 10 everywhere (clear 2s and 5s). */
+.hp .hot,.hp .deb,.hp .dbt{font-family:"Jersey 10",monospace;font-size:17px;font-weight:400;line-height:17px}
+.sp .sptx small,.cost{font-family:"Jersey 10",monospace;font-size:13px;letter-spacing:.3px}
