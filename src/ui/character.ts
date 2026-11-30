@@ -2,14 +2,14 @@
 // compare it with what you wear, then Equip or Discard it; tap a worn slot to take its item off. Changes save as you make them.
 import { addTopBack } from './hud';
 import { iconSvg, itemIcon } from './icons';
-import { REGEN_SLOW, castTime, createCombat, spellNow } from '../engine/combat';
+import { REGEN_SLOW, createCombat } from '../engine/combat';
 import { power } from '../engine/scaling';
-import { ROOMS, SPELLS } from '../data/content';
+import { ROOMS } from '../data/content';
 import { combatMods, knownSpells } from '../data/talents';
 import { drawDoll } from './sprites';
-import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, gearAttrs, itemLevel, SETS, SET_IDS, setCounts, type Equipped } from '../data/items';
+import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, emptyEquipped, gearAttrs, itemLevel, SETS, SET_IDS, setCounts, type Equipped } from '../data/items';
 import { type Profile, discard, equip, fromBank, toBank, unequip } from '../data/profile';
-import type { Attr, Item, Slot, SpellId } from '../engine/types';
+import type { Attr, Item, Slot } from '../engine/types';
 
 const esc = (v: unknown) => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -60,13 +60,14 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
     const mods = combatMods(p.equipped, p.talents, level);
     // What each attribute gives you, as real numbers (from a fight set up at your level with your gear and talents).
     const fight = createCombat(ROOMS[0], knownSpells(level, p.talents), 1, { party: level, room: 1, mods });
-    const mainHeal: SpellId = fight.known.includes('heal') ? 'heal' : 'lesserHeal';
+    // Healing and cast time are shown as what your gear adds, against wearing nothing.
+    const bare = combatMods(emptyEquipped(), p.talents, level);
     const fmt = (n: number) => Math.round(n).toLocaleString('en-GB');
     const gives: Record<Attr, string> = {
       spr: `Regen ${(REGEN_SLOW * power(level) * mods.regen).toFixed(1)}/s`,
       int: `Max mana ${fmt(fight.maxMana)}`,
-      sp: `${SPELLS[mainHeal].name} ${fmt(spellNow(fight, mainHeal).heal)}`,
-      hst: `${SPELLS[mainHeal].name} ${castTime(fight, mainHeal).toFixed(2)}s`,
+      sp: `Healing +${Math.round((mods.heal / bare.heal - 1) * 100)}%`,
+      hst: `Cast time ${Math.round((1 - bare.haste / mods.haste) * 100) ? `−${Math.round((1 - bare.haste / mods.haste) * 100)}` : 0}%`,
       crt: `Crit chance ${(mods.crit * 100).toFixed(1).replace(/\.0$/, '')}%`,
     };
     const totals = attributes(p.equipped, level);

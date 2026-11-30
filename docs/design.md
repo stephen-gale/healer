@@ -61,7 +61,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-30 | A Bank under the bag on the Character screen. Item actions: Equip, Bank (or Take out), Discard in red. Red dots and discoveries are per character. |
 | 2026-11-30 | Cooldowns fit our short rooms (packs ~20 s, bosses ~35 s): Recede 20 s (Swift Retreat −4 s a rank), Desperate Plea 40 s, Inner Clarity 45 s. |
 | 2026-11-30 | Vaelith's Fallen Star is legendary (orange). |
-| 2026-11-30 | Character attributes show what they give, as real numbers (regen per second, max mana, your main heal's size and cast time, crit chance), under the attribute name, with the gear points beside it. No more percentages against a green set. |
+| 2026-11-30 | Character attributes show what they give, as real numbers (regen per second, max mana, healing and cast time as what gear adds against wearing nothing, crit chance), under the attribute name, with the gear points beside it. No more percentages against a green set. |
 
 ## Spells: modelled on the WoW Priest
 

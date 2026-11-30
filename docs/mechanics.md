@@ -183,7 +183,7 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
   fight's seed.
 - The drop's name floats under the enemy in its rarity colour; room and run screens list the loot.
 - The Character screen shows each attribute's total, what it gives you as a real number (regen per second, max mana,
-  your main heal's size and cast time, crit chance), and the points from gear.
+  healing and cast time as what gear adds against wearing nothing, crit chance), and the points from gear.
 - **Sets** (`SETS` in `src/data/items.ts`): every dungeon has one, six pieces (Cowl, Mantle, Robes, Staff, Handwraps,
   Treads) dropped by its boss. Set pieces **show as epic (purple)** so they're easy to spot, but are about as strong as
   blues: 3 item levels above a blue of their level, with fixed stat mixes. Greens and blues are standalone pieces. Each set has its own bonuses, suited to its dungeon; the full set's is the strongest:
