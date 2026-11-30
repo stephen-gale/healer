@@ -56,6 +56,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-30 | Loot: each dungeon has random greens and a blue set (from its boss). Vaelith (level 30) is the first boss that can drop an epic: the staff Fallen Star. No other epics yet (the next dungeon brings more). Starward Regalia becomes the Sanctum's blue set, keeping its bonuses. Achievements: each boss, full green, full blue, each dungeon's blue set. |
 | 2026-11-30 | Home: one big Start run button under the level box, everything else a grid of icon tiles with labels underneath. How to play removed; the gear Difficulty line removed from Character. New **Guide** (a mini Wowhead): every dungeon's rooms, enemies (health, attacks, abilities, XP) and drops with their chances, at the dungeon's level, read straight from the content and loot rules. |
 | 2026-11-30 | Home's level box larger and centred, with space above and below Start run. Every page has a back arrow pinned to the top left of the screen (it does what the page's Back or Done does). |
+| 2026-11-30 | Every blue set has its own bonuses, suited to its dungeon, with a strong full-set (6) bonus (table in mechanics.md). Starward keeps Steve's three. |
 
 ## Spells: modelled on the WoW Priest
 

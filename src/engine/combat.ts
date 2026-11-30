@@ -90,35 +90,47 @@ export function createCombat(baseRoom: RoomDef, known: SpellId[], seed: number, 
 export function spellNow(s: CombatState, spell: SpellId, rank?: number) {
   const r = spellRank(spell, rank ?? rankAt(spell, s.level));
   const g = (n: number) => Math.round(n * s.mods.heal);
+  const sh = s.mods.spellHeal?.[spell] ?? 1;
   return {
-    ...r, heal: g(r.heal), hot: Math.round(g(r.hot) * (s.mods.hotMult ?? 1)), absorb: Math.round(g(r.absorb) * (s.mods.absorbMult ?? 1)),
-    cost: Math.round(r.cost * (s.mods.cost ?? 1)),
+    ...r, heal: r.heal && Math.round(g(r.heal) * sh), hot: Math.round(g(r.hot) * (s.mods.hotMult ?? 1) * sh), absorb: Math.round(g(r.absorb) * (s.mods.absorbMult ?? 1)),
+    cost: Math.round(r.cost * (s.mods.cost ?? 1) * (s.mods.spellCost?.[spell] ?? 1)),
   };
 }
 
 /** A spell's cast time for you, sped up by Haste. */
 /** Cast time now: base ÷ Haste, and faster while a set bonus's quickening lasts. */
 export const castTime = (s: CombatState, spell: SpellId) =>
-  (SPELLS[spell].cast && Math.max(0.5, SPELLS[spell].cast - (spell === 'lesserHeal' || spell === 'heal' ? s.mods.castCut ?? 0 : 0))) / (s.mods.haste * (s.quick > 0 ? 1 + (s.mods.critHaste ?? 0) : 1));
+  (SPELLS[spell].cast && Math.max(0.5, SPELLS[spell].cast - (spell === 'lesserHeal' || spell === 'heal' ? s.mods.castCut ?? 0 : 0) - (s.mods.spellCast?.[spell] ?? 0))) / (s.mods.haste * (s.quick > 0 ? 1 + (s.mods.critHaste ?? 0) : 1));
 /** How long a set bonus's faster casting lasts. */
 export const QUICK_SECONDS = 8;
 
 /** A direct heal lands: it can be critical (1.5×), which can trigger set bonuses. Renewal's ticks and wards can't crit, as in Classic. */
-function land(s: CombatState, ev: GameEvent[], amount: number | undefined, spell: SpellId, target: number, fromInstant = false) {
+function land(s: CombatState, ev: GameEvent[], rank: { heal?: number; cost: number }, spell: SpellId, target: number, fromInstant = false) {
+  const amount = rank.heal;
   if (!amount) return;
   // A group heal lands on everyone alive (each can crit on its own).
   if (SPELLS[spell].group) {
     const was = s.instant;
-    s.party.forEach((m, i) => { if (m.hp > 0) landOne(s, ev, amount, spell, i, fromInstant || (s.instant && !was)); });
+    s.party.forEach((m, i) => { if (m.hp > 0) landOne(s, ev, amount, rank.cost, spell, i, fromInstant || (s.instant && !was)); });
     return;
   }
-  landOne(s, ev, amount, spell, target, fromInstant);
+  landOne(s, ev, amount, rank.cost, spell, target, fromInstant);
+  // Set bonus: some of it splashes onto the most hurt other party member.
+  if (s.mods.splash) {
+    const other = s.party.map((m, i) => ({ m, i })).filter(({ m, i }) => i !== target && m.hp > 0 && m.hp < m.def.maxHp)
+      .sort((a, b) => a.m.hp / a.m.def.maxHp - b.m.hp / b.m.def.maxHp)[0];
+    if (other) heal(s, ev, other.i, Math.round(amount * s.mods.splash), 'splash');
+  }
 }
 
-function landOne(s: CombatState, ev: GameEvent[], amount: number, spell: SpellId, target: number, fromInstant: boolean) {
+function landOne(s: CombatState, ev: GameEvent[], amount: number, cost: number, spell: SpellId, target: number, fromInstant: boolean) {
+  const m = s.party[target];
+  // Set bonus: heals on someone low heal more.
+  if (s.mods.lowBoost && m.hp / m.def.maxHp < s.mods.lowBoost.below) amount = Math.round(amount * s.mods.lowBoost.mult);
   const crit = roll(s) < s.mods.crit;
-  heal(s, ev, target, crit ? Math.round(amount * CRIT_HEAL) : amount, spell, crit);
+  heal(s, ev, target, crit ? Math.round(amount * (s.mods.critMult ?? CRIT_HEAL)) : amount, spell, crit);
   if (!crit) return;
+  if (s.mods.critRefund) s.mana = Math.min(s.maxMana, s.mana + cost * s.mods.critRefund);
   if (s.mods.critHaste) { s.quick = QUICK_SECONDS; ev.push({ type: 'buff', buff: 'quick' }); }
   // A heal made instant by the bonus can't make the next one instant too (no endless chains).
   if (s.mods.critInstant && !s.instant && !fromInstant) { s.instant = true; ev.push({ type: 'buff', buff: 'instant' }); }
@@ -174,7 +186,7 @@ export function cast(state: CombatState, spell: SpellId, target: number, chosenR
     spend(s, rank.cost);
     s.gcd = GCD;
     ev.push({ type: 'instant', spell, rank: rank.rank, target });
-    land(s, ev, rank.heal, spell, target, true);
+    land(s, ev, rank, spell, target, true);
     return { state: s, events: ev };
   }
   if (def.cast > 0) {
@@ -187,9 +199,12 @@ export function cast(state: CombatState, spell: SpellId, target: number, chosenR
   if (def.cooldown) s.cooldowns[spell] = def.cooldown;
   if (rank.hot && def.ticks) {
     m.hot = { ticksLeft: def.ticks, tickTimer: 0, perTick: rank.hot / def.ticks, every: 1 / (s.mods.hotRate ?? 1) };
+    // Set bonus: Renewal also lifts a disease.
+    const k = s.mods.renewCleanses ? m.debuffs.findIndex(d => d.kind === 'disease') : -1;
+    if (k >= 0) { const [gone] = m.debuffs.splice(k, 1); ev.push({ type: 'cleansed', target, name: gone.name, kind: gone.kind, byYou: true }); }
   }
   if (rank.absorb) m.absorb = rank.absorb;
-  if (def.lockout) m.weakenedSoul = def.lockout.seconds;
+  if (def.lockout) m.weakenedSoul = Math.max(0, def.lockout.seconds - (s.mods.lockoutCut ?? 0));
   ev.push({ type: 'instant', spell, rank: rank.rank, target });
   return { state: s, events: ev };
 }
@@ -223,7 +238,7 @@ export function step(state: CombatState, dt = STEP): Result {
       if (s.mana >= rank.cost) {
         spend(s, rank.cost);
         ev.push({ type: 'castEnd', spell, rank: castRank, target });
-        land(s, ev, rank.heal, spell, target);
+        land(s, ev, rank, spell, target);
       }
     }
   }

@@ -150,6 +150,25 @@ export interface Mods {
   castRegen?: number;
   /** Talent: seconds off Recede's cooldown. */
   fadeCd?: number;
+  // Set bonuses (src/data/items.ts SETS):
+  /** Per spell: multiplies its healing (and Renewal's). */
+  spellHeal?: Partial<Record<SpellId, number>>;
+  /** Per spell: multiplies its mana cost. */
+  spellCost?: Partial<Record<SpellId, number>>;
+  /** Per spell: seconds off its cast. */
+  spellCast?: Partial<Record<SpellId, number>>;
+  /** A critical heal heals this many times over (1.5 normally). */
+  critMult?: number;
+  /** A critical heal gives back this share of the spell's mana. */
+  critRefund?: number;
+  /** Seconds off Frayed Soul. */
+  lockoutCut?: number;
+  /** Renewal also removes a disease from its target. */
+  renewCleanses?: boolean;
+  /** A direct heal also heals the most hurt other party member for this share. */
+  splash?: number;
+  /** Heals on someone below `below` of their health are multiplied by `mult`. */
+  lowBoost?: { below: number; mult: number };
   /** Set bonus: Renewal ticks this many times faster (same healing, sooner). */
   hotRate?: number;
   /** Set bonus: after a critical heal, cast speed rises by this share for QUICK_SECONDS. */

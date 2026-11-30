@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { DUNGEONS, spellsForLevel } from './content';
 import { autoPlay } from '../engine/bot';
-import { cast, createCombat, step } from '../engine/combat';
+import { cast, castTime, createCombat, spellNow, step } from '../engine/combat';
 import { enterRoom, lootLevel, newRun } from '../engine/run';
 import { MOB_DROP_CHANCE, rollDrop } from '../engine/loot';
-import { ATTRS, CRIT_AT_PAR, SETS, setForDungeon, uniqueItem, setItem, emptyEquipped, RARITIES, SLOTS, ilvlFor, STARTING_ROBE, fullSet, gearFeel, gearMods, gearScore, itemBudget, itemPoints, readItem, rollStats, startingGear } from './items';
+import { ATTRS, CRIT_AT_PAR, SETS, SET_IDS, setForDungeon, uniqueItem, setItem, emptyEquipped, RARITIES, SLOTS, ilvlFor, STARTING_ROBE, fullSet, gearFeel, gearMods, gearScore, itemBudget, itemPoints, readItem, rollStats, startingGear } from './items';
 import { addLoot, discard, equip, parseProfile, unequip } from './profile';
-import type { Item } from '../engine/types';
+import type { Item, Mods } from '../engine/types';
 
 describe('attributes', () => {
   const feel = (eq: ReturnType<typeof startingGear>, L: number) => gearFeel(gearScore(gearMods(eq, L)));
@@ -96,9 +96,13 @@ describe('attributes', () => {
     expect(wear(2).hotRate).toBe(2);
     expect(wear(4).critHaste).toBe(0.2);
     expect(wear(6).critInstant).toBe(true);
-    const plain = (n: number) => { const e = startingGear(); SLOTS.slice(0, n).forEach(sl => (e[sl] = setItem('den', sl, 5, sl))); return e; };
-    expect(gearMods(plain(2), 5).crit).toBeCloseTo(gearMods(plain(1), 5).crit + 0.02, 1);
-    expect(gearMods(plain(4), 5).cost).toBeCloseTo(0.95, 5);
+    const den = (n: number) => { const e = startingGear(); SLOTS.slice(0, n).forEach(sl => (e[sl] = setItem('den', sl, 5, sl))); return gearMods(e, 5); };
+    expect(den(4).spellCast).toEqual({ lesserHeal: 0.3 });
+    expect(den(6).spellHeal).toEqual({ lesserHeal: 1.3 });
+    expect(den(6).spellCost).toEqual({ lesserHeal: 0.8 });
+    // Every set's bonuses differ.
+    const texts = SET_IDS.map(id => SETS[id].bonuses.map(b => b.text).join('|'));
+    expect(new Set(texts).size).toBe(SET_IDS.length);
   });
   it('set bonuses: Renewal ticks twice as fast; a crit quickens casting or makes the next cast instant', () => {
     const room = DUNGEONS[0].rooms[0];
@@ -118,6 +122,43 @@ describe('attributes', () => {
     const r = cast(s, 'heal', 0);
     expect(r.events.map(e => e.type)).toContain('instant');
     expect(r.state.instant).toBe(false);
+  });
+  it('set bonus effects: per-spell heal/cost/cast, bigger crits, crit refunds, shorter Frayed Soul, cleansing Renewal, splash, low-health boost', () => {
+    const room = DUNGEONS[0].rooms[0];
+    const fight = (mods: Partial<Mods>) => createCombat(room, spellsForLevel(30), 1, { party: 30, room: 1, mods });
+    const base = fight({});
+    expect(spellNow(fight({ spellHeal: { heal: 1.5 } }), 'heal').heal).toBe(Math.round(spellNow(base, 'heal').heal! * 1.5));
+    expect(spellNow(fight({ spellCost: { dispel: 0 } }), 'dispel').cost).toBe(0);
+    expect(castTime(fight({ spellCast: { heal: 0.5 } }), 'heal')).toBeCloseTo(castTime(base, 'heal') - 0.5, 5);
+    // Always crit at 1.75×, refunding half the mana.
+    let s = fight({ crit: 1, critMult: 1.75, critRefund: 0.5 });
+    s.party[1].hp = 1;
+    const mana = s.mana;
+    s = cast(s, 'flashHeal', 1).state;
+    let healed = 0;
+    for (let k = 0; k < 30; k++) { const r = step(s); s = r.state; r.events.forEach(e => e.type === 'heal' && e.target === 1 && (healed += e.amount + e.overheal)); }
+    expect(healed).toBe(Math.round(spellNow(base, 'flashHeal').heal! * 1.75));
+    expect(mana - s.mana).toBeLessThan(spellNow(base, 'flashHeal').cost * 0.6);
+    // Frayed Soul 8 s.
+    expect(cast(fight({ lockoutCut: 7 }), 'shield', 0).state.party[0].weakenedSoul).toBe(8);
+    // Renewal lifts a disease.
+    s = fight({ renewCleanses: true });
+    s.party[2].debuffs.push({ name: 'Blight', kind: 'disease', perTick: 5, left: 10, tickTimer: 0 });
+    expect(cast(s, 'renew', 2).state.party[2].debuffs).toEqual([]);
+    // Splash: a heal on one also heals the most hurt other.
+    s = fight({ splash: 0.3, crit: 0 });
+    s.party[3].hp = 10; s.party[1].hp = 100;
+    s = cast(s, 'flashHeal', 1).state;
+    const ev: { target: number; source: string }[] = [];
+    for (let k = 0; k < 30; k++) { const r = step(s); s = r.state; r.events.forEach(e => e.type === 'heal' && ev.push(e)); }
+    expect(ev).toContainEqual(expect.objectContaining({ target: 3, source: 'splash' }));
+    // Low-health boost.
+    s = fight({ lowBoost: { below: 0.35, mult: 1.4 }, crit: 0 });
+    s.party[1].hp = 1;
+    s = cast(s, 'flashHeal', 1).state;
+    healed = 0;
+    for (let k = 0; k < 30; k++) { const r = step(s); s = r.state; r.events.forEach(e => e.type === 'heal' && e.target === 1 && (healed += e.amount + e.overheal)); }
+    expect(healed).toBe(Math.round(spellNow(base, 'flashHeal').heal! * 1.4));
   });
   it('a higher item level never means fewer points in the same slot; rarity raises item level', () => {
     for (const slot of SLOTS) for (const r1 of RARITIES) for (const r2 of RARITIES) for (let l1 = 1; l1 <= 20; l1++) for (let l2 = 1; l2 <= 20; l2++) {

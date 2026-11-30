@@ -6,7 +6,7 @@
 //   a full set of blue           → easy
 //   a full set of legendary      → very easy (the level 30 end-game boss, to come, will still ask for it)
 // Spell Power counts the most; Intellect, Spirit and Haste about half as much each.
-import type { SetId, Attr, Item, Mods, Rarity, Slot } from '../engine/types';
+import type { SpellId, SetId, Attr, Item, Mods, Rarity, Slot } from '../engine/types';
 
 export const SLOTS: Slot[] = ['head', 'shoulders', 'chest', 'weapon', 'hands', 'feet'];
 
@@ -236,27 +236,56 @@ const MIXES: Record<Slot, Partial<Record<Attr, number>>> = {
   weapon: { sp: 4, crt: 2, int: 1, hst: 1 }, hands: { hst: 2, crt: 2, sp: 1 }, feet: { spr: 2, int: 2, hst: 1, crt: 1 },
 };
 const NOUNS: Record<Slot, string> = { head: 'Cowl', shoulders: 'Mantle', chest: 'Robes', weapon: 'Staff', hands: 'Handwraps', feet: 'Treads' };
-const PLAIN_BONUSES: SetBonus[] = [
-  { pieces: 2, text: '+2% crit chance', apply: m => { m.crit += 0.02; } },
-  { pieces: 4, text: 'Spells cost 5% less', apply: m => { m.cost = (m.cost ?? 1) * 0.95; } },
-  { pieces: 6, text: 'Heals and wards 5% stronger', apply: m => { m.heal *= 1.05; } },
-];
-const blueSet = (dungeon: string, prefix: string, name: string, bonuses = PLAIN_BONUSES): SetDef => ({
+// Helpers that stack with talents and other sets rather than overwrite them.
+const spellHeal = (m: Mods, spell: SpellId, x: number) => { m.spellHeal = { ...m.spellHeal, [spell]: (m.spellHeal?.[spell] ?? 1) * x }; };
+const spellCost = (m: Mods, spell: SpellId, x: number) => { m.spellCost = { ...m.spellCost, [spell]: (m.spellCost?.[spell] ?? 1) * x }; };
+const spellCast = (m: Mods, spell: SpellId, sec: number) => { m.spellCast = { ...m.spellCast, [spell]: (m.spellCast?.[spell] ?? 0) + sec }; };
+const bonus = (pieces: number, text: string, apply: (m: Mods) => void): SetBonus => ({ pieces, text, apply });
+const blueSet = (dungeon: string, prefix: string, name: string, bonuses: SetBonus[]): SetDef => ({
   name, dungeon, rarity: 'rare', bonuses,
   pieces: Object.fromEntries(SLOTS.map(sl => [sl, { name: `${prefix} ${NOUNS[sl]}`, mix: MIXES[sl] }])) as SetDef['pieces'],
 });
+// Every set has its own bonuses, suited to its dungeon's level and dangers; the full set's is the one to chase.
 export const SETS: Record<SetId, SetDef> = {
-  den: blueSet('den', 'Tunnelrunner', "Tunnelrunner's Garb"),
-  crypt: blueSet('crypt', 'Gravewarden', "Gravewarden's Vestments"),
-  forge: blueSet('forge', 'Emberwoven', 'Emberwoven Regalia'),
-  thornwood: blueSet('thornwood', 'Thornweave', 'Thornweave Garb'),
-  frostspire: blueSet('frostspire', 'Rimeguard', 'Rimeguard Vestments'),
-  saltmire: blueSet('saltmire', 'Tidebound', 'Tidebound Raiment'),
-  stormreach: blueSet('stormreach', 'Galeborn', 'Galeborn Garb'),
+  den: blueSet('den', 'Tunnelrunner', "Tunnelrunner's Garb", [
+    bonus(2, '+5% max mana', m => { m.mana *= 1.05; }),
+    bonus(4, 'Lesser Mend casts 0.3 s faster', m => spellCast(m, 'lesserHeal', 0.3)),
+    bonus(6, 'Lesser Mend heals 30% more and costs 20% less', m => { spellHeal(m, 'lesserHeal', 1.3); spellCost(m, 'lesserHeal', 0.8); }),
+  ]),
+  crypt: blueSet('crypt', 'Gravewarden', "Gravewarden's Vestments", [
+    bonus(2, '+8% mana regen', m => { m.regen *= 1.08; }),
+    bonus(4, 'Word of Warding absorbs 15% more', m => { m.absorbMult = (m.absorbMult ?? 1) * 1.15; }),
+    bonus(6, 'Frayed Soul lasts 8 s instead of 15, and wards absorb 15% more again', m => { m.lockoutCut = (m.lockoutCut ?? 0) + 7; m.absorbMult = (m.absorbMult ?? 1) * 1.15; }),
+  ]),
+  forge: blueSet('forge', 'Emberwoven', 'Emberwoven Regalia', [
+    bonus(2, '+3% crit chance', m => { m.crit += 0.03; }),
+    bonus(4, 'Critical heals heal 1.75× instead of 1.5×', m => { m.critMult = 1.75; }),
+    bonus(6, 'Critical heals give back half their mana', m => { m.critRefund = 0.5; }),
+  ]),
+  thornwood: blueSet('thornwood', 'Thornweave', 'Thornweave Garb', [
+    bonus(2, 'Renewal heals 10% more', m => spellHeal(m, 'renew', 1.1)),
+    bonus(4, 'Renewal costs 25% less', m => spellCost(m, 'renew', 0.75)),
+    bonus(6, 'Renewal also cures a disease, and heals 15% more again', m => { m.renewCleanses = true; spellHeal(m, 'renew', 1.15); }),
+  ]),
+  frostspire: blueSet('frostspire', 'Rimeguard', 'Rimeguard Vestments', [
+    bonus(2, '+6% max mana', m => { m.mana *= 1.06; }),
+    bonus(4, 'Cleanse Blight and Unravel cost no mana', m => { spellCost(m, 'cureDisease', 0); spellCost(m, 'dispel', 0); }),
+    bonus(6, 'Mend casts 0.5 s faster and heals 15% more', m => { spellCast(m, 'heal', 0.5); spellHeal(m, 'heal', 1.15); }),
+  ]),
+  saltmire: blueSet('saltmire', 'Tidebound', 'Tidebound Raiment', [
+    bonus(2, '+10% mana regen', m => { m.regen *= 1.1; }),
+    bonus(4, 'Keep 30% of fast mana regen while casting', m => { m.castRegen = Math.min(1, (m.castRegen ?? 0) + 0.3); }),
+    bonus(6, 'Your heals also heal the most hurt other party member for 30%', m => { m.splash = (m.splash ?? 0) + 0.3; }),
+  ]),
+  stormreach: blueSet('stormreach', 'Galeborn', 'Galeborn Garb', [
+    bonus(2, '+5% cast speed', m => { m.haste *= 1.05; }),
+    bonus(4, 'Rapid Mend costs 25% less', m => spellCost(m, 'flashHeal', 0.75)),
+    bonus(6, 'Heals on anyone under 35% health heal 40% more', m => { m.lowBoost = { below: 0.35, mult: 1.4 }; }),
+  ]),
   starward: blueSet('sanctum', 'Starward', 'Starward Regalia', [
-    { pieces: 2, text: 'Renewal ticks twice as fast', apply: m => { m.hotRate = 2; } },
-    { pieces: 4, text: 'A critical heal speeds your casting 20% for 8 s', apply: m => { m.critHaste = 0.2; } },
-    { pieces: 6, text: 'A critical heal makes your next cast instant', apply: m => { m.critInstant = true; } },
+    bonus(2, 'Renewal ticks twice as fast', m => { m.hotRate = 2; }),
+    bonus(4, 'A critical heal speeds your casting 20% for 8 s', m => { m.critHaste = 0.2; }),
+    bonus(6, 'A critical heal makes your next cast instant', m => { m.critInstant = true; }),
   ]),
 };
 export const SET_IDS = Object.keys(SETS) as SetId[];

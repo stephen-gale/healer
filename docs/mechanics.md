@@ -180,15 +180,20 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
 - The Character screen shows each attribute's total with the points from gear below it (e.g. 30, then +5).
 - **Blue sets** (`SETS` in `src/data/items.ts`): every dungeon has one, six pieces (Cowl, Mantle, Robes, Staff,
   Handwraps, Treads) dropped by its boss. Pieces sit 3 item levels above other blues of their level, with fixed stat
-  mixes. Tunnelrunner's Garb (Gorvak's Den), Gravewarden's Vestments (Sunken Crypt), Emberwoven Regalia (Ashen Forge),
-  Thornweave Garb (Thornwood Hollow), Rimeguard Vestments (Frostspire Keep), Tidebound Raiment (Saltmire Grotto),
-  Galeborn Garb (Stormreach Aerie): (2) +2% crit, (4) spells cost 5% less, (6) heals and wards 5% stronger.
-  **Starward Regalia** (Starfall Sanctum) keeps Steve's bonuses:
-  - (2) Renewal ticks twice as fast (same healing in 5 s).
-  - (4) A critical heal speeds your casting 20% for 8 s ("Quickened").
-  - (6) A critical heal makes your next spell with a cast time instant (spells glow gold). A heal made instant this way
-    can't trigger another.
-  Starward pieces saved while the set was epic load as blues.
+  mixes. Each set has its own bonuses, suited to its dungeon; the full set's is the strongest:
+
+| Set (dungeon) | (2) | (4) | (6) |
+|---|---|---|---|
+| Tunnelrunner's Garb (Gorvak's Den) | +5% max mana | Lesser Mend casts 0.3 s faster | Lesser Mend heals 30% more and costs 20% less |
+| Gravewarden's Vestments (Sunken Crypt) | +8% mana regen | Wards absorb 15% more | Frayed Soul lasts 8 s instead of 15, wards absorb 15% more again |
+| Emberwoven Regalia (Ashen Forge) | +3% crit | Crits heal 1.75× instead of 1.5× | Crits give back half their mana |
+| Thornweave Garb (Thornwood Hollow) | Renewal heals 10% more | Renewal costs 25% less | Renewal also cures a disease, and heals 15% more again |
+| Rimeguard Vestments (Frostspire Keep) | +6% max mana | Cleanse Blight and Unravel cost no mana | Mend casts 0.5 s faster and heals 15% more |
+| Tidebound Raiment (Saltmire Grotto) | +10% mana regen | Keep 30% of fast regen while casting | Heals also heal the most hurt other member for 30% |
+| Galeborn Garb (Stormreach Aerie) | +5% cast speed | Rapid Mend costs 25% less | Heals on anyone under 35% health heal 40% more |
+| Starward Regalia (Starfall Sanctum) | Renewal ticks twice as fast | A crit speeds casting 20% for 8 s | A crit makes the next cast instant (no chaining) |
+
+- Starward pieces saved while the set was epic load as blues.
 - **Guide** (`src/ui/guide.ts`, from Home): each dungeon's rooms, enemies and drops with their chances, computed from
   the content and the loot constants, so it always matches the game.
 - **Achievements** (`src/data/achievements.ts`, from Home): Defeated each boss, Full Uncommon gear (green or better in
