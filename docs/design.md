@@ -10,7 +10,7 @@ stronger; better gear lets you take on harder dungeons.
 
 You play the healer; the party fights on its own.
 
-Spells are modelled on the WoW Priest's, with our own names. Other names (patrons, places) are working names; all art is original.
+Spells are modelled on the WoW Priest's, with our own names. Other names (patrons, places) are working names. Art may come from free asset packs.
 
 ## Decisions (Steve)
 
@@ -77,6 +77,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-30 | The 3D test also covers the paper doll (you in your gear, turning gently), item and reagent icons, and every menu, spell and dungeon icon (rendered once as small pictures, in the same rarity frames). Same toggle; with it off, the pixel art is untouched. Code: `src/ui/icons3d.ts`. |
 | 2026-11-30 | 3D is on by default (the Settings section is now **Graphics**; switching it off brings back the pixel art). Phones without WebGL fall back to pixels. |
 | 2026-11-30 | Head gear is a wizard's hat (in 3D on you and as the item icon). 3D gear uses the softer cloth dyes, and the green dye is calmer. Character's Home tile is a portrait of you instead of the helm. |
+| 2026-11-30 | Art no longer has to be our own: free asset packs (e.g. CC0) are fine. Names stay our own. |
 
 ## Spells: modelled on the WoW Priest
 

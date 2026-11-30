@@ -34,5 +34,5 @@ Combat rules and numbers: `docs/mechanics.md`.
   worker). Bump `VERSION` in `public/sw.js` when adding or removing files in `public/`.
 - Spells are modelled on the Classic WoW Priest's and learned at the same levels, but with **our own names** that keep
   the feel (Lesser Mend, Mend, Rapid Mend, Renewal, Word of Warding, Frayed Soul, Recede, Unravel, Litany of Mending, Desperate Plea, Inner Clarity): never reuse WoW's spell names.
-  Everything else (enemies, places, patrons, art) is our own too; Hades inspires the loop, not names or art.
+  Enemy, place and patron names are our own too; Hades inspires the loop, not names.
 - Uses UK English.
