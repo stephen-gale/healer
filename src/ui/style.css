@@ -465,3 +465,6 @@ header h1{white-space:nowrap}
 .derow{display:flex;align-items:center;gap:6px;white-space:nowrap;color:var(--ink);font-size:15px}.derow b{color:#ffd890}
 .derow .icof .ico{width:26px;height:26px}
 .unlocked{color:#7ee08a;font-size:15px;margin:4px 0 10px}.unlocked b{color:#fff}
+/* Item actions: Bank / Take out / Take off are solid like Equip and Disenchant, not the faint outline style. */
+.bactions .btn.alt,.btn.alt.small#iunequip{display:inline-block;margin:0;background:#4a3f66;color:#fff;border:0;box-shadow:0 3px 0 #2a2340;font-size:14px;padding:6px 12px}
+.bactions .btn.alt:active,.btn.alt.small#iunequip:active{transform:translateY(2px);box-shadow:0 1px 0 #2a2340}
