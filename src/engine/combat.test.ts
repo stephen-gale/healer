@@ -106,7 +106,7 @@ describe('threat, dispelling and the group heal', () => {
     expect(r.events).toContainEqual({ type: 'aggro', on: HEALER });
     r = cast(r.state, 'fade', 2);
     expect(aggroTarget(r.state)).toBe(TANK);
-    expect(r.state.cooldowns.fade).toBe(30);
+    expect(r.state.cooldowns.fade).toBe(20);
     // Without Recede the tank taunts after 3 seconds.
     s = createCombat(ROOMS[0], ['lesserHeal'], 1, lvl);
     s.threat[HEALER] = s.threat[TANK] * 3;

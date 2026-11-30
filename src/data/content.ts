@@ -28,9 +28,9 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     learnText: 'Instant and cheap: heals over 10 seconds. Good for keeping the whole group topped up before big hits.',
   },
   fade: {
-    id: 'fade', name: 'Recede', level: 8, ranks: [8], cost: 40, cast: 0, cooldown: 30, dropsThreat: true,
-    summary: 'Lose threat · 30s',
-    learnText: 'Healing draws enemies\' attention. Recede makes them forget you and turn back to the tank. Instant, every 30 seconds.',
+    id: 'fade', name: 'Recede', level: 8, ranks: [8], cost: 40, cast: 0, cooldown: 20, dropsThreat: true,
+    summary: 'Lose threat · 20s',
+    learnText: 'Healing draws enemies\' attention. Recede makes them forget you and turn back to the tank. Instant, every 20 seconds.',
   },
   heal: {
     id: 'heal', name: 'Mend', level: 16, ranks: [16, 22, 28], cost: 200, cast: 2.5, heal: 600,
@@ -47,17 +47,19 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     summary: 'Fast heal · 1s',
     learnText: 'A quick heal for emergencies: only a 1 second cast, but expensive for what it heals.',
   },
-  // From talents (src/data/talents.ts), as in Classic: Desperate Prayer and Inner Focus.
+  // From talents (src/data/talents.ts), as in Classic: Desperate Prayer and Inner Focus. Cooldowns are scaled to our
+  // rooms (a pack lasts about 20 s, a boss about 35 s), not WoW's minutes: Recede about once a pack, Desperate Plea
+  // about every other room, Inner Clarity about every two packs and once a boss.
   plea: {
-    id: 'plea', name: 'Desperate Plea', short: 'Plea', level: 10, ranks: [10], cost: 0, cast: 0, heal: 700, cooldown: 120,
+    id: 'plea', name: 'Desperate Plea', short: 'Plea', level: 10, ranks: [10], cost: 0, cast: 0, heal: 700, cooldown: 40,
     selfOnly: true, talent: 'plea',
-    summary: 'Heal yourself · 2 min',
+    summary: 'Heal yourself · 40s',
     learnText: 'Instantly heals you for a lot. For when the enemies turn on you.',
   },
   clarity: {
-    id: 'clarity', name: 'Inner Clarity', short: 'Clarity', level: 10, ranks: [10], cost: 0, cast: 0, cooldown: 180,
+    id: 'clarity', name: 'Inner Clarity', short: 'Clarity', level: 10, ranks: [10], cost: 0, cast: 0, cooldown: 45,
     empowers: true, talent: 'clarity',
-    summary: 'Next spell free · 3 min',
+    summary: 'Next spell free · 45s',
     learnText: 'Your next spell costs no mana and is 25% likelier to crit. Doesn\'t use the global cooldown.',
   },
   prayer: {

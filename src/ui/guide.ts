@@ -62,7 +62,7 @@ function drops(d: DungeonDef, room: RoomDef): string {
   const rows: string[] = [];
   if (room.epic) {
     const u = uniqueItem(room.epic, hi, 'g');
-    rows.push(`<div class="gitem">${itemIcon(u)}<span><b class="r-epic">${esc(UNIQUES[room.epic].name)}</b><small>${SLOT_INFO[u.slot].label} · ${statsLine(u)} · ilvl ${itemLevel(u)}</small></span><em>${pct(epic)}</em></div>`);
+    rows.push(`<div class="gitem">${itemIcon(u)}<span><b class="r-${u.rarity}">${esc(UNIQUES[room.epic].name)}</b><small>${SLOT_INFO[u.slot].label} · ${statsLine(u)} · ilvl ${itemLevel(u)}</small></span><em>${pct(epic)}</em></div>`);
   }
   if (set) {
     const s = SETS[set];

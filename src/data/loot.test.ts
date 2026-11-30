@@ -71,10 +71,10 @@ describe('attributes', () => {
     const sanctum = seen(DUNGEONS.find(d => d.id === 'sanctum')!, 200);
     const staffs = sanctum.filter(i => i.unique);
     expect(staffs.length).toBeGreaterThan(20);
-    expect(staffs.every(i => i.unique === 'fallenStar' && i.rarity === 'epic' && i.slot === 'weapon' && i.name === 'Fallen Star')).toBe(true);
+    expect(staffs.every(i => i.unique === 'fallenStar' && i.rarity === 'legendary' && i.slot === 'weapon' && i.name === 'Fallen Star')).toBe(true);
     expect(sanctum.filter(i => i.set).every(i => i.set === 'starward' && i.rarity === 'epic')).toBe(true);
-    // Only Vaelith drops a standalone epic.
-    for (const d of DUNGEONS) expect(d.endgame ? true : seen(d, 60).every(i => i.rarity !== 'epic' || !!i.set)).toBe(true);
+    // No standalone epics or legendaries anywhere else.
+    for (const d of DUNGEONS) expect(d.endgame ? true : seen(d, 60).every(i => !i.unique && (i.rarity !== 'epic' || !!i.set))).toBe(true);
     // Mobs: greys, whites and greens only.
     const s = createCombat(DUNGEONS[0].rooms[0], ['lesserHeal'], 1, { party: 1, room: 1, lootLevel: 1, lootSet: 'den' });
     for (let k = 0; k < 400; k++) { const item = rollDrop(s, false); if (item) expect(['poor', 'common', 'uncommon']).toContain(item.rarity); }

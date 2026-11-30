@@ -22,14 +22,14 @@ export const FIRST_TALENT_LEVEL = 10;
 export const TALENTS: TalentDef[] = [
   { id: 'focus', name: 'Focused Mind', max: 5, tier: 0, col: 0, icon: 'book', text: r => `Spells cost ${2 * r}% less` },
   { id: 'blessed', name: 'Blessed Hands', max: 5, tier: 0, col: 2, icon: 'star', text: r => `+${r}% crit chance` },
-  { id: 'plea', name: 'Desperate Plea', max: 1, tier: 0, col: 1, icon: 'plea', grants: 'plea', text: () => 'Learn Desperate Plea: instantly heal yourself (2 min)' },
+  { id: 'plea', name: 'Desperate Plea', max: 1, tier: 0, col: 1, icon: 'plea', grants: 'plea', text: () => 'Learn Desperate Plea: instantly heal yourself (40s)' },
   { id: 'swift', name: 'Swift Prayers', max: 5, tier: 1, col: 0, icon: 'rapid', text: r => `Lesser Mend and Mend cast ${(0.1 * r).toFixed(1)}s faster` },
   { id: 'lasting', name: 'Lasting Light', max: 3, tier: 1, col: 1, icon: 'renewal', text: r => `Renewal heals ${5 * r}% more` },
   { id: 'wards', name: 'Sturdy Wards', max: 3, tier: 1, col: 2, icon: 'warding', text: r => `Word of Warding absorbs ${5 * r}% more` },
   { id: 'quiet', name: 'Quiet Grace', max: 5, tier: 2, col: 0, icon: 'recede', text: r => `Your healing makes ${4 * r}% less threat` },
-  { id: 'clarity', name: 'Inner Clarity', max: 1, tier: 2, col: 1, icon: 'clarity', grants: 'clarity', text: () => 'Learn Inner Clarity: next spell free and 25% likelier to crit (3 min)' },
+  { id: 'clarity', name: 'Inner Clarity', max: 1, tier: 2, col: 1, icon: 'clarity', grants: 'clarity', text: () => 'Learn Inner Clarity: next spell free and 25% likelier to crit (45s)' },
   { id: 'calm', name: 'Calm Mind', max: 3, tier: 2, col: 2, icon: 'cleanse', text: r => `Keep ${10 * r}% of fast mana regen while casting` },
-  { id: 'retreat', name: 'Swift Retreat', max: 2, tier: 3, col: 0, icon: 'door', req: 'quiet', text: r => `Recede's cooldown ${5 * r}s shorter` },
+  { id: 'retreat', name: 'Swift Retreat', max: 2, tier: 3, col: 0, icon: 'door', req: 'quiet', text: r => `Recede's cooldown ${4 * r}s shorter` },
   { id: 'radiant', name: 'Radiant Healing', max: 5, tier: 3, col: 2, icon: 'mend', text: r => `Heals and wards ${2 * r}% stronger` },
 ];
 export const talentById = (id: string) => TALENTS.find(t => t.id === id);
@@ -92,7 +92,7 @@ export function talentMods(t: Talents): Partial<Mods> & { healMult: number; crit
     threat: 1 - 0.04 * r('quiet'),
     castRegen: 0.1 * r('calm'),
     healMult: 1 + 0.02 * r('radiant'),
-    fadeCd: 5 * r('retreat'),
+    fadeCd: 4 * r('retreat'),
   };
 }
 

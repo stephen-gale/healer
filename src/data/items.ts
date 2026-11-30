@@ -294,11 +294,11 @@ export const SET_IDS = Object.keys(SETS) as SetId[];
 /** The blue set a dungeon's boss drops. */
 export const setForDungeon = (dungeon: string): SetId | undefined => SET_IDS.find(id => SETS[id].dungeon === dungeon);
 
-// Named epics. The first is Vaelith's staff, the only epic so far (more come with the next dungeon).
+// Named drops. The first is Vaelith's staff Fallen Star, a legendary (more come with the next dungeon).
 export const UNIQUES: Record<string, { name: string; slot: Slot; rarity: Rarity; mix: Partial<Record<Attr, number>> }> = {
-  fallenStar: { name: 'Fallen Star', slot: 'weapon', rarity: 'epic', mix: { sp: 5, crt: 3, int: 1, spr: 1 } },
+  fallenStar: { name: 'Fallen Star', slot: 'weapon', rarity: 'legendary', mix: { sp: 5, crt: 3, int: 1, spr: 1 } },
 };
-/** A named epic at a level. */
+/** A named item at a level. */
 export function uniqueItem(key: string, level: number, id: string): Item {
   const u = UNIQUES[key];
   const base = { id, slot: u.slot, rarity: u.rarity, level, name: u.name, unique: key };

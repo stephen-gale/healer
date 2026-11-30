@@ -46,8 +46,8 @@ describe('talents', () => {
     expect(castTime(tal, 'renew')).toBe(0);
     expect(tal.mods.crit).toBeCloseTo(plain.mods.crit + 0.05, 5);
     expect(tal.mods.threat).toBeCloseTo(0.8, 5);
-    const r = cast(createCombat(ROOMS[0], spellsForLevel(30), 1, { party: 30, room: 1, mods: { fadeCd: 10 } }), 'fade', 0);
-    expect(r.state.cooldowns.fade).toBe(20);
+    const r = cast(createCombat(ROOMS[0], spellsForLevel(30), 1, { party: 30, room: 1, mods: { fadeCd: 8 } }), 'fade', 0);
+    expect(r.state.cooldowns.fade).toBe(12);
   });
   it('Desperate Plea and Inner Clarity: taught by talents, a big instant self-heal and a free, likelier-to-crit next spell', () => {
     expect(knownSpells(30, {})).not.toContain('plea');
@@ -56,7 +56,7 @@ describe('talents', () => {
     s.party[HEALER].hp = 50;
     const r = cast(s, 'plea', TANK);
     expect(r.state.party[HEALER].hp).toBeGreaterThan(400);
-    expect(r.state.cooldowns.plea).toBe(120);
+    expect(r.state.cooldowns.plea).toBe(40);
     s = r.state;
     const c = cast(s, 'clarity', TANK);
     expect(c.events.map(e => e.type)).toContain('buff');

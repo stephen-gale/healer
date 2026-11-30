@@ -59,6 +59,8 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-30 | Every blue set has its own bonuses, suited to its dungeon, with a strong full-set (6) bonus (table in mechanics.md). Starward keeps Steve's three. |
 | 2026-11-30 | **Three mob packs before each boss.** Mana and cooldowns carry through the packs with no regen between (as in WoW, where healers conserve on packs to avoid drink breaks); health tops up; the boss starts with everything full. One dispel, Unravel (14), removes every effect. Cooldowns from Classic as talents: Desperate Plea (Desperate Prayer) and Inner Clarity (Inner Focus). Red dots on Home for new things; the Guide shows only what you've found. Set names in white. |
 | 2026-11-30 | A Bank under the bag on the Character screen. Item actions: Equip, Bank (or Take out), Discard in red. Red dots and discoveries are per character. |
+| 2026-11-30 | Cooldowns fit our short rooms (packs ~20 s, bosses ~35 s): Recede 20 s (Swift Retreat −4 s a rank), Desperate Plea 40 s, Inner Clarity 45 s. |
+| 2026-11-30 | Vaelith's Fallen Star is legendary (orange). |
 
 ## Spells: modelled on the WoW Priest
 

@@ -34,16 +34,20 @@ Spells are modelled on the Classic WoW Priest's, with **our own names**, and you
 levels as a Classic Priest at the trainer (our cap of 30 is WoW's first 30 levels: Classic's group heal comes at 30). Your level, spells and ranks update
 at the start of each room, so anything learned mid-run is ready for the next room.
 
+
+Cooldowns are scaled to our rooms (a pack lasts about 20 s, a boss about 35 s, a whole dungeon under 2 minutes),
+not WoW's minutes.
+
 | Ours | Modelled on | Cast | Effect (rank I, level 1 numbers) | Ranks at levels |
 |---|---|---|---|---|
 | Lesser Mend | Lesser Heal | 1.5 s | Heals 280 for 110 mana | 1, 4, 10 |
 | Word of Warding | Power Word: Shield | Instant | Absorbs 320 for 90; leaves **Frayed Soul** (Weakened Soul): that person can't be warded again for 15 s, heals still land | 6, 12, 18, 24, 30 |
 | Renewal | Renew | Instant | Heals 250 over 10 ticks (one a second) for 70; recasting replaces it | 8, 14, 20, 26 |
-| Recede | Fade | Instant | Wipes your threat so the enemies go back to the tank; 30 s cooldown; no target needed | 8 |
+| Recede | Fade | Instant | Wipes your threat so the enemies go back to the tank; 20 s cooldown; no target needed | 8 |
 | Mend | Heal | 2.5 s | Heals 600 for 200: the most healing per mana | 16, 22, 28 |
 | Unravel | Cure Disease and Dispel Magic in one | Instant | Removes every disease and magic effect from the target, 70 mana | 14 |
-| Desperate Plea | Desperate Prayer | Instant | Talent (tier 1). Heals you 700 (rank scaled to level 10); no mana; 2 min cooldown; lands on you whoever is targeted | talent |
-| Inner Clarity | Inner Focus | Instant, off the global cooldown | Talent (tier 3). Your next spell costs no mana and is 25% likelier to crit; 3 min cooldown | talent |
+| Desperate Plea | Desperate Prayer | Instant | Talent (tier 1). Heals you 700 (rank scaled to level 10); no mana; 40 s cooldown; lands on you whoever is targeted | talent |
+| Inner Clarity | Inner Focus | Instant, off the global cooldown | Talent (tier 3). Your next spell costs no mana and is 25% likelier to crit; 45 s cooldown | talent |
 | Rapid Mend | Flash Heal | 1 s | Heals 280 for 150: fast but expensive | 20, 26 |
 | Litany of Mending | Prayer of Healing | 3 s | Heals everyone alive 500 each for 520 | 30 |
 
@@ -173,8 +177,8 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
   grows).
 - **Drops** (`src/engine/loot.ts`): every enemy other than a boss has an 8% chance of a grey, white or green (40%,
   35%, 25%), in a random slot. A boss always drops one item: a piece of its dungeon's **set** (35%, random slot, purple)
-  or a random green. **Vaelith** is the first boss with an **epic**, the staff **Fallen Star** (20% a kill, before the
-  set roll). Purples drop nowhere else yet, and oranges not at all (the next dungeon brings more epics). **Drop level** = your level, held within the
+  or a random green. **Vaelith** is the first boss with a named drop, the **legendary** staff **Fallen Star** (20% a
+  kill, before the set roll). No other legendaries or standalone epics drop yet (the next dungeon brings more). **Drop level** = your level, held within the
   dungeon's bracket (so out-levelled dungeons drop their own level of gear). Drops are rolled by the engine from the
   fight's seed.
 - The drop's name floats under the enemy in its rarity colour; room and run screens list the loot.
@@ -223,7 +227,7 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
 | 3 | Inner Clarity | 1 | Learn Inner Clarity |
 | 3 | Calm Mind | 3 | Keep 10% of fast mana regen while casting |
 | 4 | Radiant Healing | 5 | Heals and wards 2% stronger |
-| 4 | Swift Retreat (needs Quiet Grace 5/5) | 2 | Recede's cooldown 5 s shorter |
+| 4 | Swift Retreat (needs Quiet Grace 5/5) | 2 | Recede's cooldown 4 s shorter |
 
 - **Item icons:** one pixel icon per slot, the cloth dyed by rarity (worn brown, white, green, blue, purple, gold), in a
   frame coloured by rarity, on the Character screen and in loot lists.
@@ -278,10 +282,10 @@ party, and a boss is a wipe.
 | Frostspire Keep (ice) | 15–20 | 16 | 3 Ice Trolls | 3 Frost Wisps that Frostbolt the party, Frostbite (magic) + Biting Wind | **Queen Hrimvale**: Glacial Spike, Frostbolt, Blizzard | 640 XP |
 | Saltmire Grotto (sea caves) | 19–25 | 21 | 3 Reef Crabs | 3 Tidecallers: Brine Bolt, Drowning Curse (magic) + Tidal Surge | **Mother Brinescale**: Crushing Claw, Brine Bolt, Rotting Bite (disease), Riptide | 800 XP |
 | Stormreach Aerie (storm cliffs) | 23–30 | 26 | 4 Storm Harpies, Festering Talons (disease) | 3 Stormlings: Shock + Chain Lightning | **Kaldris Stormcaller**: Thunderclap, Shock, Static Charge (magic), Tempest | 1084 XP |
-| Starfall Sanctum (fallen star), **end game** | 30 | 30 | 3 Star Sentinels | 3 Void Acolytes: Void Bolt, Unmaking (magic) + Starfall | **Vaelith the Fallen**: Collapsing Star (600, 2.5 s wind-up), Void Lance, Starburn (magic), Starfall. Drops Fallen Star (epic staff) or Starward Regalia (its set) | 1350 XP |
+| Starfall Sanctum (fallen star), **end game** | 30 | 30 | 3 Star Sentinels | 3 Void Acolytes: Void Bolt, Unmaking (magic) + Starfall | **Vaelith the Fallen**: Collapsing Star (600, 2.5 s wind-up), Void Lance, Starburn (magic), Starfall. Drops Fallen Star (legendary staff) or Starward Regalia (its set) | 1350 XP |
 
 Starfall Sanctum is only in Dungeon select (Start run never picks it). Vaelith needs excellent gear: in the bot tests
-greens win about 1 in 4, blues about half the time, the full Starward set with Fallen Star nearly always.
+greens win about 1 in 4, blues about half the time, the full Starward set with Fallen Star (legendary) nearly always.
 
 That's about 4–8 full clears per bracket.
 
