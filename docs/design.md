@@ -72,9 +72,10 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-30 | Enchanting dot also when an enchant becomes affordable; disenchant toast lists reagents with icons. A newly unlocked dungeon is announced and becomes Start run, with a dot on Dungeons until run. Build number moved to Settings. |
 | 2026-11-30 | Stats only shows positive things: no wipes, deaths or overhealing (still recorded), no favourite spell, runs started or achievement points. |
 | 2026-11-30 | Reagents can be fused (5 → 1 of the next quality) or broken down (1 → 5 of the one below), from the Reagents tab. |
-| 2026-11-30 | **Test:** a 3D view of Room 1 of Gorvak's Den (Three.js, shapes built in code, no model files), off by default, switched in Settings → Test. Easily reversible: it lives in `src/ui/scene3d.ts` plus the toggle (`src/ui/prefs.ts`); to remove it, delete those, the `view` lines in `src/main.ts`, the Test section in Settings, the `.gl3d` CSS and the `three` dependency. |
-| 2026-11-30 | The 3D test now covers every dungeon, room and boss (each enemy kind has its own shape: goblins, mushrooms, skeletons, constructs, wolves, trees, wisps, crabs, winged casters…) and the empty room between fights. Still off by default behind Settings → Test. |
+| 2026-11-30 | **Test:** a 3D view of Room 1 of Gorvak's Den (Three.js, shapes built in code, no model files), off by default, switched in Settings → Graphics. Easily reversible: it lives in `src/ui/scene3d.ts` plus the toggle (`src/ui/prefs.ts`); to remove it, delete those, the `view` lines in `src/main.ts`, the Test section in Settings, the `.gl3d` CSS and the `three` dependency. |
+| 2026-11-30 | The 3D test now covers every dungeon, room and boss (each enemy kind has its own shape: goblins, mushrooms, skeletons, constructs, wolves, trees, wisps, crabs, winged casters…) and the empty room between fights. Still off by default behind Settings → Graphics. |
 | 2026-11-30 | The 3D test also covers the paper doll (you in your gear, turning gently), item and reagent icons, and every menu, spell and dungeon icon (rendered once as small pictures, in the same rarity frames). Same toggle; with it off, the pixel art is untouched. Code: `src/ui/icons3d.ts`. |
+| 2026-11-30 | 3D is on by default (the Settings section is now **Graphics**; switching it off brings back the pixel art). Phones without WebGL fall back to pixels. |
 
 ## Spells: modelled on the WoW Priest
 

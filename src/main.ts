@@ -43,9 +43,8 @@ canvas.width = W; canvas.height = H;
 const cx = canvas.getContext('2d')!;
 /** TEST: switch the icons and paper doll to 3D (or back to pixels). */
 async function load3dIcons() {
-  const m = await import('./ui/icons3d');
-  const h = m.makeIcons3d();
-  setIcons3d(h); setDoll3d(h.doll);
+  // A phone without WebGL keeps the pixel art.
+  try { const m = await import('./ui/icons3d'); const h = m.makeIcons3d(); setIcons3d(h); setDoll3d(h.doll); } catch { unload3dIcons(); }
 }
 function unload3dIcons() { setIcons3d(null); setDoll3d(null); }
 /** TEST: the 3D view, loaded the first time it's needed. */
@@ -417,7 +416,7 @@ function loop(ts: number) {
   // TEST: the 3D view (Settings) draws the scene instead of the pixel art.
   const theme = combat ? runDungeon(run).theme : dungeonForLevel(levelFromXp(profile.xp).level).theme;
   if (use3d()) {
-    if (!view && !viewLoading) { viewLoading = true; void import('./ui/scene3d').then(m => { view = m.view3d(canvas); }); }
+    if (!view && !viewLoading) { viewLoading = true; void import('./ui/scene3d').then(m => { try { view = m.view3d(canvas); } catch { /* no WebGL: stay pixel */ } }); }
     if (view) view.draw(cx, combat, fx, paused ? 0 : dt, ts / 1000, theme, profile.equipped);
     else drawScene(cx, combat, fx, paused ? 0 : dt, ts / 1000, theme);
   } else {
