@@ -123,6 +123,8 @@ See **Dungeons** below for every room's enemies.
 - **Clear:** every enemy is dead. Clearing the boss wins the run.
 - **Leave:** after any cleared room you can **Leave with your XP and loot** instead of going on (also offered on the "Welcome back"
   screen between rooms). The run ends safely; the XP is already banked as each room ends.
+- **Change gear:** the Room cleared screen has a **Character** button, so you can equip new loot before the next room
+  (the next room uses whatever you're wearing; mana carries over as a fraction).
 
 ## Pause and saving
 

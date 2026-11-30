@@ -230,16 +230,20 @@ function finish(done: CombatState) {
   } else if (run.ended === 'won') {
     const boss = done.enemies[0].def.name;
     overlay(`<h2>${boss} defeated!</h2>${xpHtml()}${lootHtml(runLoot, 'Loot this run')}${statsHtml(run.totals)}`, 'Home', home, undefined, true);
-  } else {
-    const next = runDungeon(run).rooms[run.room];
-    // Mana carries through the packs; the boss starts full.
-    const carry = next.boss ? '<p class="carry boss">Boss next · full mana</p>'
-      : `<p class="carry">Mana <b>${Math.round((run.carry?.mana ?? 1) * 100)}%</b> · carries over</p>`;
-    menu(`<h2>Room cleared!</h2>${carry}${xpHtml()}${lootHtml(done.loot)}${statsHtml(done.stats)}`, [
-      { id: 'leave', label: 'Leave with your XP and loot', onGo: leave, kind: 'alt', top: true },
-      { id: 'go', label: `Enter ${next.name.split(' · ')[0]}`, onGo: startRoom },
-    ], '', true);
-  }
+  } else roomCleared(done, true);
+}
+
+/** Between rooms: what you got, then on to the next room (or Character to change gear first). */
+function roomCleared(done: CombatState, guard: boolean) {
+  const next = runDungeon(run).rooms[run.room];
+  // Mana carries through the packs; the boss starts full.
+  const carry = next.boss ? '<p class="carry boss">Boss next · full mana</p>'
+    : `<p class="carry">Mana <b>${Math.round((run.carry?.mana ?? 1) * 100)}%</b> · carries over</p>`;
+  menu(`<h2>Room cleared!</h2>${carry}${xpHtml()}${lootHtml(done.loot)}${statsHtml(done.stats)}`, [
+    { id: 'leave', label: 'Leave with your XP and loot', onGo: leave, kind: 'alt', top: true },
+    { id: 'go', label: `Enter ${next.name.split(' · ')[0]}`, onGo: startRoom },
+    { id: 'inv', label: 'Character', onGo: () => character(levelFromXp(profile.xp).level, () => roomCleared(done, false)), kind: 'alt' },
+  ], '', guard);
 }
 
 /** Finish the run between rooms and keep everything earned so far. */
