@@ -2,10 +2,14 @@
 // compare it with what you wear, then Equip or Discard it; tap a worn slot to take its item off. Changes save as you make them.
 import { addTopBack } from './hud';
 import { iconSvg, itemIcon } from './icons';
+import { REGEN_SLOW, castTime, createCombat, spellNow } from '../engine/combat';
+import { power } from '../engine/scaling';
+import { ROOMS, SPELLS } from '../data/content';
+import { combatMods, knownSpells } from '../data/talents';
 import { drawDoll } from './sprites';
-import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, gearAttrs, itemLevel, gearMods, SETS, SET_IDS, setCounts, type Equipped } from '../data/items';
+import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, gearAttrs, itemLevel, SETS, SET_IDS, setCounts, type Equipped } from '../data/items';
 import { type Profile, discard, equip, fromBank, toBank, unequip } from '../data/profile';
-import type { Attr, Item, Mods, Slot } from '../engine/types';
+import type { Attr, Item, Slot, SpellId } from '../engine/types';
 
 const esc = (v: unknown) => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -36,7 +40,6 @@ function setPanel(equipped: Equipped) {
 const LEFT: Slot[] = ['head', 'shoulders', 'chest'];
 const RIGHT: Slot[] = ['weapon', 'hands', 'feet'];
 
-const MOD: Record<Attr, keyof Mods> = { spr: 'regen', int: 'mana', sp: 'heal', hst: 'haste', crt: 'crit' };
 
 /** A list of items found, for end-of-room screens. */
 export function lootHtml(items: Item[], title = 'Loot') {
@@ -54,7 +57,18 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
 
   const render = () => {
     const p = get();
-    const mods = gearMods(p.equipped, level);
+    const mods = combatMods(p.equipped, p.talents, level);
+    // What each attribute gives you, as real numbers (from a fight set up at your level with your gear and talents).
+    const fight = createCombat(ROOMS[0], knownSpells(level, p.talents), 1, { party: level, room: 1, mods });
+    const mainHeal: SpellId = fight.known.includes('heal') ? 'heal' : 'lesserHeal';
+    const fmt = (n: number) => Math.round(n).toLocaleString('en-GB');
+    const gives: Record<Attr, string> = {
+      spr: `Regen ${(REGEN_SLOW * power(level) * mods.regen).toFixed(1)}/s`,
+      int: `Max mana ${fmt(fight.maxMana)}`,
+      sp: `${SPELLS[mainHeal].name} ${fmt(spellNow(fight, mainHeal).heal)}`,
+      hst: `${SPELLS[mainHeal].name} ${castTime(fight, mainHeal).toFixed(2)}s`,
+      crt: `Crit chance ${(mods.crit * 100).toFixed(1).replace(/\.0$/, '')}%`,
+    };
     const totals = attributes(p.equipped, level);
     const fromGear = gearAttrs(p.equipped);
     const pk = picked;
@@ -81,8 +95,9 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
           ? '<button class="btn alt small" id="ibank">Bank</button>' : '<button class="btn alt small" id="iunbank">Take out</button>'}<button class="btn danger small" id="idiscard">Discard</button></div>` : ''}`;
     }).join('') : '<p class="hint">Empty</p>';
     const bag = list(p.bag, 'bag');
+    // Name and total on the first line; what it gives you, and the points from gear, on the second.
     const attrs = ATTRS.map(a => `<div class="attr"><b>${ATTR_INFO[a].name}</b><span class="n">${Math.round(totals[a])}</span>
-      <span class="g${Math.round(fromGear[a]) ? '' : ' none'}">+${Math.round(fromGear[a])}</span><small>${ATTR_INFO[a].does} ${a === 'crt' ? (mods.crit * 100).toFixed(1).replace(/\.0$/, '') : Math.round((mods[MOD[a]] as number) * 100)}%</small></div>`).join('');
+      <small>${gives[a]}</small><span class="g${Math.round(fromGear[a]) ? '' : ' none'}">+${Math.round(fromGear[a])}</span></div>`).join('');
     ov.innerHTML = `<div class="card inv"><h2>Character</h2>
       <div class="doll"><div class="dcol">${LEFT.map(tile).join('')}</div>
         <canvas class="dfig" width="28" height="30"></canvas>
