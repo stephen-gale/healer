@@ -79,6 +79,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-30 | Head gear is a wizard's hat (in 3D on you and as the item icon). 3D gear uses the softer cloth dyes, and the green dye is calmer. Character's Home tile is a portrait of you instead of the helm. |
 | 2026-11-30 | Art no longer has to be our own: free asset packs (e.g. CC0) are fine. Names stay our own. |
 | 2026-11-30 | **3D models:** the party is KayKit's adventurers (Brom Knight, Kestrel hooded Rogue, Fenn Rogue with crossbow, Ysolde and you Mage), enemies are Quaternius monsters and characters plus KayKit skeletons, all CC0 and animated (idle, attack, hit, death, cast). Casting: Den goblins, Mushnubs, Gorvak = Big Orc; Crypt KayKit skeletons, zombies, Morvane = skeleton mage; Forge imps = little dragons, golems = Big Blue Demon, Kragg = Big Demon; Thornwood rats, Cactoros, Thornback = Big Tribal; Frostspire Yetis, ghosts, Hrimvale = Witch; Saltmire frogs, Big Fish, Brinescale = Squidle; Stormreach Big Birbs, Hywirls, Kaldris = Wizard; Sanctum golden knights, ninjas, Vaelith = Big Alien. Your gear shows on the mage: hat and staff when worn, robe, gloves and boots in their dye. Keep every pack we collect (raw files on the `models` branch). |
+| 2026-11-30 | The Guide shows each enemy as a portrait of its 3D model (pixel sprite with 3D off or until the model loads). |
 
 ## Spells: modelled on the WoW Priest
 

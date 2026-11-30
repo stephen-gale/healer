@@ -6,7 +6,7 @@ import { statsLine } from './character';
 import { BLUE_CHANCE, EPIC_CHANCE, MOB_DROP_CHANCE, MOB_ODDS, SET_CHANCE } from '../engine/loot';
 import { power, scaleRoom } from '../engine/scaling';
 import type { DungeonDef, EnemyDef, RoomDef } from '../engine/types';
-import { DUNGEON_ICON, iconSvg, itemIcon } from './icons';
+import { DUNGEON_ICON, enemyPortrait, iconSvg, itemIcon } from './icons';
 import { ENEMY_SPRITES, drawSprite } from './sprites';
 import { esc, menu } from './hud';
 
@@ -96,5 +96,12 @@ function dungeonPage(d: DungeonDef, onBack: () => void, seen: Set<string>) {
     const sp = ENEMY_SPRITES[c.dataset.kind as keyof typeof ENEMY_SPRITES];
     const cx = c.getContext('2d')!, px = Math.max(1, Math.min(2, Math.floor(38 / Math.max(sp.map[0].length, sp.map.length))));
     drawSprite(cx, sp.map, sp.pal, 20, 39, px);
+    // With 3D on, swap in a portrait of the enemy's model once it's ready.
+    void enemyPortrait(c.dataset.kind!).then(url => {
+      if (!url || !c.isConnected) return;
+      const img = new Image();
+      img.onload = () => { c.width = c.height = 96; const g = c.getContext('2d')!; g.clearRect(0, 0, 96, 96); g.drawImage(img, 0, 0, 96, 96); c.style.imageRendering = 'auto'; };
+      img.src = url;
+    });
   });
 }

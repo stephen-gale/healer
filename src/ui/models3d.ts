@@ -31,6 +31,15 @@ let version = 0;
 /** Bumps whenever a model finishes loading, so the scene knows to swap it in. */
 export const modelsVersion = () => version;
 
+/** Resolves when a model has loaded (true) or can't be (false). */
+export function whenLoaded(key: string): Promise<boolean> {
+  want(key);
+  return new Promise(res => {
+    const check = () => { const g = cache.get(key); if (g === 'failed' || g === undefined) res(false); else if (g !== 'loading') res(true); else setTimeout(check, 100); };
+    check();
+  });
+}
+
 /** Start loading a model (once). */
 export function want(key: string) {
   if (cache.has(key) || !(key in HEIGHT)) return;

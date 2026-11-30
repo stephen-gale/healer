@@ -2,13 +2,13 @@
 // Each icon is rendered once into a picture and cached; the paper doll turns slowly. Turned on by the same Settings
 // toggle as the 3D scene; with it off (or this file gone) the pixel icons in src/ui/icons.ts are used.
 import {
-  AmbientLight, Box3, CylinderGeometry, DirectionalLight, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial,
+  AmbientLight, Box3, Vector3, CylinderGeometry, DirectionalLight, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial,
   OctahedronGeometry, PerspectiveCamera, Scene, Shape, SphereGeometry, TorusGeometry, WebGLRenderer, type Object3D,
 } from 'three';
 import type { Item, Rarity, Slot } from '../engine/types';
 import { RARITY, type Equipped } from '../data/items';
 import { BOX, CYL, SIZE, build, mat, member, part, wizardHat } from './scene3d';
-import { modelsVersion, want } from './models3d';
+import { instance, modelsVersion, want, whenLoaded } from './models3d';
 import { DYES } from './icons';
 
 const SPHERE = new SphereGeometry(1, 20, 14), OCTA = new OctahedronGeometry(1), HALF = new SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -185,6 +185,8 @@ export interface Icons3d {
   item(item: Pick<Item, 'slot' | 'rarity'>): string;
   reagent(id: string): string;
   doll(canvas: HTMLCanvasElement, gear: Equipped): void;
+  /** A portrait of an enemy's model (for the Guide), once it has loaded. */
+  enemy(kind: string): Promise<string | null>;
 }
 
 /** One small renderer makes every icon (cached as pictures); another turns the paper doll. */
@@ -230,7 +232,25 @@ export function makeIcons3d(): Icons3d {
   };
 
   want('mage');
+  const portraits = new Map<string, Promise<string | null>>();
   const api: Icons3d = {
+    enemy(kind) {
+      if (!portraits.has(kind)) portraits.set(kind, whenLoaded(kind).then(ok => {
+        const inst = ok ? instance(kind) : null;
+        if (!inst) return null;
+        // Full body, turned a little towards the camera, mid-idle.
+        inst.mixer.update(0.4);
+        inst.root.rotation.y = -0.45;
+        inst.root.updateMatrixWorld(true);
+        const box = new Box3().setFromObject(inst.root), size = box.getSize(new Vector3()), c = box.getCenter(new Vector3());
+        const k = 0.92 / Math.max(size.x, size.y, size.z);
+        inst.root.scale.multiplyScalar(k); inst.root.position.sub(c.multiplyScalar(k));
+        const scene = new Scene(); scene.add(...lights(), inst.root);
+        r.render(scene, cam);
+        return r.domElement.toDataURL();
+      }));
+      return portraits.get(kind)!;
+    },
     icon: name => shot(`i:${name}`, () => iconModel(name)),
     item: it => shot(`it:${it.slot}:${it.rarity}`, () => itemModel(it.slot, it.rarity))!,
     reagent: id => shot(`r:${id}`, () => reagentModel(id))!,

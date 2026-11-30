@@ -189,6 +189,8 @@ export const ICONS: Record<string, Icon> = {
 // TEST: with the 3D view on, icons are small 3D renders (src/ui/icons3d.ts), set here once that module has loaded.
 let in3d: import('./icons3d').Icons3d | null = null;
 export const setIcons3d = (h: typeof in3d) => { in3d = h; };
+/** A 3D portrait of an enemy (null with 3D off or before its model loads). */
+export const enemyPortrait = (kind: string) => in3d?.enemy(kind) ?? Promise.resolve(null);
 const frameStyle = (frame?: string) => (frame ? ` style="border-color:${frame};box-shadow:inset 0 0 0 1px ${frame}55,0 0 6px ${frame}66"` : '');
 const pic = (url: string, frame?: string) => `<span class="icof"${frameStyle(frame)} aria-hidden="true"><img class="ico ico3d" src="${url}" alt=""></span>`;
 
