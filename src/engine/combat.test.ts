@@ -306,12 +306,12 @@ describe('dungeons and levels', () => {
     const perDungeon = DUNGEONS.map(d => new Set(d.rooms.flatMap(r => r.enemies.map(e => e.kind))));
     perDungeon.forEach((a, x) => perDungeon.forEach((b, y) => { if (x !== y) expect([...a].some(k => b.has(k))).toBe(false); }));
   });
-  it('dungeons open to you: every bracket that starts at or below your level', () => {
-    expect(availableDungeons(1).map(d => d.id)).toEqual(['den']);
-    expect(availableDungeons(3).map(d => d.id)).toEqual(['den']);
-    expect(availableDungeons(4).map(d => d.id)).toEqual(['den', 'crypt']);
-    expect(availableDungeons(20)).toHaveLength(6);
-    expect(availableDungeons(19).map(d => d.id)).not.toContain('sanctum');
+  it('dungeons open to you: the first, then each one after a dungeon you have cleared', () => {
+    expect(availableDungeons(() => false).map(d => d.id)).toEqual(['den']);
+    expect(availableDungeons(d => d.id === 'den').map(d => d.id)).toEqual(['den', 'crypt']);
+    expect(availableDungeons(d => d.id === 'crypt').map(d => d.id)).toEqual(['den']);
+    expect(availableDungeons(() => true)).toHaveLength(DUNGEONS.length);
+    expect(dungeonForLevel(30, availableDungeons(d => d.id === 'den')).id).toBe('crypt');
     expect(parseProfile('{"lastDungeon":"crypt"}').lastDungeon).toBe('crypt');
     expect(parseProfile('{"lastDungeon":"nowhere"}').lastDungeon).toBeNull();
   });

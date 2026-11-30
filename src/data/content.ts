@@ -397,11 +397,19 @@ for (const d of DUNGEONS) {
 export const dungeonById = (id: string) => DUNGEONS.find(d => d.id === id) ?? DUNGEONS[0];
 
 /** Dungeons open to you: every one whose bracket starts at or below your level (out-levelled ones included). */
-export const availableDungeons = (level: number) => DUNGEONS.filter(d => d.minLevel <= level);
+/** Dungeons open to you: the first, then each one whose previous dungeon you've cleared (whatever your level). */
+export function availableDungeons(cleared: (d: DungeonDef) => boolean): DungeonDef[] {
+  const open = [DUNGEONS[0]];
+  for (let k = 1; k < DUNGEONS.length && cleared(DUNGEONS[k - 1]); k++) open.push(DUNGEONS[k]);
+  return open;
+}
+
+/** The dungeon before this one, if any. */
+export const previousDungeon = (d: DungeonDef): DungeonDef | null => DUNGEONS[DUNGEONS.indexOf(d) - 1] ?? null;
 
 /** The dungeon Start run picks: the highest-level one at or below yours, so its enemies are never above you. */
-export function dungeonForLevel(level: number): DungeonDef {
-  return [...DUNGEONS].reverse().find(d => d.level <= level && !d.endgame) ?? DUNGEONS[0];
+export function dungeonForLevel(level: number, open: DungeonDef[] = DUNGEONS): DungeonDef {
+  return [...open].reverse().find(d => d.level <= level && !d.endgame) ?? open[0];
 }
 
 /** A room's tip, with advice only for the spells you know. */

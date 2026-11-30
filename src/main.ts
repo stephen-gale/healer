@@ -6,7 +6,7 @@ import digitsFont from '@fontsource/jersey-10/files/jersey-10-latin-400-normal.w
 // Digits everywhere come from Jersey 10 (Pixelify's 2 and 5 read as S), scaled to sit with Pixelify's letters.
 document.fonts.add(new FontFace('Digits', `url(${digitsFont})`, { unicodeRange: 'U+0030-0039', sizeAdjust: '125%' } as FontFaceDescriptors));
 import './ui/style.css';
-import { SPELLS, availableDungeons, dungeonById, dungeonForLevel, tipFor } from './data/content';
+import { SPELLS, dungeonById, dungeonForLevel, previousDungeon, tipFor } from './data/content';
 import type { DungeonDef, SpellId } from './engine/types';
 import { addDungeonTime, formatDuration, loadAccount, newSession, saveAccount } from './data/account';
 import { CAST_RECOVERY, STEP, aggroTarget, cast, castTime, concede, step } from './engine/combat';
@@ -15,7 +15,7 @@ import { newSeed } from './engine/rng';
 import { atLevel, enterRoom, finishRoom, leaveRun, newRun, runDungeon, type RunState } from './engine/run';
 import { openSpellbook } from './ui/spellbook';
 import { addToBar, type Slot } from './data/hotbar';
-import { addLoot, addXp, bossDefeated, loadProfile, runStarted, saveProfile, sawEnemies, setHotbar, setLifetime } from './data/profile';
+import { addLoot, addXp, bossDefeated, openDungeons, loadProfile, runStarted, saveProfile, sawEnemies, setHotbar, setLifetime } from './data/profile';
 import { combatMods, knownSpells, talentSpells } from './data/talents';
 import { ACHIEVEMENTS, ACHIEVEMENT_POINTS, achievementPoints, checkAchievements } from './data/achievements';
 import { catchUpMarks, homeDots, markSeen, seenKinds } from './data/discovery';
@@ -224,7 +224,9 @@ function finish(done: CombatState) {
   const again = { label: 'Home', onGo: home };
   if (run.ended === 'wiped') {
     const gaveUp = done.party.some(m => m.hp > 0);
-    overlay(`<h2>${gaveUp ? 'Run abandoned' : 'Party wiped'}</h2>${xpHtml()}${lootHtml(runLoot, 'Loot this run')}${statsHtml(done.stats)}`, 'Start a new run', startRun, again, true);
+    const prev = previousDungeon(runDungeon(run));
+    const tip = !gaveUp && prev ? `<p class="geartip">Tip: gear up in ${esc(prev.name)} first.</p>` : '';
+    overlay(`<h2>${gaveUp ? 'Run abandoned' : 'Party wiped'}</h2>${tip}${xpHtml()}${lootHtml(runLoot, 'Loot this run')}${statsHtml(done.stats)}`, 'Start a new run', startRun, again, true);
   } else if (run.ended === 'won') {
     const boss = done.enemies[0].def.name;
     overlay(`<h2>${boss} defeated!</h2>${xpHtml()}${lootHtml(runLoot, 'Loot this run')}${statsHtml(run.totals)}`, 'Home', home, undefined, true);
@@ -254,7 +256,7 @@ function leave() {
 /** Start a fresh run: in the dungeon you chose, or else your last one, or else the one for your level. */
 function startRun(chosen?: DungeonDef) {
   const level = levelFromXp(profile.xp).level;
-  const d = chosen ?? (profile.lastDungeon ? dungeonById(profile.lastDungeon) : dungeonForLevel(level));
+  const d = chosen ?? homeDungeon(level);
   run = newRun(newSeed(), d, level);
   runDeaths = 0;
   runLoot = [];
@@ -271,8 +273,8 @@ function home() {
   document.querySelector('#xp')!.textContent = '';
   const level = levelFromXp(profile.xp).level;
   const last = profile.lastDungeon ? dungeonById(profile.lastDungeon) : null;
-  const d = last ?? dungeonForLevel(level);
-  const choices = availableDungeons(level);
+  const d = homeDungeon(level);
+  const choices = openDungeons(profile);
   const dots = homeDots(profile, levelFromXp(profile.xp).level);
   menu(`<h2 class="title">Dungeon Healer</h2>
     ${levelHtml(profile.xp)}`, [
@@ -281,9 +283,9 @@ function home() {
     ...(choices.length > 1 ? [{ id: 'select', label: 'Dungeons', onGo: dungeonSelect, kind: 'tile' as const }] : []),
     { id: 'inv', label: 'Character', onGo: () => character(levelFromXp(profile.xp).level, home), kind: 'tile', dot: dots.inv },
     { id: 'book', label: 'Spellbook', onGo: () => spellbook(levelFromXp(profile.xp).level, home), kind: 'tile', dot: dots.book },
-    { id: 'talents', label: 'Talents', onGo: talents, kind: 'tile', dot: dots.talents },
+    ...(level >= 10 ? [{ id: 'talents', label: 'Talents', onGo: talents, kind: 'tile' as const, dot: dots.talents }] : []),
     { id: 'guide', label: 'Guide', icon: 'scroll', onGo: () => { profile = markSeen(profile, 'guide', levelFromXp(profile.xp).level); keepProfile(); guide(home, levelFromXp(profile.xp).level, seenKinds(profile)); }, kind: 'tile', dot: dots.guide },
-    { id: 'enchanting', label: 'Enchanting', icon: 'enchant', onGo: enchanting, kind: 'tile', dot: dots.ench },
+    ...(profile.disenchanted > 0 ? [{ id: 'enchanting', label: 'Enchanting', icon: 'enchant', onGo: enchanting, kind: 'tile' as const, dot: dots.ench }] : []),
     { id: 'achievements', label: 'Achievements', icon: 'trophy', onGo: achievementsPage, kind: 'tile', dot: dots.achievements },
     { id: 'stats', label: 'Stats', onGo: stats, kind: 'tile' },
     { id: 'settings', label: 'Settings', onGo: () => openSettings(home), kind: 'tile' },
@@ -291,12 +293,19 @@ function home() {
   document.querySelector('#ov .card')!.insertAdjacentHTML('beforeend', `<span id="built">${buildLine}</span>`);
 }
 
+/** Your last dungeon if it's still open, else the best open one for your level. */
+function homeDungeon(level: number) {
+  const open = openDungeons(profile);
+  return open.find(d => d.id === profile.lastDungeon) ?? dungeonForLevel(level, open);
+}
+
 /** Choose any dungeon open to you. */
 function dungeonSelect() {
   const level = levelFromXp(profile.xp).level;
-  const best = dungeonForLevel(level);
+  const open = openDungeons(profile);
+  const best = dungeonForLevel(level, open);
   menu(`<h2>Dungeon select</h2>`, [
-    ...availableDungeons(level).reverse().map(dg => ({
+    ...[...open].reverse().map(dg => ({
       id: `dg-${dg.id}`,
       label: dg.name,
       sub: dg.endgame ? `Level ${dg.minLevel} · end game` : `Levels ${dg.minLevel}–${dg.maxLevel}${dg.id === best.id ? ' · suggested' : ''}`,

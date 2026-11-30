@@ -456,3 +456,7 @@ header h1{white-space:nowrap}
 .tiles{grid-template-columns:repeat(3,1fr);gap:10px}
 .tile{min-height:84px;font-size:13px}
 .tile .icof .ico{width:32px;height:32px}
+.geartip{color:var(--gold);font-size:14px;margin:4px 0 10px}
+/* Character actions: same size, even 12px gaps, with room before the rule. */
+.settings .charbtns .btn{margin:0;width:240px;min-height:48px;font-size:16px;padding:10px 18px}
+.settings .srule{margin:24px 0 10px}

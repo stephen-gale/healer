@@ -16,7 +16,7 @@ export function openSettings(onDone: () => void) {
     const token = getToken();
     ov.innerHTML = `<div class="card settings"><h2>Settings</h2>
       <h3 class="shead">Character</h3>
-      <div class="btns">
+      <div class="btns charbtns">
         <button class="btn alt" id="newchar">New character</button>
         <button class="btn alt" id="selchar">Select character</button>
         <button class="btn danger" id="delchar">Delete character</button>

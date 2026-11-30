@@ -28,7 +28,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(600)
     page.screenshot(path=f'{SHOTS}/home.png')
     page.click('#stats'); page.wait_for_timeout(200); page.screenshot(path=f'{SHOTS}/stats.png'); page.click('#back')
-    page.click('#talents'); page.wait_for_timeout(200); page.screenshot(path=f'{SHOTS}/talents.png'); page.click('#tdone')
+    page.click('#settings'); page.wait_for_timeout(200); page.screenshot(path=f'{SHOTS}/settings.png'); page.click('#done'); page.wait_for_timeout(300)
     page.click('#start')
     for _ in range(12):  # heal whoever is lowest, like a player would
         page.wait_for_timeout(500)

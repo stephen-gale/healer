@@ -20,7 +20,7 @@ export function guide(onBack: () => void, level: number, seen: Set<string>) {
   menu(`<h2>Guide</h2>${found.length < DUNGEONS.length ? `<p class="gsub">${found.length} of ${DUNGEONS.length} dungeons found</p>` : ''}`, [
     ...found.map(d => ({
       id: `dg-${d.id}`, label: d.name,
-      sub: `${d.endgame ? `Level ${d.minLevel} · end game` : `Levels ${d.minLevel}–${d.maxLevel}`}${level < d.minLevel ? ' · locked' : ''}`,
+      sub: `${d.endgame ? `Level ${d.minLevel} · end game` : `Levels ${d.minLevel}–${d.maxLevel}`}`,
       onGo: () => dungeonPage(d, () => guide(onBack, level, seen), seen), kind: 'menu' as const,
     })),
     { id: 'back', label: 'Back', onGo: onBack, kind: 'alt' },

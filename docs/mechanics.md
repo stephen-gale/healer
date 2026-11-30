@@ -281,11 +281,14 @@ healer's mana lasts: `PACK_DAMAGE` in `src/data/content.ts` scales the packs of 
 the bot healing sparingly (later, and not topping everyone off); without healing a pack costs at least two of the
 party, and a boss is a wipe.
 
-- A new character's **Start run** picks the highest-level dungeon at or below your level.
+- **Unlocking:** the first dungeon is open from the start; each later one opens once you've cleared (beaten the boss
+  of) the one before it, whatever your level. Clears come from the lifetime record (`dungeons[id].won`, or a kill of
+  its boss in older saves).
+- A new character's **Start run** picks the highest open dungeon at or below your level.
 - After that the button is **Run again**: the dungeon of your last run (saved with the character as `lastDungeon`).
-- **Dungeon select** (only shown when more than one is open) lists the dungeons open to you: every one whose bracket
-  starts at or below your level, out-levelled ones included. The suggested one is marked, and out-levelled ones say
-  "easy for you". All content is in
+- **Dungeon select** (only shown when more than one is open) lists the open dungeons, with the suggested one marked.
+- A wipe (not giving up) in any dungeon but the first shows a tip to gear up in the one before it.
+- Home only shows **Talents** from level 10 and **Enchanting** once you've disenchanted something. All content is in
 `src/data/content.ts`.
 
 | Dungeon | Levels | Scaled to | Room 1 | Room 2 | Boss | Full clear |

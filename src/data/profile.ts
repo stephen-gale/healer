@@ -3,9 +3,9 @@ import { type Talents, parseTalents } from './talents';
 import { REAGENT_IDS, type ReagentId } from './enchants';
 import { type Hotbar, applyLevelUp, defaultHotbar, parseHotbar } from './hotbar';
 import { levelFromXp } from './levels';
-import { DUNGEONS } from './content';
+import { DUNGEONS, availableDungeons } from './content';
 import { type Equipped, SLOTS, emptyEquipped, readItem, startingGear } from './items';
-import type { Item } from '../engine/types';
+import type { DungeonDef, Item } from '../engine/types';
 import { type Lifetime, emptyLifetime, parseLifetime } from './tracking';
 // XP is banked as soon as each room ends (clear or wipe), so closing the game mid-run loses at most the room in progress.
 
@@ -149,5 +149,12 @@ export function unequip(p: Profile, slot: Item['slot']): Profile {
 
 /** Throw an item away (from the bag or the bank). */
 export const discard = (p: Profile, id: string): Profile => ({ ...p, bag: p.bag.filter(i => i.id !== id), bank: p.bank.filter(i => i.id !== id) });
+/** Whether you've cleared a dungeon (beaten its boss), on any run. Older saves count boss kills too. */
+export function hasCleared(p: Profile, d: DungeonDef): boolean {
+  if ((p.lifetime.dungeons[d.id]?.won ?? 0) > 0) return true;
+  return d.rooms.some(r => r.boss && r.enemies.some(e => (p.lifetime.bossKills[e.name] ?? 0) > 0));
+}
+export const openDungeons = (p: Profile) => availableDungeons(d => hasCleared(p, d));
+
 export const runStarted = (p: Profile, dungeon: string): Profile => ({ ...p, runsStarted: p.runsStarted + 1, lastDungeon: dungeon });
 export const bossDefeated = (p: Profile): Profile => ({ ...p, bossesDefeated: p.bossesDefeated + 1 });
