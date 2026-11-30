@@ -46,7 +46,7 @@ export function floatText(i: number, text: string, colour: string, big = false) 
   setTimeout(() => d.remove(), 900);
 }
 
-/** Redraw the HUD. `tip` is shown over the scene (empty hides it); `warn` styles it as a warning. */
+/** Redraw the HUD. `tip` is shown in the line above the spell bar (empty hides it); `warn` styles it as a warning. */
 export function updateHud(s: CombatState, target: number, tip: string, warn: boolean) {
   const frames = document.querySelectorAll<HTMLElement>('.fr');
   const aggro = aggroTarget(s);
