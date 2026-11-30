@@ -367,4 +367,12 @@ header h1{white-space:nowrap}
 .guidepage .gh .icof .ico{width:30px;height:30px}
 .guidepage .groom,.guidepage .groom *{text-align:left}
 .guidepage .mv{padding-left:0;margin-left:0}
-.card.home .xpbox{width:100%;max-width:none;box-sizing:border-box}
+
+/* Home: a larger level box, centred, and room above and below the Start button. */
+.card.home .lvl{max-width:none;width:100%;box-sizing:border-box;padding:14px 16px 12px;text-align:center}
+.card.home .lvtop{justify-content:center}
+.card.home .lvtop b{font-size:28px}
+.card.home .lvbar{height:14px;margin:8px 0 6px}
+.card.home .lvl small{font-size:14px}
+.card.home .btns{margin:30px 0 30px}
+.card.home .tiles{margin-top:0}
