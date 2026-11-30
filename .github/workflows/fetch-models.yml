@@ -16,17 +16,12 @@ jobs:
       - run: pip install gdown
       - run: |
           mkdir -p models/raw
-          gdown --folder 1sOXLt5U3ofaujPlQRL11s4ub2UsqN8V8 -O models/raw/big
-          gdown --folder 17vHFeosNDYa__PB29JzPQld2SvrJyZBD -O models/raw/blob
-          gdown --folder 1RDoNgoRYBNacHO-uRPfSxEgtc4U-EmaB -O models/raw/flying
-          gdown 16GqsDGESyEOfRbc4dS7EqAwkIUSIW4_y -O models/raw/License.txt
-          # Ultimate Animated Character Pack (Quaternius, CC0)
-          gdown --folder 1UNNT0MeVX0O04RGgu8aLkKe3fwB9_t-A -O models/raw/characters
-          gdown 1eooYt7zHAMOPEU6d3QHMzR2p0gk9ZJF8 -O models/raw/characters-License.txt
-          ls -laR models/raw
+          # A copy in Steve's Drive (the originals are rate-limited for anonymous downloads).
+          gdown --folder 1Cgnr2n8fy-gnuIvGPVyw23BNqGhElf5H -O models/raw
+          ls -la models/raw
       - run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add models
-          git commit -m "Ultimate Monsters glTF (Quaternius, CC0)"
+          git commit -m "Monster models (Quaternius, CC0)" || true
           git push
