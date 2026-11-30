@@ -1,0 +1,29 @@
+# One-off: download Quaternius "Ultimate Monsters" (CC0) glTF files from their public Google Drive
+# into models/raw on this branch, for slimming and use in the game.
+name: Fetch models
+on:
+  push:
+    branches: [models]
+    paths: ['.github/workflows/fetch-models.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install gdown
+      - run: |
+          mkdir -p models/raw
+          gdown --folder 1sOXLt5U3ofaujPlQRL11s4ub2UsqN8V8 -O models/raw/big --remaining-ok
+          gdown --folder 17vHFeosNDYa__PB29JzPQld2SvrJyZBD -O models/raw/blob --remaining-ok
+          gdown --folder 1RDoNgoRYBNacHO-uRPfSxEgtc4U-EmaB -O models/raw/flying --remaining-ok
+          gdown 16GqsDGESyEOfRbc4dS7EqAwkIUSIW4_y -O models/raw/License.txt
+          ls -laR models/raw
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add models
+          git commit -m "Ultimate Monsters glTF (Quaternius, CC0)"
+          git push
