@@ -4,7 +4,7 @@
 //   just the starting grey robe → dungeons feel hard
 //   a full set of green          → medium: every attribute exactly 1×, the balance every dungeon is tuned at
 //   a full set of blue           → easy
-//   a full set of legendary      → very easy (the level 20 end-game boss, to come, will still ask for it)
+//   a full set of legendary      → very easy (the level 30 end-game boss, to come, will still ask for it)
 // Spell Power counts the most; Intellect, Spirit and Haste about half as much each.
 import type { SetId, Attr, Item, Mods, Rarity, Slot } from '../engine/types';
 
@@ -223,7 +223,7 @@ export function fitBudget(stats: Partial<Record<Attr, number>>, budget: number):
   return out;
 }
 
-// Gear sets. Starward Regalia: six epic pieces, one per slot, that drop only from the level 20 end-game boss.
+// Gear sets. Starward Regalia: six epic pieces, one per slot, that drop only from the level 30 end-game boss.
 export interface SetBonus { pieces: number; text: string; mods: Partial<Mods> }
 export const SETS: Record<SetId, { name: string; pieces: Record<Slot, { name: string; mix: Partial<Record<Attr, number>> }>; bonuses: SetBonus[] }> = {
   starward: {

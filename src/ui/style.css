@@ -63,7 +63,7 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 #mana i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#7cc0ff,#2a6fc4)}
 #mana span{position:absolute;inset:0;text-align:center;font:11px/16px Silkscreen,monospace;text-shadow:0 1px 0 #000}
 #mana.focus{box-shadow:0 0 10px #4aa3ffaa;border-color:var(--mana)}
-#spells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:6px}
+#spells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:6px}
 .sp{position:relative;font:inherit;color:var(--ink);background:linear-gradient(#2c2440,#1b1628);border:2px solid var(--edge);border-radius:9px;padding:5px 4px;min-height:56px;text-align:center;cursor:pointer;overflow:hidden}
 .sp b{display:block;font-size:15px}.sp small{display:block;font-size:11px;color:var(--dim)}
 .sp .cost{color:#8fc8ff}
@@ -140,7 +140,7 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .card.book h2{text-align:center}
 .card.book .hint{text-align:center;min-height:36px}
 .card.book .hint b{color:var(--gold)}
-.bbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.bbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
 .bslot{font:inherit;color:var(--ink);background:linear-gradient(#2c2440,#1b1628);border:2px solid var(--edge);border-radius:9px;min-height:48px;padding:4px;cursor:pointer;text-align:center}
 .bslot b{display:block;font-size:14px}.bslot small{display:block;font-size:11px;color:#8fc8ff}
 .bslot.empty{border-style:dashed;background:none}.bslot.empty small{color:var(--dim)}
@@ -260,3 +260,40 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .setp b{color:#a335ee;font-size:13px}
 .setp .on{color:#5ee08a}
 .irow small .set,.dinfo .set{color:#c9a0ff}
+
+/* Diseases (green) and magic effects (purple) on a party member: named in place of the role, frame tinted. */
+.fr .nm .af{display:none;font-size:11px;white-space:nowrap}
+.fr.disease .nm small:not(.af),.fr.magic .nm small:not(.af){display:none}
+.fr.disease .nm .af,.fr.magic .nm .af{display:block}
+.fr.disease .nm .af{color:#9fdc5a}.fr.magic .nm .af{color:#d8a0ff}
+.fr.disease{border-color:#6a9a2a;box-shadow:inset 4px 0 0 #6a9a2a}
+.fr.magic{border-color:#8a4ad8;box-shadow:inset 4px 0 0 #8a4ad8}
+
+/* Four spells to a row: icon on top, short name and cost below. */
+.sp:not(.empty){flex-direction:column;justify-content:center;gap:2px;text-align:center;padding:4px 2px}
+.sp .sptx b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp .sptx small{font-size:9px}
+.sp .sicon .ico{width:24px;height:24px}
+header h1{white-space:nowrap}
+.where{min-width:0}
+#roomName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr .nm .af{overflow:hidden;text-overflow:ellipsis}
+
+/* Talents */
+.card.tal{max-width:420px;width:100%;text-align:left}
+.card.tal h2{text-align:center}
+.tpts{text-align:center;margin-bottom:6px;color:var(--dim)}
+.tpts b{color:var(--gold);font-size:20px}
+.tier h3{color:var(--gold);font-size:14px;margin:10px 0 4px}
+.tier.locked h3{color:var(--dim)}
+.trow{font:inherit;color:var(--ink);width:100%;display:grid;grid-template-columns:1fr auto;min-height:48px;padding:6px 10px;margin-top:5px;text-align:left;background:var(--panel);border:2px solid var(--edge);border-radius:8px;cursor:pointer}
+.trow .tn{font-size:15px}
+.trow .tr{font:14px Silkscreen,monospace;color:var(--dim)}
+.trow small{grid-column:span 2;font-size:11px;color:#b9aecb}
+.trow.has{border-color:#5ee08a88}.trow.has .tr{color:#5ee08a}
+.trow.no{opacity:.55}
+.tier.locked .trow{opacity:.35}
+
+/* Spellbook bar: four to a row, icon over name. */
+.bbar .bslot{flex-direction:column;justify-content:center;gap:2px;text-align:center;font-size:11px;padding:4px 2px;min-width:0}
+.bbar .bslot b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}

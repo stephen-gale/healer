@@ -16,6 +16,8 @@ const IMP: SpriteMap = ['............', '............', '..h......h..', '..hrrrr
 const GOLEM: SpriteMap = ['............', '...gggggg...', '..ggoggogg..', '..gggggggg..', 'gggggggggggg', 'gglggggglggg', 'gglgggggglgg', 'gg.gggggg.gg', 'gg.glllgg.gg', '...gggggg...', '..ggg..ggg..', '..ggg..ggg..', '..ggg..ggg..', '..lll..lll..'];
 const WOLF: SpriteMap = ['............', '............', '............', '............', '..........gg', '.........ggg', 'g.......gegg', '.gggggggggmm', '..gggggggggg', '..gdgggggdg.', '..g.g...g.g.', '..g.g...g.g.', '..g.g...g.g.', '............'];
 const TREANT: SpriteMap = ['..ll.ll.ll..', '.llllllllll.', '..llbbbbll..', '...bebbeb...', '...bbbbbb...', '..bbbmmbbb..', 'b.bbbbbbbb.b', 'bbbbbbbbbbbb', '..bbbbbbbb..', '...bbbbbb...', '...bb..bb...', '...bb..bb...', '..bbb..bbb..', '.rr......rr.'];
+const CRAB: SpriteMap = ['............', '............', '............', 'rr........rr', 'r.r......r.r', '.rr.e..e.rr.', '..rrrrrrrr..', '.rrRRRRRRrr.', 'rrRRRRRRRRrr', '.rrrrrrrrrr.', '.r.r.rr.r.r.', 'r..r....r..r', '............', '............'];
+const HARPY: SpriteMap = ['....hhhh....', '...hhhhhh...', '...hsssss...', 'w..sesses..w', 'ww..ssss..ww', 'www.bbbb.www', 'wwwwbbbbwwww', '.wwwbbbbwww.', '..w.bbbb.w..', '....bbbb....', '....l..l....', '....l..l....', '...ll..ll...', '..l.l..l.l..'];
 const WISP: SpriteMap = ['............', '.....cc.....', '....cwwc....', '...cwwwwc...', '..cwwewewc..', '..cwwwwwwc..', '..cwwwwwwc..', '...cwwwwc...', '....cwwc....', '...c.cc.c...', '....c..c....', '.....cc.....', '......c.....', '............'];
 
 const CLASS_PAL: Record<ClassId, Palette> = {
@@ -41,6 +43,12 @@ export const ENEMY_SPRITES: Record<EnemyKind, { map: SpriteMap; pal: Palette; px
   thornback: { map: TREANT, pal: { l: '#2f6a3a', b: '#4a3a24', e: '#ff8040', m: '#1a1008', r: '#3a2814' }, px: 4 },
   troll: { map: HUMAN, pal: { h: '#d8e8f0', s: '#6aa0b8', e: '#ff5040', b: '#5a4a3a', a: '#6aa0b8', l: '#4a3a2a', f: '#2a2018' }, px: 2 },
   wisp: { map: WISP, pal: { c: '#7fc8ff', w: '#e8f6ff', e: '#1a3a6a' }, px: 2 },
+  crab: { map: CRAB, pal: { r: '#c8502a', R: '#e8784a', e: '#111' }, px: 2 },
+  tidecaller: { map: HUMAN, pal: { h: '#2a6a6a', s: '#7ab8a8', e: '#e8fff8', b: '#1f5a6a', a: '#2a7a7a', l: '#1a4a5a', f: '#0a2a30' }, px: 2 },
+  brinescale: { map: CRAB, pal: { r: '#2a6a5a', R: '#4aa08a', e: '#ffe060' }, px: 4 },
+  harpy: { map: HARPY, pal: { h: '#5a3a2a', s: '#d8b090', e: '#ff3030', b: '#6a5a8a', w: '#8a7aa8', l: '#c8a040' }, px: 2 },
+  stormling: { map: WISP, pal: { c: '#b0a0ff', w: '#fff8c0', e: '#3a2a8a' }, px: 2 },
+  stormlord: { map: HUMAN, pal: { h: '#e8e8ff', s: '#9aa8d8', e: '#fff8a0', b: '#3a3a8a', a: '#fff0a0', l: '#2a2a6a', f: '#14143a' }, px: 4 },
   sentinel: { map: GOLEM, pal: { g: '#3a3f6a', o: '#ffe48a', l: '#9fb4ff' }, px: 2 },
   acolyte: { map: HUMAN, pal: { h: '#1a1030', s: '#8a7ab8', e: '#d8b0ff', b: '#2a1850', a: '#1a1030', l: '#1a1030', f: '#0a0618' }, px: 2 },
   vaelith: { map: HUMAN, pal: { h: '#ffe48a', s: '#c8d0ff', e: '#ffffff', b: '#1e2460', a: '#f2c14a', l: '#141a48', f: '#0a0e2a' }, px: 4 },

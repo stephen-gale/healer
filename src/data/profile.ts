@@ -1,4 +1,5 @@
 // One character, saved in this browser: XP, the Stats page's counts and the spell bar.
+import { type Talents, parseTalents } from './talents';
 import { type Hotbar, applyLevelUp, defaultHotbar, parseHotbar } from './hotbar';
 import { levelFromXp } from './levels';
 import { DUNGEONS } from './content';
@@ -14,13 +15,15 @@ export interface Profile {
   /** Gear you're wearing, and everything else you've picked up. */
   equipped: Equipped;
   bag: Item[];
+  /** Talent ranks (one point per level from 10). */
+  talents: Talents;
 }
 
 type Count = 'xp' | 'runsStarted' | 'bossesDefeated';
 const COUNTS: Count[] = ['xp', 'runsStarted', 'bossesDefeated'];
 
 const KEY = 'healer-profile';
-const empty = (): Profile => ({ xp: 0, runsStarted: 0, bossesDefeated: 0, hotbar: defaultHotbar(1), lifetime: emptyLifetime(), lastDungeon: null, equipped: startingGear(), bag: [] });
+const empty = (): Profile => ({ xp: 0, runsStarted: 0, bossesDefeated: 0, hotbar: defaultHotbar(1), lifetime: emptyLifetime(), lastDungeon: null, equipped: startingGear(), bag: [], talents: {} });
 /** Earlier saves used other names for the counts. */
 const OLD_NAMES: Partial<Record<Count, string>> = { runsStarted: 'runs', bossesDefeated: 'wins' };
 
@@ -43,6 +46,7 @@ export function parseProfile(raw: string | null): Profile {
       for (const s of SLOTS) { const it = readItem(e[s]); if (it && it.slot === s) p.equipped[s] = it; }
     }
     if (Array.isArray(v.bag)) p.bag = v.bag.map(readItem).filter((i): i is Item => !!i);
+    p.talents = parseTalents(v.talents, levelFromXp(p.xp).level);
   } catch { /* corrupt save: start fresh */ }
   return p;
 }
@@ -63,6 +67,8 @@ export function addXp(p: Profile, xp: number): Profile {
 
 export const setHotbar = (p: Profile, hotbar: Hotbar): Profile => ({ ...p, hotbar });
 export const setLifetime = (p: Profile, lifetime: Lifetime): Profile => ({ ...p, lifetime });
+
+export const setTalents = (p: Profile, talents: Talents): Profile => ({ ...p, talents });
 
 /** Put loot in the bag (newest first). */
 export const addLoot = (p: Profile, items: Item[]): Profile => ({ ...p, bag: [...[...items].reverse(), ...p.bag] });

@@ -31,18 +31,22 @@ numbers live in `src/data/content.ts`. Update both together.
 ## Your spells
 
 Spells are modelled on the Classic WoW Priest's, with **our own names**, and you learn them, and every rank, at the same
-levels as a Classic Priest at the trainer (our cap of 20 is WoW's first 20 levels). Your level, spells and ranks update
+levels as a Classic Priest at the trainer (our cap of 30 is WoW's first 30 levels: Classic's group heal comes at 30). Your level, spells and ranks update
 at the start of each room, so anything learned mid-run is ready for the next room.
 
 | Ours | Modelled on | Cast | Effect (rank I, level 1 numbers) | Ranks at levels |
 |---|---|---|---|---|
 | Lesser Mend | Lesser Heal | 1.5 s | Heals 280 for 110 mana | 1, 4, 10 |
-| Word of Warding | Power Word: Shield | Instant | Absorbs 320 for 90; leaves **Frayed Soul** (Weakened Soul): that person can't be warded again for 15 s, heals still land | 6, 12, 18 |
-| Renewal | Renew | Instant | Heals 250 over 10 ticks (one a second) for 70; recasting replaces it | 8, 14, 20 |
-| Mend | Heal | 2.5 s | Heals 600 for 200: the most healing per mana | 16 |
-| Rapid Mend | Flash Heal | 1 s | Heals 280 for 150: fast but expensive | 20 |
+| Word of Warding | Power Word: Shield | Instant | Absorbs 320 for 90; leaves **Frayed Soul** (Weakened Soul): that person can't be warded again for 15 s, heals still land | 6, 12, 18, 24, 30 |
+| Renewal | Renew | Instant | Heals 250 over 10 ticks (one a second) for 70; recasting replaces it | 8, 14, 20, 26 |
+| Recede | Fade | Instant | Wipes your threat so the enemies go back to the tank; 30 s cooldown; no target needed | 8 |
+| Cleanse Blight | Cure Disease | Instant | Removes one disease from the target, 60 mana | 14 |
+| Mend | Heal | 2.5 s | Heals 600 for 200: the most healing per mana | 16, 22, 28 |
+| Unravel | Dispel Magic | Instant | Removes one magic effect from the target, 70 mana | 18 |
+| Rapid Mend | Flash Heal | 1 s | Heals 280 for 150: fast but expensive | 20, 26 |
+| Litany of Mending | Prayer of Healing | 3 s | Heals everyone alive 500 each for 520 | 30 |
 
-Higher ranks of each come after 20 (Word of Warding 24, Renewal 26, Mend 22 and 28, Rapid Mend 26…) when the cap rises.
+Cleansing a target with nothing to remove is refused ("Nothing to remove").
 
 **Ranks** (`src/engine/ranks.ts`): each rank heals or wards more and costs more mana, both scaled to the level it's learned
 at (power at that level, see Level scaling). For example Lesser Mend: rank I 280 for 110, rank II (level 4) 364 for 143,
@@ -58,7 +62,7 @@ rank III (level 10) 532 for 209. Mana and costs are taken when a cast finishes.
 
 ## Spellbook and spell bar
 
-- The spell bar has **six slots** (two rows of three). Each shows the spell's pixel icon with its rank in Roman
+- The spell bar has **eight slots** (two rows of four): icon on top, short name and cost below. Each shows the spell's pixel icon with its rank in Roman
   numerals in the corner, its name and its mana cost; the Spellbook uses the same icons. Each slot holds one rank of one spell, so a cheap low rank and an
   expensive high rank of the same spell can sit side by side.
 - The **Spellbook** (from the home screen, or the pause menu mid-fight) lists every rank of every spell you've learned,
@@ -66,12 +70,12 @@ rank III (level 10) 532 for 209. Mana and costs are taken when a cast finishes.
   Tap a rank, then a slot, to place it; tap a spell on the bar to pick it up, then another slot to move it (swapping), or
   **Remove from bar**. **Reset bar** goes back to one of each spell at its highest rank. Changes save as you make them
   (`src/data/hotbar.ts`, saved with the character in `healer-profile`).
-- Like WoW, a new spell goes into the first empty slot, and a new rank upgrades slots holding the rank below it; a lower
+- Like WoW, a new spell goes into the first empty slot (with the bar full, over Lesser Mend, outgrown by then), and a new rank upgrades slots holding the rank below it; a lower
   rank you placed on purpose stays.
 
 ## Mana
 
-- **1000 × power at your level** maximum (1000 at level 1, 2900 at level 20), full at the start of each room.
+- **1000 × power at your level** maximum (1000 at level 1, 2900 at level 20, 3900 at level 30), full at the start of each room.
 - Regenerates **5/s** for 4 s after you last spent mana, then **24/s** (fast regen, shown as a glow on the bar), both
   scaled the same way as the maximum.
 - So at your own level a fight allows about the same number of casts; ranks you learn between those levels are a little
@@ -84,6 +88,21 @@ rank III (level 10) 532 for 209. Mana and costs are taken when a cast finishes.
   attacks, then hits the tank.
 - **Bolt**: hits a random living party member other than the tank after a short travel time.
 - **Room-wide attack**: hits everyone on a timer, with a warning shortly before.
+- **Disease or magic effect** (Thornwood Hollow and up): an enemy leaves it on someone alive who hasn't got it; it
+  hurts every second until it wears off (10–12 s) or you remove it (Cleanse Blight for diseases, Unravel for magic).
+  The frame shows its name in place of the role, tinted green (disease) or purple (magic).
+
+### Threat
+
+As in WoW, the enemies attack whoever has the most threat (`src/engine/combat.ts`):
+
+- The tank starts with a head start and builds threat steadily while he fights (2 × his damage per second).
+- You build threat from **effective healing** (half of it, split across the living enemies; overhealing makes none).
+  Your Spell Power is left out (the tank gears up alongside you), so better gear doesn't make you pull more.
+- If your threat passes **130%** of the tank's, the enemies turn on you (your frame shows ⚔; "The enemies turn on
+  you!"). Their hits do 1.5× to you, and big hits land on you.
+- **Recede** wipes your threat at once. If you can't, the tank **taunts** them back after 3 s (every 10 s at most).
+- Damage dealers make no threat; they only get aggro once the tank has fallen (see Winning and losing).
 
 See **Dungeons** below for every room's enemies.
 
@@ -145,7 +164,7 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
 | Just the grey robe | 0.8× | ~0.92× | Hard |
 | All green | 1× | 1× | Medium |
 | All blue | ~1.15× | ~1.12× | Easy |
-| All legendary | ~1.65× | ~1.35× | Very easy (except Vaelith, the level 20 end-game boss) |
+| All legendary | ~1.65× | ~1.35× | Very easy (except Vaelith, the level 30 end-game boss) |
 
 - "Feel" uses a score: healing × (½ + ¼ mana + ¼ regen) × (0.8 + 0.2 haste): under 0.9 hard, under 1.15 medium,
   under 1.6 easy, otherwise very easy. Gear for a lower level counts for less as you level (its points stay, your base
@@ -162,6 +181,21 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
   - (4) A critical heal speeds your casting 20% for 8 s ("Quickened").
   - (6) A critical heal makes your next spell with a cast time instant (spells glow gold). A heal made instant this way
     can't trigger another.
+- **Talents** (`src/data/talents.ts`, the Talents screen from Home or pause): one point per level from 10 (21 at 30).
+  Tiers open at 0, 5, 10 and 15 points spent. Reset is free. Changes apply from the next room.
+
+| Tier | Talent | Ranks | Each rank |
+|---|---|---|---|
+| 1 | Focused Mind | 5 | Spells cost 2% less |
+| 1 | Blessed Hands | 5 | +1% crit chance |
+| 2 | Swift Prayers | 5 | Lesser Mend and Mend cast 0.1 s faster |
+| 2 | Lasting Light | 3 | Renewal heals 5% more |
+| 2 | Sturdy Wards | 3 | Word of Warding absorbs 5% more |
+| 3 | Quiet Grace | 5 | Your healing makes 4% less threat |
+| 3 | Calm Mind | 3 | Keep 10% of fast mana regen while casting |
+| 4 | Radiant Healing | 5 | Heals and wards 2% stronger |
+| 4 | Swift Retreat | 2 | Recede's cooldown 5 s shorter |
+
 - **Item icons:** one pixel icon per slot, the cloth dyed by rarity (worn brown, white, green, blue, purple, gold), in a
   frame coloured by rarity, on the Character screen and in loot lists.
 - **Character** (Home, and the pause menu): your four attributes with what each does now, how dungeons of your level
@@ -202,14 +236,16 @@ Each run is one dungeon: two rooms of mobs, then the boss. Brackets overlap, so 
 | Gorvak's Den (goblin caves) | 1–6 | 1 | 3 Goblins | 3 Sporelings + Spore Burst | **Gorvak**: Crushing Blow, Shadow Bolt | 160 XP |
 | The Sunken Crypt (undead) | 4–10 | 5 | 3 Skeletons | 3 Ghouls + Grave Chill | **Lady Morvane**: Soul Rend, frequent Death Bolts | 240 XP |
 | The Ashen Forge (fire) | 8–14 | 9 | 3 Fire Imps that Firebolt the party | 2 Molten Golems (slow, very hard hits) + Slag Wave | **Overseer Kragg**: Hammerfall (2 s wind-up), Molten Floor | 395 XP |
-| Thornwood Hollow (forest) | 12–17 | 13 | 4 Wolves (fast, small hits) | 3 Treants + Thorn Volley | **The Elder Thornback**: Uproot, Thorn Spit, Thorn Volley | 490 XP |
-| Frostspire Keep (ice) | 15–20 | 16 | 3 Ice Trolls | 3 Frost Wisps that Frostbolt the party + Biting Wind | **Queen Hrimvale**: Glacial Spike, Frostbolt, Blizzard | 640 XP |
-| Starfall Sanctum (fallen star), **end game** | 20 | 20 | 3 Star Sentinels | 3 Void Acolytes that Void Bolt the party + Starfall | **Vaelith the Fallen**: Collapsing Star (600, 2.5 s wind-up), Void Lance, Starfall. Drops a Starward Regalia piece | 930 XP |
+| Thornwood Hollow (forest) | 12–17 | 13 | 4 Wolves (fast, small hits) | 3 Treants, Blight (disease) + Thorn Volley | **The Elder Thornback**: Uproot, Thorn Spit, Thorn Volley | 490 XP |
+| Frostspire Keep (ice) | 15–20 | 16 | 3 Ice Trolls | 3 Frost Wisps that Frostbolt the party, Frostbite (magic) + Biting Wind | **Queen Hrimvale**: Glacial Spike, Frostbolt, Blizzard | 640 XP |
+| Saltmire Grotto (sea caves) | 19–25 | 21 | 3 Reef Crabs | 3 Tidecallers: Brine Bolt, Drowning Curse (magic) + Tidal Surge | **Mother Brinescale**: Crushing Claw, Brine Bolt, Rotting Bite (disease), Riptide | 800 XP |
+| Stormreach Aerie (storm cliffs) | 23–30 | 26 | 4 Storm Harpies, Festering Talons (disease) | 3 Stormlings: Shock + Chain Lightning | **Kaldris Stormcaller**: Thunderclap, Shock, Static Charge (magic), Tempest | 1084 XP |
+| Starfall Sanctum (fallen star), **end game** | 30 | 30 | 3 Star Sentinels | 3 Void Acolytes: Void Bolt, Unmaking (magic) + Starfall | **Vaelith the Fallen**: Collapsing Star (600, 2.5 s wind-up), Void Lance, Starburn (magic), Starfall. Drops a Starward Regalia piece | 1350 XP |
 
 Starfall Sanctum is only in Dungeon select (Start run never picks it). Vaelith needs excellent gear: in the bot tests
 greens never win, blues about 1 in 6, epics 2 in 3, the full Starward set or legendaries nearly always.
 
-That's about 4–8 full clears per bracket, roughly 30 from level 1 to 20.
+That's about 4–8 full clears per bracket.
 
 ## Level scaling
 

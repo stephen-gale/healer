@@ -13,7 +13,8 @@ import { atLevel, enterRoom, finishRoom, leaveRun, newRun, runDungeon, type RunS
 import { openSpellbook } from './ui/spellbook';
 import type { Slot } from './data/hotbar';
 import { addLoot, addXp, bossDefeated, loadProfile, runStarted, saveProfile, setHotbar, setLifetime } from './data/profile';
-import { gearMods } from './data/items';
+import { combatMods } from './data/talents';
+import { openTalents } from './ui/talents';
 import { lootHtml, openCharacter } from './ui/character';
 import type { Item } from './engine/types';
 import { emptyTally, foldRoom, foldRun, tallyEvents } from './data/tracking';
@@ -57,7 +58,7 @@ const warn = (text: string, seconds: number) => { warnText = text; warnUntil = n
 
 function startRoom() {
   run = atLevel(run, levelFromXp(profile.xp).level);
-  const entered = enterRoom(run, gearMods(profile.equipped, run.level));
+  const entered = enterRoom(run, combatMods(profile.equipped, profile.talents, run.level));
   run = entered.run;
   mount(entered.combat, 0);
   const tip = tipFor(entered.combat.room, entered.combat.known);
@@ -95,6 +96,7 @@ function pause(title = 'Paused') {
     { id: 'go', label: 'Resume', onGo: () => { paused = false; } },
     { id: 'book', label: 'Spellbook', onGo: () => spellbook(c.level, () => { paused = false; pause(title); }), kind: 'alt' },
     { id: 'inv', label: 'Character', onGo: () => character(c.level, () => { paused = false; pause(title); }, 'Changes apply next room.'), kind: 'alt' },
+    { id: 'tal', label: 'Talents', icon: 'talent', onGo: () => talents(() => { paused = false; pause(title); }), kind: 'alt' },
     { id: 'alt', label: 'Give up the run', onGo: () => { paused = false; if (combat) { const r = concede(combat); combat = r.state; handle(r.events); } }, kind: 'alt', top: true },
   ]);
 }
@@ -143,6 +145,13 @@ function handle(events: GameEvent[]) {
         if (e.absorbed) floatText(e.target, `absorb ${e.absorbed}`, '#cfe3ff');
         if (e.amount) floatText(e.target, `-${e.amount}`, '#ff7070');
         break;
+      case 'aggro':
+        if (e.on === HEALER) warn(combat.known.includes('fade') && !(combat.cooldowns.fade ?? 0) ? 'The enemies turn on you! Recede!' : 'The enemies turn on you!', 3);
+        else warn(`Back on ${combat.party[TANK].def.name}.`, 1.5);
+        break;
+      case 'taunt': warn(`${combat.party[TANK].def.name} taunts them back.`, 2); break;
+      case 'afflict': floatText(e.target, e.name, e.kind === 'disease' ? '#9fdc5a' : '#d8a0ff'); break;
+      case 'cleansed': if (e.byYou) floatText(e.target, 'Cleansed', '#cfe3ff'); break;
       case 'buff': floatText(HEALER, e.buff === 'quick' ? 'Quickened' : 'Instant!', '#ffe48a', e.buff === 'instant'); break;
       case 'heal': floatText(e.target, e.amount > 0 ? `+${Math.round(e.amount)}${e.crit ? '!' : ''}` : 'overheal', e.amount > 0 ? '#5ee08a' : '#8a8f99', e.crit); break;
       case 'enemyDied': showXp(); break;
@@ -159,6 +168,7 @@ function handle(events: GameEvent[]) {
         if (e.reason === 'fallen') warn("You've fallen.", 2);
         if (e.reason === 'dead') warn(`${combat.party[target].def.name} is dead.`, 1.5);
         if (e.reason === 'locked') warn(`${combat.party[target].def.name} has Frayed Soul.`, 1.5);
+        if (e.reason === 'nothing') warn('Nothing to remove.', 1.5);
         if (e.reason === 'oom') warn('Not enough mana.', 1.5); break;
       case 'enemyCastStart': {
         const on = combat.party[aggroTarget(combat)].def.name;
@@ -275,9 +285,8 @@ function dungeonSelect() {
   ], 'select');
 }
 
-function talents() {
-  menu(`<h2>Talents</h2>
-    <div class="soon">Coming soon</div>`, [{ id: 'back', label: 'Back', onGo: home, kind: 'alt' }]);
+function talents(back: () => void = home) {
+  openTalents(() => profile, p => { profile = p; saveProfile(profile); markSaved(); }, levelFromXp(profile.xp).level, back);
 }
 
 function stats() {

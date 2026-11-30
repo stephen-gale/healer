@@ -14,10 +14,11 @@ describe('level ramp', () => {
       expect(xpToNext(l) % 10).toBe(0);
     }
   });
-  it('stops at level 20 for now', () => {
-    expect(levelFromXp(TOTAL_FOR[MAX_LEVEL])).toMatchObject({ level: 20, needed: 0, progress: 1 });
-    expect(levelFromXp(10 ** 9).level).toBe(20);
-    expect(TOTAL_FOR[MAX_LEVEL]).toBe(12960);
+  it('stops at level 30 for now (Classic Prayer of Healing comes at 30)', () => {
+    expect(levelFromXp(TOTAL_FOR[MAX_LEVEL])).toMatchObject({ level: 30, needed: 0, progress: 1 });
+    expect(levelFromXp(10 ** 9).level).toBe(30);
+    expect(TOTAL_FOR[20]).toBe(12960);
+    expect(TOTAL_FOR[MAX_LEVEL]).toBe(34570);
   });
   it('a full clear today (160 XP) is worth a level or more early on', () => {
     expect(levelFromXp(maxRunXp()).level).toBe(2);

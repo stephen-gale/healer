@@ -105,6 +105,26 @@ export const ICONS: Record<string, Icon> = {
     map: ['............', '.bbbbbbbbbb.', '.bBBBBBBBBb.', '.bBBByyBBBb.', '.bByyyyyyBb.', '.bBBByyBBBb.', '.bBBByyBBBb.', '..bBBBBBBb..', '..bBBBBBBb..', '...bBBBBb...', '....bBBb....', '.....bb.....'],
     pal: { b: '#1f4f8a', B: '#6fb4ff', y: '#ffe9a8' },
   },
+  // Recede: a fading figure
+  recede: {
+    map: ['....pppp....', '...pPPPPp...', '...pPWWPp...', '...pPPPPp...', '....pPPp....', '..p.pPPp.p..', '.p..pPPp..p.', '....pPPp....', '...p.pp.p...', '..p..pp..p..', '.p...p.p..p.', 'p..........p'],
+    pal: { p: '#4a3a6a', P: '#8a7ab8', W: '#d8ccf0' },
+  },
+  // Cleanse Blight: a green drop being washed clean
+  cleanse: {
+    map: ['.....w......', '....wWw.....', '....wWw.....', '...wWWWw....', '...wWWWw..g.', '..wWWgWWw.gG', '..wWgGgWw..g', '..wWWgWWw...', '...wWWWw....', '....www..g..', '........gGg.', '.........g..'],
+    pal: { w: '#3a7ab8', W: '#9fd8ff', g: '#2f8a45', G: '#a8f0b8' },
+  },
+  // Unravel: a broken rune ring
+  unravel: {
+    map: ['....mmmm....', '..mm....mm..', '.m..y..y..m.', '.m...yy...m.', 'm...y..y...m', 'm..........m', '............', 'm..........m', '.m...yy...m.', '.m..y..y..m.', '..mm....mm..', '....mmmm....'],
+    pal: { m: '#a335ee', y: '#ffe9a8' },
+  },
+  // Litany of Mending: five small crosses in a ring
+  litany: {
+    map: ['.....y......', '....yWy.....', '.y...y...y..', 'yWy.....yWy.', '.y.........y', '............', '..y.....y...', '.yWy...yWy..', '..y.....y...', '.....y......', '....yWy.....', '.....y......'],
+    pal: { y: '#ffd27a', W: '#fff6d8' },
+  },
   // Dungeons
   goblin: {
     map: ['............', 'g..gggggg..g', 'gg.gggggg.gg', '.gggggggggg.', '..grrggrrg..', '..gggggggg..', '...gmmmmg...', '...gwgwgg...', '....gggg....', '...cccccc...', '..cccccccc..', '............'],
@@ -125,6 +145,14 @@ export const ICONS: Record<string, Icon> = {
   star: {
     map: ['.....y......', '.....y......', '....yYy.....', '....yYy.....', 'yyyyYWYyyyy.', '.yyYWWWYyy..', '..yyYWYyy...', '...yYyYy....', '..yYy.yYy...', '..yy...yy...', '.y.......y..', '............'],
     pal: { y: '#f2c14a', Y: '#ffe48a', W: '#ffffff' },
+  },
+  wave: {
+    map: ['............', '............', '....bbbb....', '..bbBBBBb...', '.bBBWWBBBb..', 'bBBW..WBBBb.', 'bBW....BBBBb', '.......bBBBb', 'b.bb.bb.bBBb', 'BbBBbBBbBBBB', 'BBBBBBBBBBBB', '............'],
+    pal: { b: '#1f6a8a', B: '#4ab0d8', W: '#e8fbff' },
+  },
+  storm: {
+    map: ['...gggg.....', '.ggGGGGgg...', 'gGGGGGGGGg..', 'gGGGGGGGGGg.', '.gggggggggg.', '.....yY.....', '....yY......', '...yYYYy....', '.....yY.....', '....yY......', '...yY.......', '...y........'],
+    pal: { g: '#5a5a7a', G: '#9a9ab8', y: '#f2c14a', Y: '#fff0a0' },
   },
   snow: {
     map: ['.....c......', '...c.c.c....', '....ccc.....', '.c...c...c..', '..c..c..c...', 'cccccWccccc.', '..c..c..c...', '.c...c...c..', '....ccc.....', '...c.c.c....', '.....c......', '............'],
@@ -155,7 +183,7 @@ function framed(icon: Icon, frame?: string): string {
 }
 
 /** Each spell's icon. */
-export const SPELL_ICON: Record<string, string> = { lesserHeal: 'lesser', heal: 'mend', flashHeal: 'rapid', renew: 'renewal', shield: 'warding' };
+export const SPELL_ICON: Record<string, string> = { lesserHeal: 'lesser', heal: 'mend', flashHeal: 'rapid', renew: 'renewal', shield: 'warding', fade: 'recede', cureDisease: 'cleanse', dispel: 'unravel', prayer: 'litany' };
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 /** A spell's icon with its rank in Roman numerals in the bottom-right corner. */
@@ -163,7 +191,7 @@ export const spellIcon = (spell: string, rank: number) =>
   `<span class="sicon">${iconSvg(SPELL_ICON[spell] ?? 'lesser')}<i>${ROMAN[rank] ?? ''}</i></span>`;
 
 /** Each dungeon's icon. */
-export const DUNGEON_ICON: Record<string, string> = { den: 'goblin', crypt: 'skull', forge: 'flame', thornwood: 'leaf', frostspire: 'snow', sanctum: 'star' };
+export const DUNGEON_ICON: Record<string, string> = { den: 'goblin', crypt: 'skull', forge: 'flame', thornwood: 'leaf', frostspire: 'snow', saltmire: 'wave', stormreach: 'storm', sanctum: 'star' };
 
 /** An icon for a menu button, from its id or label. */
 export function iconFor(id: string, label: string): string {

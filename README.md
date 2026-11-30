@@ -93,5 +93,5 @@ scripts/      Headless screenshot check
 
 ## Roadmap
 
-Like WoW: more dungeons and a level 20 end-game boss, more gear stats, talents, more Priest-style spells, and the level
+Like WoW: higher levels (Greater Heal at 40, the 60 cap), more dungeons and bosses, gold and vendors, mana potions,
 cap rising. See [docs/design.md](docs/design.md).

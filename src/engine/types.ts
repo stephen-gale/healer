@@ -1,6 +1,9 @@
 // Shapes shared by the engine, the content tables and the UI.
 
-export type SpellId = 'lesserHeal' | 'heal' | 'flashHeal' | 'renew' | 'shield';
+export type SpellId = 'lesserHeal' | 'heal' | 'flashHeal' | 'renew' | 'shield' | 'fade' | 'cureDisease' | 'dispel' | 'prayer';
+
+/** Kinds of harmful effect an enemy can leave on the party, each removed by its own spell. */
+export type DebuffKind = 'disease' | 'magic';
 export type Range = readonly [number, number];
 
 export interface SpellDef {
@@ -22,6 +25,12 @@ export interface SpellDef {
   ticks?: number;
   /** Absorb shield. */
   absorb?: number;
+  /** Heals every living party member (the amount is per person). */
+  group?: boolean;
+  /** Removes one debuff of this kind from the target. */
+  dispels?: DebuffKind;
+  /** Drops all your threat, so enemies go back to the tank (no target needed). */
+  dropsThreat?: boolean;
   /** Seconds before the spell can be cast again. */
   cooldown?: number;
   /** Debuff it leaves on the target: the same spell can't be cast on them again until it wears off. */
@@ -47,6 +56,8 @@ export interface MemberDef {
 
 export interface BigHitDef { name: string; every: number; cast: number; damage: number; first: number }
 export interface BoltDef { name: string; every: number; damage: Range; first: number; travel: number }
+/** A disease or magic effect an enemy leaves on someone: damage every second until it wears off or is removed. */
+export interface AfflictDef { name: string; kind: DebuffKind; every: number; first: number; perTick: number; seconds: number }
 export interface AoeDef { name: string; every: number; damage: Range; first: number; warnAt: number }
 
 export type EnemyKind =
@@ -54,6 +65,8 @@ export type EnemyKind =
   | 'skeleton' | 'ghoul' | 'lich'
   | 'imp' | 'golem' | 'overseer'
   | 'wolf' | 'treant' | 'thornback'
+  | 'crab' | 'tidecaller' | 'brinescale'
+  | 'harpy' | 'stormling' | 'stormlord'
   | 'sentinel' | 'acolyte' | 'vaelith'
   | 'troll' | 'wisp' | 'queen';
 
@@ -68,6 +81,7 @@ export interface EnemyDef {
   every: number;
   big?: BigHitDef;
   bolt?: BoltDef;
+  afflict?: AfflictDef;
 }
 
 export interface RoomDef {
@@ -78,7 +92,7 @@ export interface RoomDef {
   /** Extra advice added to the tip only if you know that spell. */
   spellTips?: Partial<Record<SpellId, string>>;
   boss?: boolean;
-  /** An end-game boss (level 20): tuned to need excellent gear (epic or legendary), not just greens. */
+  /** An end-game boss (level 30): tuned to need excellent gear (epic or legendary), not just greens. */
   endgame?: boolean;
   aoe?: AoeDef;
   enemies: EnemyDef[];
@@ -103,7 +117,7 @@ export interface Item {
   set?: SetId;
 }
 
-/** Gear sets. Starward Regalia: the epic set from the level 20 boss. */
+/** Gear sets. Starward Regalia: the epic set from the level 30 boss. */
 export type SetId = 'starward';
 
 /** What your attributes do in a fight, as multipliers (1 = a full set of green gear of your level). */
@@ -118,6 +132,20 @@ export interface Mods {
   haste: number;
   /** Chance (0–1) a direct heal is critical, healing 1.5× (Critical Strike). Not a multiplier: 10% at par. */
   crit: number;
+  /** Talent: multiplies the threat your healing makes. */
+  threat?: number;
+  /** Talent: multiplies every spell's mana cost. */
+  cost?: number;
+  /** Talent: seconds off Lesser Mend's and Mend's cast. */
+  castCut?: number;
+  /** Talent: multiplies Renewal's healing. */
+  hotMult?: number;
+  /** Talent: multiplies Word of Warding's absorb. */
+  absorbMult?: number;
+  /** Talent: share of your fast mana regen you keep while casting. */
+  castRegen?: number;
+  /** Talent: seconds off Recede's cooldown. */
+  fadeCd?: number;
   /** Set bonus: Renewal ticks this many times faster (same healing, sooner). */
   hotRate?: number;
   /** Set bonus: after a critical heal, cast speed rises by this share for QUICK_SECONDS. */
@@ -142,7 +170,7 @@ export interface DungeonDef {
   theme: SceneTheme;
   /** Two rooms of mobs, then the boss. */
   rooms: RoomDef[];
-  /** The level 20 end-game dungeon: never picked by Start run, only from Dungeon select. */
+  /** The level 30 end-game dungeon: never picked by Start run, only from Dungeon select. */
   endgame?: boolean;
 }
 
@@ -157,7 +185,11 @@ export interface Member {
   weakenedSoul: number;
   /** Counts down to the next attack animation (damage itself is continuous). */
   attackTimer: number;
+  /** Diseases and magic effects on them. */
+  debuffs: Debuff[];
 }
+
+export interface Debuff { name: string; kind: DebuffKind; perTick: number; left: number; tickTimer: number }
 
 export interface Enemy {
   def: EnemyDef;
@@ -167,6 +199,7 @@ export interface Enemy {
   attackTimer: number;
   bigTimer: number;
   boltTimer: number;
+  afflictTimer: number;
   /** Winding up its big hit. */
   casting: { elapsed: number } | null;
 }
@@ -210,14 +243,29 @@ export interface CombatState {
   aoeTimer: number;
   aoeWarned: boolean;
   pending: PendingHit[];
+  /** Threat on the shared table, by party index (only the tank and you build it). */
+  threat: number[];
+  /** Who the enemies were attacking at the end of the last step (to report changes). */
+  aggroOn: number;
+  /** Seconds the enemies have been on you while the tank lives (he taunts them back). */
+  pulled: number;
+  /** Seconds until the tank can taunt again. */
+  tauntCd: number;
   stats: CombatStats;
   outcome: Outcome | null;
 }
 
-export type RejectReason = 'busy' | 'oom' | 'cooldown' | 'locked' | 'dead' | 'fallen' | 'unknown' | 'over';
+export type RejectReason = 'busy' | 'oom' | 'cooldown' | 'locked' | 'dead' | 'fallen' | 'unknown' | 'over' | 'nothing';
 
 export type GameEvent =
   | { type: 'damage'; target: number; amount: number; absorbed: number; source: string }
+  /** The enemies turned on you (your healing out-threatened the tank), or went back to the tank. */
+  | { type: 'aggro'; on: number }
+  /** An enemy left a disease or magic effect on someone; or it was removed (cleansed) or wore off. */
+  | { type: 'afflict'; target: number; name: string; kind: DebuffKind }
+  | { type: 'cleansed'; target: number; name: string; kind: DebuffKind; byYou: boolean }
+  /** The tank taunted the enemies back off you. */
+  | { type: 'taunt' }
   /** A set bonus triggered: faster casting for a while, or the next cast instant. */
   | { type: 'buff'; buff: 'quick' | 'instant' }
   | { type: 'heal'; target: number; amount: number; overheal: number; source: string; crit?: boolean }

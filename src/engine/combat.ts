@@ -23,13 +23,23 @@ export const CAST_RECOVERY = 0.3;
 export const ATTACK_ANIM = 1.2;
 /** Hits meant for the tank do this much more to anyone else: they have no armour. */
 export const NO_ARMOUR = 1.5;
+// Threat, as in WoW: the tank builds it from his damage (times his tanking bonus), you from effective healing
+// (half of it, split across the living enemies; overhealing adds none). The enemies attack you if your threat passes
+// 130% of the tank's. He taunts them back after a few seconds; Recede wipes your threat at once.
+export const TANK_THREAT = 2;
+/** The tank's head start from pulling, per point of his damage per second. */
+export const TANK_OPENER = 15;
+export const HEAL_THREAT = 0.5;
+export const PULL = 1.3;
+export const TAUNT_DELAY = 3;
+export const TAUNT_COOLDOWN = 10;
 
 /**
  * Who the enemies hit: the tank while he stands, then whoever has the most threat, which is the hardest-hitting
  * damage dealer still alive, and you last.
  */
 export function aggroTarget(s: CombatState): number {
-  if (s.party[TANK].hp > 0) return TANK;
+  if (s.party[TANK].hp > 0) return healerAlive(s) && s.threat[HEALER] > s.threat[TANK] * PULL ? HEALER : TANK;
   const alive = s.party.map((m, i) => ({ m, i })).filter(({ m }) => m.hp > 0);
   if (!alive.length) return TANK;
   return alive.sort((a, b) => (a.i === HEALER ? 1 : 0) - (b.i === HEALER ? 1 : 0) || b.m.def.dps - a.m.def.dps)[0].i;
@@ -60,15 +70,16 @@ export function createCombat(baseRoom: RoomDef, known: SpellId[], seed: number, 
     rng: seed >>> 0, time: 0, room, known: [...known], level, mods, lootLevel: levels.lootLevel ?? 0, loot: [],
     party: [], enemies: [],
     mana: maxMana, maxMana, lastSpend: -99, gcd: 0, cooldowns: {}, quick: 0, instant: false,
-    cast: null, aoeTimer: room.aoe?.first ?? 0, aoeWarned: false, pending: [],
+    cast: null, aoeTimer: room.aoe?.first ?? 0, aoeWarned: false, pending: [], threat: [0, 0, 0, 0, 0], aggroOn: TANK, pulled: 0, tauntCd: 0,
     stats: { healing: 0, overhealing: 0, manaSpent: 0, absorbed: 0, time: 0, xp: 0 }, outcome: null,
   };
   // Power levelling: the tank and damage dealers are at the dungeon's level, only you grow with yours. Out-levelling a
   // dungeon makes healing easy, but fights still take as long, because nobody else hits harder.
-  s.party = PARTY.map((base, i) => scaleMember(base, i === HEALER ? yourPower : roomPower)).map(def => ({ def, hp: def.maxHp, absorb: 0, hot: null, weakenedSoul: 0, attackTimer: roll(s, 0, ATTACK_ANIM) }));
+  s.party = PARTY.map((base, i) => scaleMember(base, i === HEALER ? yourPower : roomPower)).map(def => ({ def, hp: def.maxHp, absorb: 0, hot: null, weakenedSoul: 0, attackTimer: roll(s, 0, ATTACK_ANIM), debuffs: [] }));
+  s.threat[TANK] = s.party[TANK].def.dps * TANK_OPENER;
   s.enemies = room.enemies.map(def => ({
     def, hp: def.hp, maxHp: def.hp, dead: false, attackTimer: roll(s, 0.4, def.every),
-    bigTimer: def.big?.first ?? 0, boltTimer: def.bolt?.first ?? 0, casting: null,
+    bigTimer: def.big?.first ?? 0, boltTimer: def.bolt?.first ?? 0, afflictTimer: def.afflict?.first ?? 0, casting: null,
   }));
   return s;
 }
@@ -77,19 +88,32 @@ export function createCombat(baseRoom: RoomDef, known: SpellId[], seed: number, 
 export function spellNow(s: CombatState, spell: SpellId, rank?: number) {
   const r = spellRank(spell, rank ?? rankAt(spell, s.level));
   const g = (n: number) => Math.round(n * s.mods.heal);
-  return { ...r, heal: g(r.heal), hot: g(r.hot), absorb: g(r.absorb) };
+  return {
+    ...r, heal: g(r.heal), hot: Math.round(g(r.hot) * (s.mods.hotMult ?? 1)), absorb: Math.round(g(r.absorb) * (s.mods.absorbMult ?? 1)),
+    cost: Math.round(r.cost * (s.mods.cost ?? 1)),
+  };
 }
 
 /** A spell's cast time for you, sped up by Haste. */
 /** Cast time now: base ÷ Haste, and faster while a set bonus's quickening lasts. */
 export const castTime = (s: CombatState, spell: SpellId) =>
-  SPELLS[spell].cast / (s.mods.haste * (s.quick > 0 ? 1 + (s.mods.critHaste ?? 0) : 1));
+  (SPELLS[spell].cast && Math.max(0.5, SPELLS[spell].cast - (spell === 'lesserHeal' || spell === 'heal' ? s.mods.castCut ?? 0 : 0))) / (s.mods.haste * (s.quick > 0 ? 1 + (s.mods.critHaste ?? 0) : 1));
 /** How long a set bonus's faster casting lasts. */
 export const QUICK_SECONDS = 8;
 
 /** A direct heal lands: it can be critical (1.5×), which can trigger set bonuses. Renewal's ticks and wards can't crit, as in Classic. */
 function land(s: CombatState, ev: GameEvent[], amount: number | undefined, spell: SpellId, target: number, fromInstant = false) {
   if (!amount) return;
+  // A group heal lands on everyone alive (each can crit on its own).
+  if (SPELLS[spell].group) {
+    const was = s.instant;
+    s.party.forEach((m, i) => { if (m.hp > 0) landOne(s, ev, amount, spell, i, fromInstant || (s.instant && !was)); });
+    return;
+  }
+  landOne(s, ev, amount, spell, target, fromInstant);
+}
+
+function landOne(s: CombatState, ev: GameEvent[], amount: number, spell: SpellId, target: number, fromInstant: boolean) {
   const crit = roll(s) < s.mods.crit;
   heal(s, ev, target, crit ? Math.round(amount * CRIT_HEAL) : amount, spell, crit);
   if (!crit) return;
@@ -115,13 +139,33 @@ export function cast(state: CombatState, spell: SpellId, target: number, chosenR
   if (!healerAlive(s)) return reject('fallen');
   if (!s.known.includes(spell)) return reject('unknown');
   if (chosenRank !== undefined && (chosenRank < 1 || chosenRank > rankAt(spell, s.level))) return reject('unknown');
-  if (!m || m.hp <= 0) return reject('dead');
+  if (!def.dropsThreat && (!m || m.hp <= 0)) return reject('dead');
   if (s.cast || s.gcd > 0) return reject('busy');
   if ((s.cooldowns[spell] ?? 0) > 0) return reject('cooldown');
   if (def.lockout && m.weakenedSoul > 0) return reject('locked');
   const rank = spellNow(s, spell, chosenRank);
   if (s.mana < rank.cost) return reject('oom');
 
+  if (def.dispels) {
+    const k = m.debuffs.findIndex(d => d.kind === def.dispels);
+    if (k < 0) return reject('nothing');
+    spend(s, rank.cost);
+    s.gcd = GCD;
+    const [gone] = m.debuffs.splice(k, 1);
+    ev.push({ type: 'instant', spell, rank: rank.rank, target });
+    ev.push({ type: 'cleansed', target, name: gone.name, kind: gone.kind, byYou: true });
+    return { state: s, events: ev };
+  }
+  if (def.dropsThreat) {
+    spend(s, rank.cost);
+    s.gcd = GCD;
+    if (def.cooldown) s.cooldowns[spell] = def.cooldown - (spell === 'fade' ? s.mods.fadeCd ?? 0 : 0);
+    const had = aggroTarget(s);
+    s.threat[HEALER] = 0;
+    ev.push({ type: 'instant', spell, rank: rank.rank, target: HEALER });
+    if (had === HEALER) { ev.push({ type: 'aggro', on: aggroTarget(s) }); s.aggroOn = aggroTarget(s); }
+    return { state: s, events: ev };
+  }
   if (def.cast > 0 && s.instant) {
     // Set bonus: this cast is instant.
     s.instant = false;
@@ -158,7 +202,9 @@ export function step(state: CombatState, dt = STEP): Result {
 
   // Regen grows with your mana pool (both scale with your level).
   // Regen grows with your level (as your mana pool does) and with Spirit.
-  s.mana = Math.min(s.maxMana, s.mana + (isFocused(s) ? REGEN_FAST : REGEN_SLOW) * power(s.level) * s.mods.regen * dt);
+  // Fast regen after a few seconds without spending; a talent keeps some of it while casting.
+  const rate = isFocused(s) ? REGEN_FAST : REGEN_SLOW + (REGEN_FAST - REGEN_SLOW) * (s.mods.castRegen ?? 0);
+  s.mana = Math.min(s.maxMana, s.mana + rate * power(s.level) * s.mods.regen * dt);
   s.gcd = Math.max(0, s.gcd - dt);
   for (const k of Object.keys(s.cooldowns) as SpellId[]) s.cooldowns[k] = Math.max(0, (s.cooldowns[k] ?? 0) - dt);
   s.quick = Math.max(0, s.quick - dt);
@@ -183,6 +229,12 @@ export function step(state: CombatState, dt = STEP): Result {
   // Heals over time, and debuffs wearing off.
   s.party.forEach((m, i) => {
     m.weakenedSoul = Math.max(0, m.weakenedSoul - dt);
+    for (const d of [...m.debuffs]) {
+      if (m.hp <= 0) break;
+      d.tickTimer += dt;
+      if (d.tickTimer >= 1) { d.tickTimer -= 1; d.left -= 1; damage(s, ev, i, d.perTick, d.name); }
+      if (d.left <= 0) { m.debuffs = m.debuffs.filter(x => x !== d); ev.push({ type: 'cleansed', target: i, name: d.name, kind: d.kind, byYou: false }); }
+    }
     if (!m.hot) return;
     m.hot.tickTimer += dt;
     const every = m.hot.every ?? 1;
@@ -212,6 +264,18 @@ export function step(state: CombatState, dt = STEP): Result {
     }
   }
 
+  // Threat: the tank builds it while he fights; he taunts the enemies off you after a few seconds.
+  if (s.party[TANK].hp > 0 && s.enemies.some(e => !e.dead)) s.threat[TANK] += s.party[TANK].def.dps * TANK_THREAT * dt;
+  s.tauntCd = Math.max(0, s.tauntCd - dt);
+  if (aggroTarget(s) === HEALER && s.party[TANK].hp > 0) {
+    s.pulled += dt;
+    if (s.pulled >= TAUNT_DELAY && s.tauntCd <= 0) {
+      s.threat[TANK] = s.threat[HEALER] * 1.1;
+      s.tauntCd = TAUNT_COOLDOWN;
+      ev.push({ type: 'taunt' });
+    }
+  } else s.pulled = 0;
+
   // Enemies.
   s.enemies.forEach((e, ei) => {
     if (e.dead) return;
@@ -234,6 +298,20 @@ export function step(state: CombatState, dt = STEP): Result {
       } else {
         e.bigTimer -= dt;
         if (e.bigTimer <= 0) { e.casting = { elapsed: 0 }; ev.push({ type: 'enemyCastStart', enemy: ei, name: big.name, duration: big.cast }); }
+      }
+    }
+    const af = e.def.afflict;
+    if (af) {
+      e.afflictTimer -= dt;
+      if (e.afflictTimer <= 0) {
+        e.afflictTimer = af.every;
+        // Anyone alive without it already (the tank too).
+        const pool = s.party.map((m, i) => ({ m, i })).filter(({ m }) => m.hp > 0 && !m.debuffs.some(d => d.name === af.name));
+        if (pool.length) {
+          const { m, i } = pool[Math.floor(roll(s) * pool.length)];
+          m.debuffs.push({ name: af.name, kind: af.kind, perTick: Math.round(af.perTick), left: af.seconds, tickTimer: 0 });
+          ev.push({ type: 'afflict', target: i, name: af.name, kind: af.kind });
+        }
       }
     }
     const bolt = e.def.bolt;
@@ -270,6 +348,10 @@ export function step(state: CombatState, dt = STEP): Result {
     }
   }
 
+  const now = aggroTarget(s);
+  if (now !== s.aggroOn && s.party[TANK].hp > 0 && (now === HEALER || s.aggroOn === HEALER)) ev.push({ type: 'aggro', on: now });
+  s.aggroOn = now;
+
   // Outcome.
   // Only the whole party falling is a wipe: without the tank or you, the rest fight on.
   if (s.party.every(m => m.hp <= 0)) s.outcome = 'wipe';
@@ -305,6 +387,9 @@ function heal(s: CombatState, ev: GameEvent[], target: number, amount: number, s
   if (m.hp <= 0) return;
   const eff = Math.min(amount, m.def.maxHp - m.hp);
   m.hp += eff;
+  const foes = s.enemies.filter(e => !e.dead).length;
+  // Threat ignores your Spell Power (the tank gears up alongside you), so better gear doesn't make you pull more.
+  if (foes) s.threat[HEALER] += (eff * HEAL_THREAT * (s.mods.threat ?? 1)) / (foes * Math.max(1, s.mods.heal));
   s.stats.healing += eff;
   s.stats.overhealing += amount - eff;
   ev.push({ type: 'heal', target, amount: eff, overheal: amount - eff, source, ...(crit ? { crit } : {}) });
@@ -320,5 +405,5 @@ function damage(s: CombatState, ev: GameEvent[], target: number, raw: number, so
   s.stats.absorbed += absorbed;
   m.hp = Math.max(0, m.hp - amount);
   ev.push({ type: 'damage', target, amount, absorbed, source });
-  if (m.hp <= 0) { m.hot = null; m.absorb = 0; m.weakenedSoul = 0; ev.push({ type: 'death', target }); }
+  if (m.hp <= 0) { m.hot = null; m.absorb = 0; m.weakenedSoul = 0; m.debuffs = []; ev.push({ type: 'death', target }); }
 }

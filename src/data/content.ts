@@ -4,41 +4,63 @@
 import type { DungeonDef, EnemyDef, MemberDef, RoomDef, SpellDef, SpellId } from '../engine/types';
 
 // Spells are modelled on the Classic WoW Priest's, with our own names (Lesser Mend = Lesser Heal, Mend = Heal,
-// Rapid Mend = Flash Heal, Renewal = Renew, Word of Warding = Power Word: Shield, Frayed Soul = Weakened Soul).
-// The levels each rank is learned at follow the Classic Priest trainer, level for level (our cap of 20 is WoW's first
-// 20 levels): Lesser Mend 1/4/10, Word of Warding 6/12/18, Renewal 8/14/20, Mend 16, Rapid Mend 20.
+// Rapid Mend = Flash Heal, Renewal = Renew, Word of Warding = Power Word: Shield, Frayed Soul = Weakened Soul,
+// Recede = Fade, Cleanse Blight = Cure Disease, Unravel = Dispel Magic, Litany of Mending = Prayer of Healing).
+// The levels each rank is learned at follow the Classic Priest trainer, level for level, up to our cap of 30:
+// Lesser Mend 1/4/10, Word of Warding 6/12/18/24/30, Renewal 8/14/20/26, Recede 8, Cleanse Blight 14, Mend 16/22/28,
+// Unravel 18, Rapid Mend 20/26, Litany of Mending 30.
 // Amounts and costs below are rank I at level 1; each rank is scaled to the level it's learned at (src/engine/ranks.ts).
 export const SPELLS: Record<SpellId, SpellDef> = {
   lesserHeal: {
-    id: 'lesserHeal', name: 'Lesser Mend', short: 'Lesser Mend', level: 1, ranks: [1, 4, 10], cost: 110, cast: 1.5, heal: 280,
+    id: 'lesserHeal', name: 'Lesser Mend', short: 'Lesser', level: 1, ranks: [1, 4, 10], cost: 110, cast: 1.5, heal: 280,
     summary: 'Heal · 1.5s',
     learnText: 'A steady heal after a 1.5 second cast. Its last rank comes at level 10.',
   },
   shield: {
-    id: 'shield', name: 'Word of Warding', short: 'Warding', level: 6, ranks: [6, 12, 18], cost: 90, cast: 0, absorb: 320,
+    id: 'shield', name: 'Word of Warding', short: 'Warding', level: 6, ranks: [6, 12, 18, 24, 30], cost: 90, cast: 0, absorb: 320,
     lockout: { name: 'Frayed Soul', seconds: 15 },
     summary: 'Ward · 15s lock',
     learnText: 'An instant ward that absorbs damage. Leaves Frayed Soul: the same person can\'t be warded again for 15 seconds, though heals still land. Cast it on the tank just before a big hit lands.',
   },
   renew: {
-    id: 'renew', name: 'Renewal', level: 8, ranks: [8, 14, 20], cost: 70, cast: 0, hot: 250, ticks: 10,
+    id: 'renew', name: 'Renewal', level: 8, ranks: [8, 14, 20, 26], cost: 70, cast: 0, hot: 250, ticks: 10,
     summary: 'Heal over 10s',
     learnText: 'Instant and cheap: heals over 10 seconds. Good for keeping the whole group topped up before big hits.',
   },
+  fade: {
+    id: 'fade', name: 'Recede', level: 8, ranks: [8], cost: 40, cast: 0, cooldown: 30, dropsThreat: true,
+    summary: 'Lose threat · 30s',
+    learnText: 'Healing draws enemies\' attention. Recede makes them forget you and turn back to the tank. Instant, every 30 seconds.',
+  },
+  cureDisease: {
+    id: 'cureDisease', name: 'Cleanse Blight', short: 'Cleanse', level: 14, ranks: [14], cost: 60, cast: 0, dispels: 'disease',
+    summary: 'Cure disease',
+    learnText: 'Removes a disease from your target. Diseases hurt over time until cured.',
+  },
   heal: {
-    id: 'heal', name: 'Mend', level: 16, ranks: [16], cost: 200, cast: 2.5, heal: 600,
+    id: 'heal', name: 'Mend', level: 16, ranks: [16, 22, 28], cost: 200, cast: 2.5, heal: 600,
     summary: 'Big heal · 2.5s',
     learnText: 'Your big heal: slow to cast, but the most healing for your mana. Replaces Lesser Mend for most jobs.',
   },
+  dispel: {
+    id: 'dispel', name: 'Unravel', level: 18, ranks: [18], cost: 70, cast: 0, dispels: 'magic',
+    summary: 'Remove magic',
+    learnText: 'Removes a harmful magic effect from your target.',
+  },
   flashHeal: {
-    id: 'flashHeal', name: 'Rapid Mend', level: 20, ranks: [20], cost: 150, cast: 1, heal: 280,
+    id: 'flashHeal', name: 'Rapid Mend', short: 'Rapid', level: 20, ranks: [20, 26], cost: 150, cast: 1, heal: 280,
     summary: 'Fast heal · 1s',
     learnText: 'A quick heal for emergencies: only a 1 second cast, but expensive for what it heals.',
+  },
+  prayer: {
+    id: 'prayer', name: 'Litany of Mending', short: 'Litany', level: 30, ranks: [30], cost: 520, cast: 3, heal: 500, group: true,
+    summary: 'Heal everyone · 3s',
+    learnText: 'Heals the whole party after a 3 second cast. Costly, but nothing heals more when everyone is hurt.',
   },
 };
 
 /** The default spell bar order. */
-export const SPELL_ORDER: SpellId[] = ['lesserHeal', 'shield', 'renew', 'heal', 'flashHeal'];
+export const SPELL_ORDER: SpellId[] = ['lesserHeal', 'shield', 'renew', 'fade', 'heal', 'flashHeal', 'cureDisease', 'dispel', 'prayer'];
 
 /** Spells are learned by level, like visiting a WoW class trainer: everything at or below your level. */
 export const spellsForLevel = (level: number): SpellId[] =>
@@ -74,8 +96,12 @@ const wolf = mob({ kind: 'wolf', name: 'Thornwood Wolf', hp: 560, xp: 25, hit: [
 const treant = mob({ kind: 'treant', name: 'Treant', hp: 950, xp: 30, hit: [75, 100] });
 const troll = mob({ kind: 'troll', name: 'Ice Troll', hp: 900, xp: 40, hit: [85, 115] });
 const wisp = mob({ kind: 'wisp', name: 'Frost Wisp', hp: 750, xp: 40, hit: [65, 85] });
-const sentinel = mob({ kind: 'sentinel', name: 'Star Sentinel', hp: 1100, xp: 55, hit: [100, 135] });
-const acolyte = mob({ kind: 'acolyte', name: 'Void Acolyte', hp: 800, xp: 55, hit: [70, 90] });
+const crab = mob({ kind: 'crab', name: 'Reef Crab', hp: 1000, xp: 50, hit: [95, 125] });
+const tidecaller = mob({ kind: 'tidecaller', name: 'Tidecaller', hp: 800, xp: 50, hit: [70, 90] });
+const harpy = mob({ kind: 'harpy', name: 'Storm Harpy', hp: 650, xp: 62, hit: [60, 80] });
+const stormling = mob({ kind: 'stormling', name: 'Stormling', hp: 850, xp: 62, hit: [70, 95] });
+const sentinel = mob({ kind: 'sentinel', name: 'Star Sentinel', hp: 1100, xp: 75, hit: [100, 135] });
+const acolyte = mob({ kind: 'acolyte', name: 'Void Acolyte', hp: 800, xp: 75, hit: [70, 90] });
 
 const TIP_ROOM1 = 'Brom is targeted. Heal him when he needs it.';
 
@@ -167,9 +193,10 @@ export const DUNGEONS: DungeonDef[] = [
       { id: 'den', name: 'Room 1 · Wolf Den', tip: 'Four wolves, fast hits.', enemies: [wolf(1.4), wolf(1.5), wolf(1.3), wolf(1.45)] },
       {
         id: 'grove', name: 'Room 2 · Bramble Grove',
-        tip: 'Thorn Volley hits everyone.',
+        tip: 'Thorn Volley hits everyone. Treants spread Blight, a disease.',
+        spellTips: { cureDisease: 'Cleanse Blight cures it.' },
         aoe: { name: 'Thorn Volley', every: 7, damage: [55, 80], first: 5, warnAt: 2 },
-        enemies: [treant(2.4), treant(2.5), treant(2.3)],
+        enemies: [treant(2.4), treant(2.5), treant(2.3, { afflict: { name: 'Blight', kind: 'disease', every: 8, first: 5, perTick: 15, seconds: 12 } })],
       },
       {
         id: 'thornback', name: 'Boss · The Elder Thornback', boss: true,
@@ -191,12 +218,13 @@ export const DUNGEONS: DungeonDef[] = [
       { id: 'gate', name: 'Room 1 · Frozen Gate', tip: 'Ice Trolls hit hard.', enemies: [troll(2.1), troll(2), troll(2.2)] },
       {
         id: 'winds', name: 'Room 2 · Hall of Winds',
-        tip: 'Wisps throw Frostbolts at the party.',
+        tip: 'Wisps throw Frostbolts at the party and lay Frostbite, a magic effect.',
+        spellTips: { dispel: 'Unravel removes Frostbite.' },
         aoe: { name: 'Biting Wind', every: 8, damage: [50, 70], first: 6, warnAt: 2 },
         enemies: [
           wisp(2, { bolt: { name: 'Frostbolt', every: 6, damage: [110, 140], first: 3, travel: 0.4 } }),
           wisp(2.1, { bolt: { name: 'Frostbolt', every: 6, damage: [110, 140], first: 5, travel: 0.4 } }),
-          wisp(1.9, { bolt: { name: 'Frostbolt', every: 6, damage: [110, 140], first: 7, travel: 0.4 } }),
+          wisp(1.9, { bolt: { name: 'Frostbolt', every: 6, damage: [110, 140], first: 7, travel: 0.4 }, afflict: { name: 'Frostbite', kind: 'magic', every: 9, first: 6, perTick: 16, seconds: 12 } }),
         ],
       },
       {
@@ -213,32 +241,101 @@ export const DUNGEONS: DungeonDef[] = [
   },
 ];
 
-// The end-game dungeon (level 20), picked from Dungeon select. Its boss drops the Starward Regalia set.
+// Levels 19–30.
+DUNGEONS.push({
+  id: 'saltmire', name: 'Saltmire Grotto', blurb: 'Sea caves where the tide brings crabs, cultists and something huge.',
+  minLevel: 19, maxLevel: 25, level: 21,
+  theme: { wall: '#12262a', brick: '#183236', mortar: '#0a1618', floorA: '#22403e', floorB: '#1e3a38', edge: '#081012', flame: '#7fe8d0', glow: '#4ac8b0' },
+  rooms: [
+    { id: 'shallows', name: 'Room 1 · Shallows', tip: 'Reef Crabs pinch Brom hard.', enemies: [crab(2), crab(2.1), crab(1.9)] },
+    {
+      id: 'shrine', name: 'Room 2 · Drowned Shrine',
+      tip: 'Tidecallers throw Brine Bolts and lay Drowning Curse, a magic effect.',
+      spellTips: { dispel: 'Unravel removes the curse.' },
+      aoe: { name: 'Tidal Surge', every: 9, damage: [50, 70], first: 6, warnAt: 2 },
+      enemies: [
+        tidecaller(2, { bolt: { name: 'Brine Bolt', every: 6, damage: [110, 140], first: 3, travel: 0.4 } }),
+        tidecaller(2.1, { bolt: { name: 'Brine Bolt', every: 6, damage: [110, 140], first: 5, travel: 0.4 } }),
+        tidecaller(1.9, { bolt: { name: 'Brine Bolt', every: 6, damage: [110, 140], first: 7, travel: 0.4 }, afflict: { name: 'Drowning Curse', kind: 'magic', every: 8, first: 5, perTick: 18, seconds: 12 } }),
+      ],
+    },
+    {
+      id: 'brinescale', name: 'Boss · Mother Brinescale', boss: true,
+      tip: 'Crushing Claw hits Brom hard. Rotting Bite is a disease.',
+      spellTips: { shield: 'Ward Brom before Crushing Claw.', cureDisease: 'Cleanse Blight cures Rotting Bite.' },
+      aoe: { name: 'Riptide', every: 12, damage: [55, 75], first: 9, warnAt: 2 },
+      enemies: [{
+        kind: 'brinescale', name: 'Mother Brinescale', hp: 4300, xp: 500, hit: [110, 140], every: 2,
+        big: { name: 'Crushing Claw', every: 11, cast: 2.5, damage: 500, first: 7 },
+        bolt: { name: 'Brine Bolt', every: 6, damage: [125, 160], first: 4, travel: 0.4 },
+        afflict: { name: 'Rotting Bite', kind: 'disease', every: 10, first: 6, perTick: 14, seconds: 12 },
+      }],
+    },
+  ],
+});
+DUNGEONS.push({
+  id: 'stormreach', name: 'Stormreach Aerie', blurb: 'Cliff-top nests in a storm that never ends.',
+  minLevel: 23, maxLevel: 30, level: 26,
+  theme: { wall: '#1c1c2a', brick: '#262636', mortar: '#101018', floorA: '#34344a', floorB: '#2e2e42', edge: '#0c0c14', flame: '#fff0a0', glow: '#c8c0ff' },
+  rooms: [
+    {
+      id: 'nests', name: 'Room 1 · Harpy Nests', tip: 'Four harpies, fast hits. Festering Talons is a disease.',
+      spellTips: { cureDisease: 'Cleanse Blight cures it.' },
+      enemies: [harpy(1.4), harpy(1.5), harpy(1.3), harpy(1.45, { afflict: { name: 'Festering Talons', kind: 'disease', every: 8, first: 4, perTick: 16, seconds: 12 } })],
+    },
+    {
+      id: 'peak', name: 'Room 2 · Thunder Peak',
+      tip: 'Stormlings throw Shock at the party.',
+      aoe: { name: 'Chain Lightning', every: 8, damage: [55, 75], first: 6, warnAt: 2 },
+      enemies: [
+        stormling(2, { bolt: { name: 'Shock', every: 6, damage: [110, 140], first: 3, travel: 0.3 } }),
+        stormling(2.1, { bolt: { name: 'Shock', every: 6, damage: [110, 140], first: 5, travel: 0.3 } }),
+        stormling(1.9, { bolt: { name: 'Shock', every: 6, damage: [110, 140], first: 7, travel: 0.3 } }),
+      ],
+    },
+    {
+      id: 'stormlord', name: 'Boss · Kaldris Stormcaller', boss: true,
+      tip: 'Thunderclap hits Brom hard. Tempest hits everyone. Static Charge is magic.',
+      spellTips: { shield: 'Ward Brom before Thunderclap.', dispel: 'Unravel removes Static Charge.' },
+      aoe: { name: 'Tempest', every: 11, damage: [55, 72], first: 9, warnAt: 2 },
+      enemies: [{
+        kind: 'stormlord', name: 'Kaldris Stormcaller', hp: 4000, xp: 650, hit: [110, 140], every: 2,
+        big: { name: 'Thunderclap', every: 11, cast: 2.5, damage: 500, first: 7 },
+        bolt: { name: 'Shock', every: 5.5, damage: [125, 160], first: 4, travel: 0.3 },
+        afflict: { name: 'Static Charge', kind: 'magic', every: 10, first: 6, perTick: 14, seconds: 10 },
+      }],
+    },
+  ],
+});
+
+// The end-game dungeon (level 30, the cap), picked from Dungeon select. Its boss drops the Starward Regalia set.
 DUNGEONS.push({
   id: 'sanctum', name: 'Starfall Sanctum', blurb: 'A temple built round a fallen star, and the one who fell with it.',
-  minLevel: 20, maxLevel: 20, level: 20, endgame: true,
+  minLevel: 30, maxLevel: 30, level: 30, endgame: true,
   theme: { wall: '#151530', brick: '#1d1d40', mortar: '#0c0c20', floorA: '#262650', floorB: '#212146', edge: '#08081a', flame: '#ffe48a', glow: '#f2c14a' },
   rooms: [
     { id: 'nave', name: 'Room 1 · Shattered Nave', tip: 'Star Sentinels hit Brom hard.', enemies: [sentinel(2.1), sentinel(2), sentinel(2.2)] },
     {
       id: 'echoes', name: 'Room 2 · Hall of Echoes',
-      tip: 'Acolytes throw Void Bolts at the party.',
+      tip: 'Acolytes throw Void Bolts and lay Unmaking, a magic effect.',
+      spellTips: { dispel: 'Unravel removes Unmaking.' },
       aoe: { name: 'Starfall', every: 8, damage: [55, 75], first: 6, warnAt: 2 },
       enemies: [
         acolyte(2, { bolt: { name: 'Void Bolt', every: 6, damage: [115, 145], first: 3, travel: 0.4 } }),
         acolyte(2.1, { bolt: { name: 'Void Bolt', every: 6, damage: [115, 145], first: 5, travel: 0.4 } }),
-        acolyte(1.9, { bolt: { name: 'Void Bolt', every: 6, damage: [115, 145], first: 7, travel: 0.4 } }),
+        acolyte(1.9, { bolt: { name: 'Void Bolt', every: 6, damage: [115, 145], first: 7, travel: 0.4 }, afflict: { name: 'Unmaking', kind: 'magic', every: 8, first: 5, perTick: 20, seconds: 12 } }),
       ],
     },
     {
       id: 'vaelith', name: 'Boss · Vaelith the Fallen', boss: true, endgame: true,
-      tip: 'Collapsing Star crushes Brom. Starfall hits everyone.',
-      spellTips: { shield: 'Ward Brom before Collapsing Star.' },
+      tip: 'Collapsing Star crushes Brom. Starfall hits everyone. Starburn is magic.',
+      spellTips: { shield: 'Ward Brom before Collapsing Star.', dispel: 'Unravel removes Starburn.' },
       aoe: { name: 'Starfall', every: 10, damage: [70, 90], first: 8, warnAt: 2 },
       enemies: [{
-        kind: 'vaelith', name: 'Vaelith the Fallen', hp: 4800, xp: 600, hit: [120, 150], every: 2,
+        kind: 'vaelith', name: 'Vaelith the Fallen', hp: 4400, xp: 900, hit: [120, 150], every: 2,
         big: { name: 'Collapsing Star', every: 10, cast: 2.5, damage: 600, first: 7 },
         bolt: { name: 'Void Lance', every: 5, damage: [150, 190], first: 4, travel: 0.4 },
+        afflict: { name: 'Starburn', kind: 'magic', every: 9, first: 6, perTick: 14, seconds: 10 },
       }],
     },
   ],

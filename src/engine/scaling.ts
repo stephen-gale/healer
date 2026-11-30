@@ -21,6 +21,7 @@ export function scaleEnemy(def: EnemyDef, f: number): EnemyDef {
     hit: range(def.hit, f),
     big: def.big && { ...def.big, damage: r(def.big.damage, f) },
     bolt: def.bolt && { ...def.bolt, damage: range(def.bolt.damage, f) },
+    afflict: def.afflict && { ...def.afflict, perTick: def.afflict.perTick * f },
   };
 }
 

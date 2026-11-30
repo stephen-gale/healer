@@ -95,6 +95,53 @@ describe('spells', () => {
   });
 });
 
+describe('threat, dispelling and the group heal', () => {
+  const lvl = { party: 30, room: 1 };
+  it('heavy healing pulls the enemies onto you; Recede sends them back; the tank taunts if you can\'t', () => {
+    let s = createCombat(ROOMS[0], spellsForLevel(30), 1, lvl);
+    expect(aggroTarget(s)).toBe(TANK);
+    s.threat[HEALER] = s.threat[TANK] * 1.5;
+    let r = step(s);
+    expect(aggroTarget(r.state)).toBe(HEALER);
+    expect(r.events).toContainEqual({ type: 'aggro', on: HEALER });
+    r = cast(r.state, 'fade', 2);
+    expect(aggroTarget(r.state)).toBe(TANK);
+    expect(r.state.cooldowns.fade).toBe(30);
+    // Without Recede the tank taunts after 3 seconds.
+    s = createCombat(ROOMS[0], ['lesserHeal'], 1, lvl);
+    s.threat[HEALER] = s.threat[TANK] * 3;
+    const ev: string[] = [];
+    for (let t = 0; t < 4 / STEP; t++) { r = step(s); s = r.state; ev.push(...r.events.map(e => e.type)); }
+    expect(ev).toContain('taunt');
+    expect(aggroTarget(s)).toBe(TANK);
+  });
+  it('overhealing makes no threat', () => {
+    const s = createCombat(ROOMS[0], spellsForLevel(30), 1, lvl);
+    const r = cast(s, 'renew', 1);
+    let t = r.state; for (let k = 0; k < 40; k++) t = step(t).state;
+    expect(t.threat[HEALER]).toBe(0);
+  });
+  it('diseases and magic hurt every second until removed by the matching spell', () => {
+    let s = createCombat(ROOMS[0], spellsForLevel(30), 1, lvl);
+    s.party[2].debuffs.push({ name: 'Blight', kind: 'disease', perTick: 20, left: 10, tickTimer: 0 });
+    const hp = s.party[2].hp;
+    for (let k = 0; k < 1.01 / STEP; k++) s = step(s).state;
+    expect(s.party[2].hp).toBeLessThan(hp);
+    expect(cast(s, 'dispel', 2).events[0]).toMatchObject({ type: 'rejected', reason: 'nothing' });
+    const r = cast(s, 'cureDisease', 2);
+    expect(r.state.party[2].debuffs).toEqual([]);
+    expect(r.events).toContainEqual({ type: 'cleansed', target: 2, name: 'Blight', kind: 'disease', byYou: true });
+  });
+  it('Litany of Mending heals everyone alive', () => {
+    let s = createCombat(ROOMS[0], spellsForLevel(30), 1, lvl);
+    s.party.forEach(m => (m.hp = Math.round(m.def.maxHp / 2)));
+    s = cast(s, 'prayer', 0).state;
+    const healed = new Set<number>();
+    for (let k = 0; k < 3.1 / STEP; k++) { const r = step(s); s = r.state; r.events.forEach(e => e.type === 'heal' && e.source === 'prayer' && healed.add(e.target)); }
+    expect([...healed].sort()).toEqual([0, 1, 2, 3, 4]);
+  });
+});
+
 describe('mana', () => {
   it('regenerates slowly after spending, fast after the delay', () => {
     let s = createCombat(ROOMS[0], ALL, 1);
@@ -208,7 +255,7 @@ describe('dungeons and levels', () => {
   it('brackets overlap, so there is a choice at most levels', () => {
     for (let k = 1; k < DUNGEONS.length; k++) expect(DUNGEONS[k].minLevel).toBeLessThanOrEqual(DUNGEONS[k - 1].maxLevel);
     expect(DUNGEONS[0].minLevel).toBe(1);
-    expect(DUNGEONS.at(-1)!.maxLevel).toBe(20);
+    expect(DUNGEONS.at(-1)!.maxLevel).toBe(30);
   });
   it('every dungeon has two mob rooms then a boss, and its own enemies', () => {
     for (const d of DUNGEONS) expect(d.rooms.map(r => !!r.boss)).toEqual([false, false, true]);
@@ -313,13 +360,17 @@ describe('run', () => {
     expect(r.known).toEqual(['lesserHeal']);
     expect(r.totals.xp).toBe(maxRunXp());
   });
-  it('spells are learned at the Classic Priest levels: 1, 6, 8, 16, 20', () => {
+  it('spells are learned at the Classic Priest levels: 1, 6, 8, 14, 16, 18, 20, 30', () => {
     expect(spellsForLevel(1)).toEqual(['lesserHeal']);
     expect(spellsForLevel(6)).toEqual(['lesserHeal', 'shield']);
-    expect(spellsForLevel(8)).toEqual(['lesserHeal', 'shield', 'renew']);
-    expect(spellsForLevel(16)).toEqual(['lesserHeal', 'shield', 'renew', 'heal']);
-    expect(spellsForLevel(20)).toEqual(['lesserHeal', 'shield', 'renew', 'heal', 'flashHeal']);
-    expect(spellsLearned(1, 8).map(sp => sp.name)).toEqual(['Word of Warding', 'Renewal']);
+    expect(spellsForLevel(8)).toEqual(['lesserHeal', 'shield', 'renew', 'fade']);
+    expect(spellsForLevel(14)).toContain('cureDisease');
+    expect(spellsForLevel(16)).toContain('heal');
+    expect(spellsForLevel(18)).toContain('dispel');
+    expect(spellsForLevel(20)).toContain('flashHeal');
+    expect(spellsForLevel(29)).not.toContain('prayer');
+    expect(spellsForLevel(30)).toHaveLength(9);
+    expect(spellsLearned(1, 8).map(sp => sp.name)).toEqual(['Word of Warding', 'Renewal', 'Recede']);
     expect(newRun(1, DUNGEONS[0], 7).known).toEqual(['lesserHeal', 'shield']);
   });
   it('the run catches up with your level at each room', () => {
@@ -371,7 +422,7 @@ describe('profile', () => {
 
 describe('spell bar', () => {
   it('a new character has Lesser Mend in the first slot', () => {
-    expect(parseProfile(null).hotbar).toEqual([{ spell: 'lesserHeal', rank: 1 }, null, null, null, null, null]);
+    expect(parseProfile(null).hotbar).toEqual([{ spell: 'lesserHeal', rank: 1 }, null, null, null, null, null, null, null]);
   });
   it('levelling up places new spells and upgrades the top rank, leaving lower ranks placed on purpose', () => {
     let bar = place(defaultHotbar(3), 3, { spell: 'lesserHeal', rank: 1 });
@@ -391,7 +442,7 @@ describe('spell bar', () => {
   });
   it('saved bars drop anything malformed or not learned yet', () => {
     const p = parseProfile(JSON.stringify({ xp: 0, hotbar: [{ spell: 'lesserHeal', rank: 2 }, { spell: 'nope', rank: 1 }, { spell: 'lesserHeal', rank: 1 }, 'x'] }));
-    expect(p.hotbar).toEqual([null, null, { spell: 'lesserHeal', rank: 1 }, null, null, null]);
+    expect(p.hotbar).toEqual([null, null, { spell: 'lesserHeal', rank: 1 }, null, null, null, null, null]);
     expect(swap(p.hotbar, 2, 0)[0]).toEqual({ spell: 'lesserHeal', rank: 1 });
   });
 });

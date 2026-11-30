@@ -31,6 +31,6 @@ Combat rules and numbers: `docs/mechanics.md`.
 - The build is one self-contained `dist/index.html` (shareable as a file) plus `public/` (manifest, icons, service
   worker). Bump `VERSION` in `public/sw.js` when adding or removing files in `public/`.
 - Spells are modelled on the Classic WoW Priest's and learned at the same levels, but with **our own names** that keep
-  the feel (Lesser Mend, Mend, Rapid Mend, Renewal, Word of Warding, Frayed Soul): never reuse WoW's spell names.
+  the feel (Lesser Mend, Mend, Rapid Mend, Renewal, Word of Warding, Frayed Soul, Recede, Cleanse Blight, Unravel, Litany of Mending): never reuse WoW's spell names.
   Everything else (enemies, places, patrons, art) is our own too; Hades inspires the loop, not names or art.
 - Uses UK English.
