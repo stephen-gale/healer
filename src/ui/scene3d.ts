@@ -13,6 +13,7 @@ import { RARITY } from '../data/items';
 import { ENEMY_SPRITES } from './sprites';
 import { DYES } from './icons';
 import { PARTY_POS, W, H, enemyPos, type Fx } from './scene';
+import { CLASS_MODEL, instance, modelsVersion, play, settle, tint, want, type Inst } from './models3d';
 
 /** The pixel scene's coordinates (feet, 240 × 150) on the 3D floor. */
 const at = ([x, y]: [number, number]) => new Vector3((x - 129) / 19, 0, (y - 110) / 8);
@@ -40,6 +41,9 @@ interface Figure {
   float?: number;
   /** Arms held out at this angle (ghouls reach, casters raise a staff). */
   reach?: number;
+  /** A loaded model (KayKit / Quaternius) with its animations, instead of the built-in shapes. */
+  model?: Inst;
+  prevFlash?: number;
 }
 
 /** A blocky humanoid facing +z: legs, body, arms, head with eyes. Returns the pieces to dress and animate. */
@@ -73,8 +77,24 @@ export function wizardHat(g: Object3D, cloth: Material, trim: Material, y = 1.29
   part(g, CYL, trim, [0, y + 0.05, 0], [0.185, 0.05, 0.185]);
 }
 
+/** You on the KayKit mage: hat and staff only when worn, robe, gloves and boots tinted in your gear's dyes. */
+function dress(inst: Inst, gear: Equipped) {
+  const p = inst.parts, dye = (i: Item | null | undefined) => (i ? DYES[i.rarity].c : null);
+  const hat = p.get('Mage_Hat'), staff = p.get('2H_Staff');
+  if (hat) { hat.visible = !!gear.head; tint(hat, dye(gear.head)); }
+  if (staff) staff.visible = !!gear.weapon;
+  tint(p.get('Mage_Body'), dye(gear.chest)); tint(p.get('Mage_Cape'), dye(gear.chest));
+  tint(p.get('Mage_ArmLeft'), dye(gear.hands) ?? dye(gear.chest), 0.85); tint(p.get('Mage_ArmRight'), dye(gear.hands) ?? dye(gear.chest), 0.85);
+  tint(p.get('Mage_LegLeft'), dye(gear.feet), 0.8); tint(p.get('Mage_LegRight'), dye(gear.feet), 0.8);
+}
+
 /** Party members, by class; the healer is dressed in what you're wearing. */
 export function member(cls: string, gear: Equipped): Figure {
+  const inst = instance(CLASS_MODEL[cls] ?? 'mage');
+  if (inst) {
+    if (cls === 'healer') dress(inst, gear);
+    return { root: inst.root, body: inst.body, mats: inst.mats, model: inst, key: '' };
+  }
   const extra: MeshStandardMaterial[] = [];
   const m = (c: string, r?: number, mt?: number) => { const x = mat(c, r, mt); extra.push(x); return x; };
   let f: ReturnType<typeof humanoid>, glow: Mesh | undefined;
@@ -322,7 +342,8 @@ export function build(kind: string): Built {
 }
 
 function enemy(kind: string): Figure {
-  const b = build(kind);
+  const inst = instance(kind);
+  const b: Built = inst ? { root: inst.root, body: inst.body, mats: inst.mats, model: inst, float: inst.float, top: inst.height + 0.15 } : build(kind);
   // A health bar over its head (flat, facing the camera).
   const bar = new Group();
   const hpBg = new Mesh(new PlaneGeometry(0.62, 0.09), new MeshBasicMaterial({ color: '#000' }));
@@ -330,7 +351,7 @@ function enemy(kind: string): Figure {
   hp.position.z = 0.001;
   bar.add(hpBg, hp);
   bar.position.set(0, b.top + (b.float ?? 0), 0); bar.rotation.y = 0.93;   // undo the enemy's turn so the bar faces the camera
-  bar.scale.setScalar(1 / Math.max(1, b.root.scale.x / SIZE) ** 0.5);       // big bosses: don't let the bar balloon
+  if (!inst) bar.scale.setScalar(1 / Math.max(1, b.root.scale.x / SIZE) ** 0.5);       // big bosses: don't let the bar balloon
   b.root.add(bar);
   return { ...b, hp, key: '' };
 }
@@ -452,7 +473,9 @@ export function view3d(cv: HTMLCanvasElement): View3d {
   const placeFoe = (s: CombatState, i: number) => at(enemyPos(s, i));
 
   function rebuild(s: CombatState, gear: Equipped) {
-    const pk = JSON.stringify(gear);
+    s.party.forEach(m => want(CLASS_MODEL[m.def.cls]));
+    s.enemies.forEach(e => want(e.def.kind));
+    const pk = JSON.stringify(gear) + modelsVersion();
     if (pk !== partyKey) {
       party.forEach(f => scene.remove(f.root));
       party = s.party.map(m => member(m.def.cls, gear));
@@ -463,7 +486,7 @@ export function view3d(cv: HTMLCanvasElement): View3d {
       });
       partyKey = pk;
     }
-    const fk = `${s.room.id}:${s.enemies.map(e => e.def.kind).join(',')}`;
+    const fk = `${s.room.id}:${s.enemies.map(e => e.def.kind).join(',')}:${modelsVersion()}`;
     if (fk !== foeKey) {
       foes.forEach(f => scene.remove(f.root));
       foes = s.enemies.map(e => enemy(e.def.kind));
@@ -473,8 +496,23 @@ export function view3d(cv: HTMLCanvasElement): View3d {
   }
 
   /** Flash white, lunge, idle, fall when dead. */
-  function animate(f: Figure, base: Vector3, t: number, i: number, flash: number, lunge: number, lungeDur: number, dir: number, dead: boolean, dt: number) {
+  function animate(f: Figure, base: Vector3, t: number, i: number, flash: number, lunge: number, lungeDur: number, dir: number, dead: boolean, dt: number, casting = false) {
     const swing = lunge > 0 ? Math.sin((lunge / lungeDur) * Math.PI) : 0;
+    if (f.model) {
+      // Models act out their own clips: a short step forward on a melee swing, a flinch when hit, death when dead.
+      const m = f.model;
+      f.root.position.set(base.x + dir * swing * 0.35, 0, base.z);
+      f.body.position.y = dead ? 0 : m.float ? m.float + Math.sin(t * 2.4 + i) * 0.08 : 0;
+      if (dead) { if (m.current !== m.actions.death) play(m, 'death'); }
+      else {
+        if (flash > 0 && !(f.prevFlash! > 0) && m.current !== m.actions.attack) play(m, 'hit');
+        settle(m, casting ? 'cast' : 'idle');
+      }
+      f.prevFlash = flash;
+      m.mixer.update(dt);
+      for (const mat of f.mats) { mat.emissive.set(flash > 0 ? '#ff6050' : m.glow); mat.emissiveIntensity = flash > 0 ? 0.18 : m.glow !== '#000000' ? 0.6 : 0; }
+      return;
+    }
     f.root.position.set(base.x + dir * swing * 0.6, 0, base.z);
     const hover = f.float ? f.float + Math.sin(t * 2.4 + i) * 0.08 : Math.abs(Math.sin(t * 2.2 + i)) * 0.03;
     f.body.position.y += ((dead ? 0 : hover) - f.body.position.y) * Math.min(1, dt * 8);
@@ -500,11 +538,14 @@ export function view3d(cv: HTMLCanvasElement): View3d {
           case 'instant': sparkle(at(PARTY_POS[e.target]), e.spell === 'shield' ? '#cfe3ff' : '#5ee08a', 10); break;
           case 'memberAttack': {
             const m = s.party[e.member];
+            if (party[e.member]?.model) play(party[e.member].model!, 'attack');
             if (!m.def.melee) shoot(at(PARTY_POS[e.member]).add(new Vector3(0.3, 1, 0)), placeFoe(s, e.enemy).add(new Vector3(0, 0.9, 0)), m.def.cls === 'mage' ? '#7fe0ff' : '#e8d27a', 1 / 3);
             break;
           }
-          case 'bigHit': shake = 0.3; break;
-          case 'bolt': shoot(placeFoe(s, e.enemy).add(new Vector3(-0.3, 1.4, 0)), at(PARTY_POS[e.target]).add(new Vector3(0, 0.9, 0)), '#b04aff', e.travel); break;
+          case 'enemyAttack': if (foes[e.enemy]?.model) play(foes[e.enemy].model!, 'attack'); break;
+          case 'bigHit': shake = 0.3; if (foes[e.enemy]?.model) play(foes[e.enemy].model!, 'attack'); break;
+          case 'bolt': if (foes[e.enemy]?.model) play(foes[e.enemy].model!, 'attack');
+            shoot(placeFoe(s, e.enemy).add(new Vector3(-0.3, 1.4, 0)), at(PARTY_POS[e.target]).add(new Vector3(0, 0.9, 0)), '#b04aff', e.travel); break;
           case 'aoe': for (let k = 0; k < 5; k++) sparkle(at(PARTY_POS[k]), '#d07aa0', 6); break;
           case 'loot': labels.push({ pos: placeFoe(s, e.enemy).add(new Vector3(0, -0.3, 0.6)), text: e.item.name, life: 2.6, col: RARITY[e.item.rarity].colour }); break;
           case 'enemyDied': labels.push({ pos: placeFoe(s, e.enemy).add(new Vector3(0, s.room.boss ? 4.2 : 1.9, 0)), text: `+${e.xp} XP`, life: 1.4 }); break;
@@ -530,7 +571,7 @@ export function view3d(cv: HTMLCanvasElement): View3d {
       s.party.forEach((m, i) => {
         const f = party[i]; if (!f) return;
         const base = at(PARTY_POS[i]);
-        animate(f, base, t, i, fx.flash[i] ?? 0, fx.lunge[i] ?? 0, 0.18, 1, m.hp <= 0, dt);
+        animate(f, base, t, i, fx.flash[i] ?? 0, fx.lunge[i] ?? 0, 0.18, 1, m.hp <= 0, dt, m.def.cls === 'healer' && !!s.cast);
         bubbles[i].visible = m.absorb > 0 && m.hp > 0;
         bubbles[i].position.set(f.root.position.x, 0.75 * f.root.scale.y, f.root.position.z);
         hotRings[i].visible = !!m.hot && m.hp > 0;

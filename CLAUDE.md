@@ -35,4 +35,6 @@ Combat rules and numbers: `docs/mechanics.md`.
 - Spells are modelled on the Classic WoW Priest's and learned at the same levels, but with **our own names** that keep
   the feel (Lesser Mend, Mend, Rapid Mend, Renewal, Word of Warding, Frayed Soul, Recede, Unravel, Litany of Mending, Desperate Plea, Inner Clarity): never reuse WoW's spell names.
   Enemy, place and patron names are our own too; Hades inspires the loop, not names.
+- 3D models: `public/models/*.glb`, built by `scripts/build-models.mjs` from the CC0 packs (raw files on the `models`
+  branch, KayKit packs on GitHub); see the script's header. Keep every pack collected, even unused models.
 - Uses UK English.

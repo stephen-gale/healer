@@ -8,6 +8,7 @@ import {
 import type { Item, Rarity, Slot } from '../engine/types';
 import { RARITY, type Equipped } from '../data/items';
 import { BOX, CYL, SIZE, build, mat, member, part, wizardHat } from './scene3d';
+import { modelsVersion, want } from './models3d';
 import { DYES } from './icons';
 
 const SPHERE = new SphereGeometry(1, 20, 14), OCTA = new OctahedronGeometry(1), HALF = new SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -212,11 +213,15 @@ export function makeIcons3d(): Icons3d {
   // The paper doll: you in your gear, turning slowly. One loop for whichever doll canvas is on screen.
   const dr = new WebGLRenderer({ antialias: true, alpha: true });
   const dollCam = new PerspectiveCamera(28, 280 / 300, 0.1, 30); dollCam.position.set(0, 1.35, 4.4); dollCam.lookAt(0, 1.0, 0);
-  let doll: { canvas: HTMLCanvasElement; scene: Scene; fig: Group } | null = null;
+  let doll: { canvas: HTMLCanvasElement; scene: Scene; fig: Group; f: ReturnType<typeof member>; gear: Equipped; v: number } | null = null;
+  let lastTs = 0;
   const spin = (ts: number) => {
     if (!doll || !doll.canvas.isConnected) { doll = null; return; }
+    // Swap in the real model once it has loaded, and keep its idle animation going.
+    if (!doll.f.model && modelsVersion() !== doll.v) { const d = doll; doll = null; api.doll(d.canvas, d.gear); return; }
+    doll.f.model?.mixer.update(Math.min(0.1, (ts - (lastTs || ts)) / 1000)); lastTs = ts;
     doll.fig.rotation.y = Math.sin(ts / 2600) * 0.55;
-    doll.fig.children[0].position.y = Math.abs(Math.sin(ts / 700)) * 0.02;
+    if (!doll.f.model) doll.fig.children[0].position.y = Math.abs(Math.sin(ts / 700)) * 0.02;
     dr.render(doll.scene, dollCam);
     const cx = doll.canvas.getContext('2d')!;
     cx.clearRect(0, 0, doll.canvas.width, doll.canvas.height);
@@ -224,7 +229,8 @@ export function makeIcons3d(): Icons3d {
     requestAnimationFrame(spin);
   };
 
-  return {
+  want('mage');
+  const api: Icons3d = {
     icon: name => shot(`i:${name}`, () => iconModel(name)),
     item: it => shot(`it:${it.slot}:${it.rarity}`, () => itemModel(it.slot, it.rarity))!,
     reagent: id => shot(`r:${id}`, () => reagentModel(id))!,
@@ -233,14 +239,15 @@ export function makeIcons3d(): Icons3d {
       canvas.style.imageRendering = 'auto';
       dr.setSize(280, 300, false);
       const scene = new Scene(); scene.add(...lights());
-      const f = member('healer', gear);
-      const fig = new Group(); fig.add(f.root); f.root.scale.setScalar(1.3);
+      const v = modelsVersion(), f = member('healer', gear);
+      const fig = new Group(); fig.add(f.root); f.root.scale.setScalar(f.model ? 1.35 : 1.3);
       const shadow = new Mesh(new CylinderGeometry(0.5, 0.5, 0.01, 24), new MeshStandardMaterial({ color: '#000', transparent: true, opacity: 0.35 }));
       fig.add(shadow);
       scene.add(fig);
       const first = !doll;
-      doll = { canvas, scene, fig };
+      doll = { canvas, scene, fig, f, gear, v };
       if (first) requestAnimationFrame(spin);
     },
   };
+  return api;
 }
