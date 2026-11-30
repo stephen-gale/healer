@@ -363,7 +363,7 @@ function stats() {
   const mostHealed = top(lt.healingReceived);
   const groups: [string, [string, string][]][] = [
     ['Runs', [
-      ['Runs started', n(profile.runsStarted)], ['Runs won', n(lt.runsWon)],
+      ['Runs won', n(lt.runsWon)],
       ['Bosses defeated', n(profile.bossesDefeated)], ['Enemies defeated', n(sum(lt.kills))], ['Rooms cleared', n(lt.roomsCleared)],
       ['Time in dungeons', formatDuration(account.timeInDungeons)], ['Time in combat', formatDuration(lt.timeInCombat)],
     ]],
@@ -376,7 +376,6 @@ function stats() {
     ['Loot', [
       ['Items found', n(sum(lt.loot))], ['Blues found', n(lt.loot.rare ?? 0)], ['Epics found', n(lt.loot.epic ?? 0)],
       ['Legendaries found', n(lt.loot.legendary ?? 0)], ['Disenchanted', n(profile.disenchanted)], ['Enchants applied', n(profile.enchanted)],
-      ['Achievement points', n(achievementPoints(profile))],
     ]],
   ];
   menu(`<h2>Stats</h2>${groups.map(([g, rows]) => `<h3 class="sthead">${g}</h3><div class="stats big">${rows.map(([k, v]) => `<span>${k}</span><span>${esc(v)}</span>`).join('')}</div>`).join('')}`,

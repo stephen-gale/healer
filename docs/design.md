@@ -70,7 +70,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-30 | More achievements: Full Epic gear, a whole set worn, a legendary, levels 10/20/30, dungeon clears (1/25/100, flawless, every dungeon), enemies defeated, healing, crits and absorbs. |
 | 2026-11-30 | Room cleared screen has a Character button to change gear before the next room. |
 | 2026-11-30 | Enchanting dot also when an enchant becomes affordable; disenchant toast lists reagents with icons. A newly unlocked dungeon is announced and becomes Start run, with a dot on Dungeons until run. Build number moved to Settings. |
-| 2026-11-30 | Stats only shows positive things: no wipes, deaths or overhealing (still recorded), and no favourite spell. |
+| 2026-11-30 | Stats only shows positive things: no wipes, deaths or overhealing (still recorded), no favourite spell, runs started or achievement points. |
 
 ## Spells: modelled on the WoW Priest
 
