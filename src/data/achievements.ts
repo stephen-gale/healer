@@ -9,7 +9,7 @@ export interface AchievementDef { id: string; name: string; sub: string; group: 
 
 const atLeast = (p: Profile, r: Rarity) => SLOTS.every(s => { const i = p.equipped[s]; return !!i && RARITIES.indexOf(i.rarity) >= RARITIES.indexOf(r); });
 /** Set pieces you have now or have had. */
-const owned = (p: Profile) => new Set([...p.collected, ...[...p.bag, ...SLOTS.map(s => p.equipped[s])].filter(i => i?.set).map(i => `${i!.set}:${i!.slot}`)]);
+const owned = (p: Profile) => new Set([...p.collected, ...[...p.bag, ...p.bank, ...SLOTS.map(s => p.equipped[s])].filter(i => i?.set).map(i => `${i!.set}:${i!.slot}`)]);
 
 export const ACHIEVEMENTS: AchievementDef[] = [
   ...DUNGEONS.map(d => {

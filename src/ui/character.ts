@@ -4,7 +4,7 @@ import { addTopBack } from './hud';
 import { iconSvg, itemIcon } from './icons';
 import { drawDoll } from './sprites';
 import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, gearAttrs, itemLevel, gearMods, SETS, SET_IDS, setCounts, type Equipped } from '../data/items';
-import { type Profile, discard, equip, unequip } from '../data/profile';
+import { type Profile, discard, equip, fromBank, toBank, unequip } from '../data/profile';
 import type { Attr, Item, Mods, Slot } from '../engine/types';
 
 const esc = (v: unknown) => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -44,7 +44,7 @@ export function lootHtml(items: Item[], title = 'Loot') {
   return `<div class="loot"><b>${title}</b>${items.map(i => `<div class="lrow">${itemIcon(i)}<span>${itemHtml(i)}<small>${statsLine(i)}</small></span></div>`).join('')}</div>`;
 }
 
-type Picked = { from: 'bag'; id: string } | { from: 'worn'; slot: Slot } | null;
+type Picked = { from: 'bag' | 'bank'; id: string } | { from: 'worn'; slot: Slot } | null;
 
 export function openCharacter(get: () => Profile, set: (p: Profile) => void, level: number, onDone: () => void, note = '') {
   const ov = document.querySelector<HTMLElement>('#ov')!;
@@ -56,26 +56,29 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
     const totals = attributes(p.equipped, level);
     const fromGear = gearAttrs(p.equipped);
     const pk = picked;
-    const pickedItem = pk?.from === 'bag' ? p.bag.find(i => i.id === pk.id) ?? null : pk?.from === 'worn' ? p.equipped[pk.slot] : null;
+    const pickedItem = pk?.from === 'bag' ? p.bag.find(i => i.id === pk.id) ?? null : pk?.from === 'bank' ? p.bank.find(i => i.id === pk.id) ?? null : pk?.from === 'worn' ? p.equipped[pk.slot] : null;
     // Paper doll: you in the middle, three slots each side (as in WoW's character pane).
     const tile = (sl: Slot) => {
       const i = p.equipped[sl];
       const on = picked?.from === 'worn' && picked.slot === sl;
-      const cmp = pickedItem && picked?.from === 'bag' && pickedItem.slot === sl;
+      const cmp = pickedItem && (picked?.from === 'bag' || picked?.from === 'bank') && pickedItem.slot === sl;
       return `<button class="dslot${on ? ' held' : ''}${cmp ? ' cmp' : ''}" data-slot="${sl}" aria-label="${SLOT_INFO[sl].label}">
         ${i ? itemIcon(i) : '<span class="icof empty"></span>'}<small>${SLOT_INFO[sl].label}</small></button>`;
     };
     const wornInfo = pickedItem && picked?.from === 'worn'
       ? `<div class="dinfo">${itemHtml(pickedItem)}<small>${statsLine(pickedItem)} · ilvl ${itemLevel(pickedItem)}${setTag(pickedItem)}</small>
         <button class="btn alt small" id="iunequip">Take off</button></div>` : '';
-    const bag = p.bag.length ? p.bag.map(i => {
-      const on = picked?.from === 'bag' && picked.id === i.id;
+    // Bag and bank rows: tap one for Equip, Bank (or Take out) and Discard (red: it can't be undone).
+    const list = (items: Item[], from: 'bag' | 'bank') => items.length ? items.map(i => {
+      const on = picked?.from === from && picked.id === i.id;
       const cur = p.equipped[i.slot];
-      return `<button class="irow${on ? ' held' : ''}" data-id="${esc(i.id)}">
+      return `<button class="irow${on ? ' held' : ''}" data-id="${esc(i.id)}" data-from="${from}">
         ${itemIcon(i)}<span class="itx"><span class="islot">${SLOT_INFO[i.slot].label}</span>${itemHtml(i)}
         <small>${statsLine(i)} · ilvl ${itemLevel(i)}${setTag(i)}${on ? `<br>${diffLine(i, cur)}` : ''}</small></span></button>
-        ${on ? `<div class="bactions"><button class="btn main small" id="iequip">Equip</button><button class="btn alt small" id="idiscard">Discard</button></div>` : ''}`;
+        ${on ? `<div class="bactions"><button class="btn main small" id="iequip">Equip</button>${from === 'bag'
+          ? '<button class="btn alt small" id="ibank">Bank</button>' : '<button class="btn alt small" id="iunbank">Take out</button>'}<button class="btn danger small" id="idiscard">Discard</button></div>` : ''}`;
     }).join('') : '<p class="hint">Empty</p>';
+    const bag = list(p.bag, 'bag');
     const attrs = ATTRS.map(a => `<div class="attr"><b>${ATTR_INFO[a].name}</b><span class="n">${Math.round(totals[a])}</span>
       <span class="g${Math.round(fromGear[a]) ? '' : ' none'}">+${Math.round(fromGear[a])}</span><small>${ATTR_INFO[a].does} ${a === 'crt' ? (mods.crit * 100).toFixed(1).replace(/\.0$/, '') : Math.round((mods[MOD[a]] as number) * 100)}%</small></div>`).join('');
     ov.innerHTML = `<div class="card inv"><h2>Character</h2>
@@ -86,6 +89,7 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
       <h3>Attributes</h3>
       <div class="gear"><div class="attrs">${attrs}</div>${setPanel(p.equipped)}${note ? `<small>${note}</small>` : ''}</div>
       <h3>Bag (${p.bag.length})</h3><div class="ilist">${bag}</div>
+      <h3>Bank (${p.bank.length})</h3><div class="ilist bank">${list(p.bank, 'bank')}</div>
       <div class="btns"><button class="btn main withico" id="idone">${iconSvg('tick')}<span class="lbl">Done</span></button></div></div>`;
     ov.hidden = false;
     addTopBack('#idone');
@@ -98,13 +102,15 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
       render();
     }));
     ov.querySelectorAll<HTMLButtonElement>('.irow[data-id]').forEach(el => el.addEventListener('click', () => {
-      const id = el.dataset.id!;
-      picked = picked?.from === 'bag' && picked.id === id ? null : { from: 'bag', id };
+      const id = el.dataset.id!, from = el.dataset.from as 'bag' | 'bank';
+      picked = picked?.from === from && picked.id === id ? null : { from, id };
       render();
     }));
     const on = (id: string, fn: () => void) => ov.querySelector(`#${id}`)?.addEventListener('click', fn);
-    on('iequip', () => { if (picked?.from === 'bag') set(equip(get(), picked.id)); picked = null; render(); });
-    on('idiscard', () => { if (picked?.from === 'bag') set(discard(get(), picked.id)); picked = null; render(); });
+    on('iequip', () => { if (picked && picked.from !== 'worn') set(equip(get(), picked.id)); picked = null; render(); });
+    on('ibank', () => { if (picked?.from === 'bag') set(toBank(get(), picked.id)); picked = null; render(); });
+    on('iunbank', () => { if (picked?.from === 'bank') set(fromBank(get(), picked.id)); picked = null; render(); });
+    on('idiscard', () => { if (picked && picked.from !== 'worn') set(discard(get(), picked.id)); picked = null; render(); });
     on('iunequip', () => { if (picked?.from === 'worn') set(unequip(get(), picked.slot)); picked = null; render(); });
     on('idone', () => { ov.hidden = true; onDone(); });
   };

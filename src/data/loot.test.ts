@@ -5,7 +5,7 @@ import { cast, castTime, createCombat, spellNow, step } from '../engine/combat';
 import { enterRoom, lootLevel, newRun } from '../engine/run';
 import { MOB_DROP_CHANCE, rollDrop } from '../engine/loot';
 import { ATTRS, CRIT_AT_PAR, SETS, SET_IDS, setForDungeon, uniqueItem, setItem, emptyEquipped, RARITIES, SLOTS, ilvlFor, STARTING_ROBE, fullSet, gearFeel, gearMods, gearScore, itemBudget, itemPoints, readItem, rollStats, startingGear } from './items';
-import { addLoot, discard, equip, parseProfile, unequip } from './profile';
+import { addLoot, discard, equip, fromBank, parseProfile, toBank, unequip } from './profile';
 import type { Item, Mods } from '../engine/types';
 
 describe('attributes', () => {
@@ -159,6 +159,20 @@ describe('attributes', () => {
     healed = 0;
     for (let k = 0; k < 30; k++) { const r = step(s); s = r.state; r.events.forEach(e => e.type === 'heal' && e.target === 1 && (healed += e.amount + e.overheal)); }
     expect(healed).toBe(Math.round(spellNow(base, 'flashHeal').heal! * 1.4));
+  });
+  it('the bank: items go in and out, can be equipped or discarded from there, and are saved', () => {
+    const cowl = setItem('den', 'head', 5, 'c'), robe = setItem('den', 'chest', 5, 'r');
+    let p = addLoot(parseProfile(null), [cowl, robe]);
+    p = toBank(p, 'c');
+    expect(p.bag.map(i => i.id)).toEqual(['r']);
+    expect(p.bank.map(i => i.id)).toEqual(['c']);
+    expect(parseProfile(JSON.stringify(p)).bank).toEqual([cowl]);
+    p = equip(p, 'c');
+    expect(p.equipped.head?.id).toBe('c');
+    expect(p.bank).toEqual([]);
+    p = toBank(p, 'r');
+    expect(fromBank(p, 'r').bag.map(i => i.id)).toContain('r');
+    expect(discard(p, 'r').bank).toEqual([]);
   });
   it('a higher item level never means fewer points in the same slot; rarity raises item level', () => {
     for (const slot of SLOTS) for (const r1 of RARITIES) for (const r2 of RARITIES) for (let l1 = 1; l1 <= 20; l1++) for (let l2 = 1; l2 <= 20; l2++) {

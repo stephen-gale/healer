@@ -15,6 +15,8 @@ export interface Profile {
   /** Gear you're wearing, and everything else you've picked up. */
   equipped: Equipped;
   bag: Item[];
+  /** Items stored away from the bag (set pieces and the like). */
+  bank: Item[];
   /** Talent ranks (one point per level from 10). */
   talents: Talents;
   /** Achievements earned: id → when (ms since 1970). */
@@ -32,7 +34,7 @@ type Count = 'xp' | 'runsStarted' | 'bossesDefeated';
 const COUNTS: Count[] = ['xp', 'runsStarted', 'bossesDefeated'];
 
 const KEY = 'healer-profile';
-const empty = (): Profile => ({ xp: 0, runsStarted: 0, bossesDefeated: 0, hotbar: defaultHotbar(1), lifetime: emptyLifetime(), lastDungeon: null, equipped: startingGear(), bag: [], talents: {}, achievements: {}, collected: [], seen: [], marks: { items: [], ach: -1, book: -1, guide: -1 } });
+const empty = (): Profile => ({ xp: 0, runsStarted: 0, bossesDefeated: 0, hotbar: defaultHotbar(1), lifetime: emptyLifetime(), lastDungeon: null, equipped: startingGear(), bag: [], bank: [], talents: {}, achievements: {}, collected: [], seen: [], marks: { items: [], ach: -1, book: -1, guide: -1 } });
 /** Earlier saves used other names for the counts. */
 const OLD_NAMES: Partial<Record<Count, string>> = { runsStarted: 'runs', bossesDefeated: 'wins' };
 
@@ -55,6 +57,7 @@ export function parseProfile(raw: string | null): Profile {
       for (const s of SLOTS) { const it = readItem(e[s]); if (it && it.slot === s) p.equipped[s] = it; }
     }
     if (Array.isArray(v.bag)) p.bag = v.bag.map(readItem).filter((i): i is Item => !!i);
+    if (Array.isArray(v.bank)) p.bank = v.bank.map(readItem).filter((i): i is Item => !!i);
     p.talents = parseTalents(v.talents, levelFromXp(p.xp).level);
     if (v.achievements && typeof v.achievements === 'object')
       p.achievements = Object.fromEntries(Object.entries(v.achievements as Record<string, unknown>).filter(([, t]) => typeof t === 'number')) as Record<string, number>;
@@ -102,11 +105,27 @@ export const sawEnemies = (p: Profile, kinds: string[]): Profile =>
   kinds.every(k => p.seen.includes(k)) ? p : { ...p, seen: [...new Set([...p.seen, ...kinds])] };
 
 /** Wear an item from the bag; whatever was in that slot goes back in the bag. */
+/** Wear an item from the bag or the bank; what it replaces goes in the bag. */
 export function equip(p: Profile, id: string): Profile {
-  const item = p.bag.find(i => i.id === id);
+  const item = p.bag.find(i => i.id === id) ?? p.bank.find(i => i.id === id);
   if (!item) return p;
   const old = p.equipped[item.slot];
-  return { ...p, equipped: { ...p.equipped, [item.slot]: item }, bag: [...(old ? [old] : []), ...p.bag.filter(i => i.id !== id)] };
+  return {
+    ...p, equipped: { ...p.equipped, [item.slot]: item },
+    bag: [...(old ? [old] : []), ...p.bag.filter(i => i.id !== id)], bank: p.bank.filter(i => i.id !== id),
+  };
+}
+
+/** Move an item from the bag to the bank. */
+export function toBank(p: Profile, id: string): Profile {
+  const item = p.bag.find(i => i.id === id);
+  return item ? { ...p, bag: p.bag.filter(i => i.id !== id), bank: [item, ...p.bank] } : p;
+}
+
+/** Move an item from the bank back to the bag. */
+export function fromBank(p: Profile, id: string): Profile {
+  const item = p.bank.find(i => i.id === id);
+  return item ? { ...p, bank: p.bank.filter(i => i.id !== id), bag: [item, ...p.bag] } : p;
 }
 
 /** Take off what's in a slot, into the bag. */
@@ -115,7 +134,7 @@ export function unequip(p: Profile, slot: Item['slot']): Profile {
   return old ? { ...p, equipped: { ...p.equipped, [slot]: null }, bag: [old, ...p.bag] } : p;
 }
 
-/** Throw an item away from the bag. */
-export const discard = (p: Profile, id: string): Profile => ({ ...p, bag: p.bag.filter(i => i.id !== id) });
+/** Throw an item away (from the bag or the bank). */
+export const discard = (p: Profile, id: string): Profile => ({ ...p, bag: p.bag.filter(i => i.id !== id), bank: p.bank.filter(i => i.id !== id) });
 export const runStarted = (p: Profile, dungeon: string): Profile => ({ ...p, runsStarted: p.runsStarted + 1, lastDungeon: dungeon });
 export const bossDefeated = (p: Profile): Profile => ({ ...p, bossesDefeated: p.bossesDefeated + 1 });

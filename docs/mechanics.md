@@ -198,6 +198,9 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
 - **Guide** (`src/ui/guide.ts`, from Home): each dungeon's rooms, enemies and drops with their chances, computed from
   the content and the loot constants, so it always matches the game. It only shows enemies you've met (and the
   dungeons and rooms they're in); past kills count.
+- **Bank** (Character screen, under the bag): store items (set pieces and the like) out of the bag. Tap a bag item
+  for Equip, Bank or Discard (red, it can't be undone); a banked one for Equip, Take out or Discard. Banked set pieces
+  count for set achievements.
 - **Red dots** on Home tiles (`src/data/discovery.ts`): Character (an item you haven't looked at), Talents (a point to
   spend), Achievements (a new one), Spellbook (a new spell or rank), Guide (a new enemy). Opening the page clears it.
 - **Achievements** (`src/data/achievements.ts`, from Home): Defeated each boss, Full Uncommon gear (green or better in

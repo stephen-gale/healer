@@ -391,3 +391,8 @@ header h1{white-space:nowrap}
 .tile{position:relative}
 .tile .dot{position:absolute;top:6px;right:8px;width:12px;height:12px;border-radius:50%;background:#e8323c;border:2px solid #1a1426;box-shadow:0 0 6px #e8323caa}
 .gmore{margin-top:12px}
+
+/* Destructive actions (Discard) in red. */
+.btn.danger{background:#b8323a;color:#fff;box-shadow:0 3px 0 #6a1a20}
+.btn.danger:active{transform:translateY(2px);box-shadow:0 1px 0 #6a1a20}
+.bactions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
