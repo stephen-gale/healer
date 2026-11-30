@@ -183,7 +183,9 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
   - (6) A critical heal makes your next spell with a cast time instant (spells glow gold). A heal made instant this way
     can't trigger another.
 - **Talents** (`src/data/talents.ts`, the Talents screen from Home or pause): one point per level from 10 (21 at 30).
-  Tiers open at 0, 5, 10 and 15 points spent. Reset is free. Changes apply from the next room.
+  Tiers open at 0, 5, 10 and 15 points spent. Reset is free. Changes apply from the next room. The screen is a WoW-style
+  tree: a row per tier, talent icons with their rank, an arrow where one needs another maxed (Swift Retreat needs
+  Quiet Grace 5/5). Tap a talent for what it does, then Learn.
 
 | Tier | Talent | Ranks | Each rank |
 |---|---|---|---|
@@ -195,7 +197,7 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
 | 3 | Quiet Grace | 5 | Your healing makes 4% less threat |
 | 3 | Calm Mind | 3 | Keep 10% of fast mana regen while casting |
 | 4 | Radiant Healing | 5 | Heals and wards 2% stronger |
-| 4 | Swift Retreat | 2 | Recede's cooldown 5 s shorter |
+| 4 | Swift Retreat (needs Quiet Grace 5/5) | 2 | Recede's cooldown 5 s shorter |
 
 - **Item icons:** one pixel icon per slot, the cloth dyed by rarity (worn brown, white, green, blue, purple, gold), in a
   frame coloured by rarity, on the Character screen and in loot lists.

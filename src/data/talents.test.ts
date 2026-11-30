@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canLearn, combatMods, learn, parseTalents, spent, talentPoints, type Talents } from './talents';
+import { canLearn, combatMods, learn, parseTalents, spent, talentPoints, whyNot, type Talents } from './talents';
 import { startingGear } from './items';
 import { cast, castTime, createCombat, spellNow } from '../engine/combat';
 import { ROOMS, spellsForLevel } from './content';
@@ -19,6 +19,15 @@ describe('talents', () => {
     expect(canLearn(t, 'quiet', 30)).toBe(false);
     expect(learn({}, 'focus', 9)).toEqual({});
     expect(spent(t)).toBe(5);
+  });
+  it('Swift Retreat needs Quiet Grace maxed (the arrow in the tree)', () => {
+    let t: Talents = { focus: 5, blessed: 5, swift: 5 };
+    t = learn(t, 'quiet', 30);
+    expect(canLearn(t, 'retreat', 30)).toBe(false);
+    expect(whyNot(t, 'retreat', 30)).toBe('Needs Quiet Grace maxed');
+    for (let k = 0; k < 4; k++) t = learn(t, 'quiet', 30);
+    expect(canLearn(t, 'retreat', 30)).toBe(true);
+    expect(parseTalents({ focus: 5, blessed: 5, swift: 5, retreat: 1 }, 30)).toEqual({});
   });
   it('saved talents that break the rules reset', () => {
     expect(parseTalents({ focus: 5, swift: 2 }, 30)).toEqual({ focus: 5, swift: 2 });

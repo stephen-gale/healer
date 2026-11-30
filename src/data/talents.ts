@@ -4,22 +4,28 @@ import type { Mods } from '../engine/types';
 import { gearMods, type Equipped } from './items';
 
 export type TalentId = 'focus' | 'blessed' | 'swift' | 'lasting' | 'wards' | 'quiet' | 'calm' | 'radiant' | 'retreat';
-export interface TalentDef { id: TalentId; name: string; max: number; tier: number; text: (rank: number) => string }
+export interface TalentDef {
+  id: TalentId; name: string; max: number; tier: number; text: (rank: number) => string;
+  /** Column in the tree (0–2) and its icon. */
+  col: number; icon: string;
+  /** Needs this talent maxed first (an arrow in the tree, as in WoW). */
+  req?: TalentId;
+}
 
 /** Points spent before a tier opens. */
 export const TIER_POINTS = [0, 5, 10, 15];
 export const FIRST_TALENT_LEVEL = 10;
 
 export const TALENTS: TalentDef[] = [
-  { id: 'focus', name: 'Focused Mind', max: 5, tier: 0, text: r => `Spells cost ${2 * r}% less` },
-  { id: 'blessed', name: 'Blessed Hands', max: 5, tier: 0, text: r => `+${r}% crit chance` },
-  { id: 'swift', name: 'Swift Prayers', max: 5, tier: 1, text: r => `Lesser Mend and Mend cast ${(0.1 * r).toFixed(1)}s faster` },
-  { id: 'lasting', name: 'Lasting Light', max: 3, tier: 1, text: r => `Renewal heals ${5 * r}% more` },
-  { id: 'wards', name: 'Sturdy Wards', max: 3, tier: 1, text: r => `Word of Warding absorbs ${5 * r}% more` },
-  { id: 'quiet', name: 'Quiet Grace', max: 5, tier: 2, text: r => `Your healing makes ${4 * r}% less threat` },
-  { id: 'calm', name: 'Calm Mind', max: 3, tier: 2, text: r => `Keep ${10 * r}% of fast mana regen while casting` },
-  { id: 'radiant', name: 'Radiant Healing', max: 5, tier: 3, text: r => `Heals and wards ${2 * r}% stronger` },
-  { id: 'retreat', name: 'Swift Retreat', max: 2, tier: 3, text: r => `Recede's cooldown ${5 * r}s shorter` },
+  { id: 'focus', name: 'Focused Mind', max: 5, tier: 0, col: 0, icon: 'book', text: r => `Spells cost ${2 * r}% less` },
+  { id: 'blessed', name: 'Blessed Hands', max: 5, tier: 0, col: 2, icon: 'star', text: r => `+${r}% crit chance` },
+  { id: 'swift', name: 'Swift Prayers', max: 5, tier: 1, col: 0, icon: 'rapid', text: r => `Lesser Mend and Mend cast ${(0.1 * r).toFixed(1)}s faster` },
+  { id: 'lasting', name: 'Lasting Light', max: 3, tier: 1, col: 1, icon: 'renewal', text: r => `Renewal heals ${5 * r}% more` },
+  { id: 'wards', name: 'Sturdy Wards', max: 3, tier: 1, col: 2, icon: 'warding', text: r => `Word of Warding absorbs ${5 * r}% more` },
+  { id: 'quiet', name: 'Quiet Grace', max: 5, tier: 2, col: 0, icon: 'recede', text: r => `Your healing makes ${4 * r}% less threat` },
+  { id: 'calm', name: 'Calm Mind', max: 3, tier: 2, col: 2, icon: 'cleanse', text: r => `Keep ${10 * r}% of fast mana regen while casting` },
+  { id: 'retreat', name: 'Swift Retreat', max: 2, tier: 3, col: 0, icon: 'door', req: 'quiet', text: r => `Recede's cooldown ${5 * r}s shorter` },
+  { id: 'radiant', name: 'Radiant Healing', max: 5, tier: 3, col: 2, icon: 'mend', text: r => `Heals and wards ${2 * r}% stronger` },
 ];
 export const talentById = (id: string) => TALENTS.find(t => t.id === id);
 
@@ -34,7 +40,18 @@ const spentBelow = (t: Talents, tier: number) => TALENTS.filter(d => d.tier < ti
 export function canLearn(t: Talents, id: TalentId, level: number): boolean {
   const d = talentById(id);
   if (!d) return false;
-  return spent(t) < talentPoints(level) && (t[id] ?? 0) < d.max && spentBelow(t, d.tier) >= TIER_POINTS[d.tier];
+  const reqMet = !d.req || (t[d.req] ?? 0) >= talentById(d.req)!.max;
+  return spent(t) < talentPoints(level) && (t[id] ?? 0) < d.max && spentBelow(t, d.tier) >= TIER_POINTS[d.tier] && reqMet;
+}
+
+/** Why you can't add a rank now (empty if you can). */
+export function whyNot(t: Talents, id: TalentId, level: number): string {
+  const d = talentById(id)!;
+  if ((t[id] ?? 0) >= d.max) return 'Maxed';
+  if (spentBelow(t, d.tier) < TIER_POINTS[d.tier]) return `Needs ${TIER_POINTS[d.tier]} points in the tiers above`;
+  if (d.req && (t[d.req] ?? 0) < talentById(d.req)!.max) return `Needs ${talentById(d.req)!.name} maxed`;
+  if (spent(t) >= talentPoints(level)) return level < FIRST_TALENT_LEVEL ? `First point at level ${FIRST_TALENT_LEVEL}` : 'No points left';
+  return '';
 }
 export const learn = (t: Talents, id: TalentId, level: number): Talents => (canLearn(t, id, level) ? { ...t, [id]: (t[id] ?? 0) + 1 } : t);
 export const tierOpen = (t: Talents, tier: number) => spentBelow(t, tier) >= TIER_POINTS[tier];

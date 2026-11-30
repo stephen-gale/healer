@@ -2,6 +2,9 @@ import '@fontsource/pixelify-sans/latin-400.css';
 import '@fontsource/pixelify-sans/latin-600.css';
 import '@fontsource/pixelify-sans/latin-700.css';
 import '@fontsource/jersey-10/latin-400.css';
+import digitsFont from '@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2?url';
+// Digits everywhere come from Jersey 10 (Pixelify's 2 and 5 read as S), scaled to sit with Pixelify's letters.
+document.fonts.add(new FontFace('Digits', `url(${digitsFont})`, { unicodeRange: 'U+0030-0039', sizeAdjust: '125%' } as FontFaceDescriptors));
 import './ui/style.css';
 import { availableDungeons, dungeonById, dungeonForLevel, tipFor } from './data/content';
 import type { DungeonDef } from './engine/types';

@@ -6,7 +6,7 @@
    TYPE: Pixelify Sans for UI, Jersey 10 for numbers (Silkscreen's and Pixelify's 2 read as S); LAYOUT: single column ≤480px */
 :root{color-scheme:dark;--bg:#14111c;--panel:#1f1a2b;--edge:#3a3150;--ink:#efe7d6;--dim:#9b90ad;--heal:#5ee08a;--mana:#4aa3ff;--hurt:#e04646;--gold:#f2a541;--shield:#cfe3ff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:radial-gradient(ellipse at top,#2a2140,#0c0a12 70%);color:var(--ink);font:16px/1.4 "Pixelify Sans",system-ui,sans-serif;min-height:100%;overflow-x:clip}
+html,body{margin:0;background:radial-gradient(ellipse at top,#2a2140,#0c0a12 70%);color:var(--ink);font:16px/1.4 Digits,"Pixelify Sans",system-ui,sans-serif;min-height:100%;overflow-x:clip}
 body{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 /* The pixel font's ligatures garble words ("fi" reads as "A"), so keep every letter separate. */
 body,button,canvas{font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0}
@@ -89,7 +89,7 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .newspell b{color:var(--heal);font-size:18px}
 .stats{display:grid;grid-template-columns:1fr auto;gap:2px 14px;text-align:left;font-size:14px;margin:12px auto;max-width:260px}
 .stats span:nth-child(even){font-family:"Jersey 10",monospace;text-align:right}
-.btn{font:600 18px "Pixelify Sans",sans-serif;background:var(--gold);color:#2a1606;border:0;border-radius:8px;padding:12px 26px;min-height:48px;cursor:pointer;box-shadow:0 4px 0 #9a5f12;margin-top:6px}
+.btn{font:600 18px Digits,"Pixelify Sans",sans-serif;background:var(--gold);color:#2a1606;border:0;border-radius:8px;padding:12px 26px;min-height:48px;cursor:pointer;box-shadow:0 4px 0 #9a5f12;margin-top:6px}
 .btn:active{transform:translateY(2px);box-shadow:0 2px 0 #9a5f12}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -219,7 +219,7 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 /* Spell icons with the rank in Roman numerals in the corner */
 .sicon{position:relative;flex:none;display:inline-flex}
 .sicon .icof{padding:2px}
-.sicon i{position:absolute;right:-3px;bottom:-4px;font:700 9px/1 "Pixelify Sans",sans-serif;font-style:normal;color:#ffe9b0;background:#000c;border:1px solid #5a4a6e;border-radius:3px;padding:1px 2px;letter-spacing:-.5px}
+.sicon i{position:absolute;right:-3px;bottom:-4px;font:700 9px/1 Digits,"Pixelify Sans",sans-serif;font-style:normal;color:#ffe9b0;background:#000c;border:1px solid #5a4a6e;border-radius:3px;padding:1px 2px;letter-spacing:-.5px}
 .sp:not(.empty){display:flex;align-items:center;gap:6px;text-align:left;padding:4px 5px}
 .sp .sicon .ico{width:28px;height:28px}
 .sptx{min-width:0;display:block}
@@ -286,20 +286,34 @@ header h1{white-space:nowrap}
 #roomName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fr .nm .af{overflow:hidden;text-overflow:ellipsis}
 
-/* Talents */
-.card.tal{max-width:420px;width:100%;text-align:left}
-.card.tal h2{text-align:center}
-.tpts{text-align:center;margin-bottom:6px;color:var(--dim)}
-.tpts b{color:var(--gold);font-size:20px}
-.tier h3{color:var(--gold);font-size:14px;margin:10px 0 4px}
-.tier.locked h3{color:var(--dim)}
-.trow{font:inherit;color:var(--ink);width:100%;display:grid;grid-template-columns:1fr auto;min-height:48px;padding:6px 10px;margin-top:5px;text-align:left;background:var(--panel);border:2px solid var(--edge);border-radius:8px;cursor:pointer}
-.trow .tn{font-size:15px}
-.trow .tr{font:18px "Jersey 10",monospace;color:var(--dim)}
-.trow small{grid-column:span 2;font-size:11px;color:#b9aecb}
-.trow.has{border-color:#5ee08a88}.trow.has .tr{color:#5ee08a}
-.trow.no{opacity:.55}
-.tier.locked .trow{opacity:.35}
+/* Talents: a WoW-style tree. Rows are tiers (points needed on the left), three columns of 60 px talent icons. */
+.card.tal{max-width:420px;width:100%}
+.tpts{text-align:center;margin-bottom:8px;color:var(--dim)}
+.tpts b{color:var(--gold);font:26px "Jersey 10",monospace}
+.ttree{display:grid;grid-template-columns:22px repeat(3,64px);grid-auto-rows:78px;justify-content:center;column-gap:22px;padding:10px 8px 4px;margin:0 auto;background:radial-gradient(ellipse at 50% 30%,#2a2140,#14101e 75%);border:2px solid var(--edge);border-radius:10px;position:relative}
+.tlabel{grid-column:1;align-self:center;font:18px "Jersey 10",monospace;color:#5a4e6a}
+.tlabel.open{color:var(--gold)}
+.tnode{position:relative;width:60px;height:60px;padding:0;align-self:start;justify-self:center;background:#0c0a12;border:3px solid #3a3048;border-radius:8px;cursor:pointer;z-index:1}
+.tnode .icof{width:100%;height:100%;border:0;background:none;box-shadow:none}
+.tnode .icof .ico{width:42px;height:42px}
+.tnode i{position:absolute;right:-8px;bottom:-9px;font:14px/1 "Jersey 10",monospace;font-style:normal;color:#9a8fae;background:#0c0a12;border:2px solid #3a3048;border-radius:5px;padding:2px 4px}
+.tnode.no{filter:grayscale(1) brightness(.55)}
+.tnode.can{border-color:#3fbf5f;box-shadow:0 0 8px #3fbf5f66}
+.tnode.can i,.tnode.part i{color:#5ee08a;border-color:#3fbf5f}
+.tnode.part{border-color:#3fbf5f}
+.tnode.max{border-color:var(--gold);box-shadow:0 0 8px #f2a54155}
+.tnode.max i{color:#ffd890;border-color:var(--gold)}
+.tnode.picked{outline:2px solid #fff;outline-offset:3px}
+/* Prerequisite arrow: from under one talent down to the next. */
+.tarrow{justify-self:center;width:6px;margin:64px 0 86px;background:#3a3048;position:relative;z-index:0}
+.tarrow::after{content:'';position:absolute;left:-6px;bottom:-8px;border:9px solid transparent;border-top-color:#3a3048;border-bottom:0}
+.tarrow.met{background:var(--gold)}.tarrow.met::after{border-top-color:var(--gold)}
+.tinfo{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;margin-top:10px;padding:8px 10px;background:var(--panel);border:2px solid var(--edge);border-radius:8px;text-align:left}
+.tinfo b{color:var(--gold)}
+.tinfo .tr{font:18px "Jersey 10",monospace;color:var(--dim);justify-self:end}
+.tinfo small{grid-column:span 2;color:#b9aecb;font-size:12px}
+.tinfo .btn{grid-column:span 2;margin-top:6px}
+.tinfo .btn:disabled{background:#3a3048;color:#9a8fae;box-shadow:none;cursor:default}
 
 /* Spellbook bar: four to a row, icon over name. */
 .bbar .bslot{flex-direction:column;justify-content:center;gap:2px;text-align:center;font-size:11px;padding:4px 2px;min-width:0}
