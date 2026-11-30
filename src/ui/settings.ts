@@ -15,13 +15,14 @@ export function openSettings(onDone: () => void) {
   const render = () => {
     const token = getToken();
     ov.innerHTML = `<div class="card settings"><h2>Settings</h2>
-      <h3>Characters</h3>
+      <h3 class="shead">Character</h3>
       <div class="btns">
         <button class="btn alt" id="newchar">New character</button>
         <button class="btn alt" id="selchar">Select character</button>
         <button class="btn danger" id="delchar">Delete character</button>
       </div>
-      <h3>Save to GitHub</h3>
+      <hr class="srule">
+      <h3 class="shead">GitHub</h3>
       ${token ? `<p>Linked to GitHub.</p>
         <p class="hint">Last saved: ${when(lastPushedAt())}</p>
         <div class="btns">

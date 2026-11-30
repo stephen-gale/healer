@@ -175,9 +175,9 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
 - (No longer shown on the Character screen.) "Feel" uses a score: healing × (½ + ¼ mana + ¼ regen) × (0.8 + 0.2 haste): under 0.9 hard, under 1.15 medium,
   under 1.6 easy, otherwise very easy. Gear for a lower level counts for less as you level (its points stay, your base
   grows).
-- **Drops** (`src/engine/loot.ts`): every enemy other than a boss has an 8% chance of a grey, white or green (40%,
-  35%, 25%), in a random slot. A boss always drops one item: a piece of its dungeon's **set** (35%, random slot, purple)
-  or a random green. **Vaelith** is the first boss with a named drop, the **legendary** staff **Fallen Star** (20% a
+- **Drops** (`src/engine/loot.ts`): every enemy other than a boss has an 8% chance of a grey, white, green or blue (40%,
+  33%, 24%, 3% blue), in a random slot. A boss always drops one item: a piece of its dungeon's **set** (a third of kills, random slot, purple)
+  or a standalone blue (40% of kills) or green (27%). **Vaelith** is the first boss with a named drop, the **legendary** staff **Fallen Star** (20% a
   kill, before the set roll). No other legendaries or standalone epics drop yet (the next dungeon brings more). **Drop level** = your level, held within the
   dungeon's bracket (so out-levelled dungeons drop their own level of gear). Drops are rolled by the engine from the
   fight's seed.

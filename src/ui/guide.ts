@@ -3,7 +3,7 @@
 import { DUNGEONS } from '../data/content';
 import { SETS, SLOTS, SLOT_INFO, UNIQUES, itemLevel, setForDungeon, uniqueItem } from '../data/items';
 import { statsLine } from './character';
-import { EPIC_CHANCE, MOB_DROP_CHANCE, MOB_ODDS, SET_CHANCE } from '../engine/loot';
+import { BLUE_CHANCE, EPIC_CHANCE, MOB_DROP_CHANCE, MOB_ODDS, SET_CHANCE } from '../engine/loot';
 import { power, scaleRoom } from '../engine/scaling';
 import type { DungeonDef, EnemyDef, RoomDef } from '../engine/types';
 import { DUNGEON_ICON, iconSvg, itemIcon } from './icons';
@@ -53,8 +53,8 @@ function enemies(room: RoomDef, seen: Set<string>) {
 function drops(d: DungeonDef, room: RoomDef): string {
   const [lo, hi] = [d.minLevel, d.maxLevel];
   if (!room.boss) {
-    const names = ['Grey', 'White', 'Green'];
-    return `<div class="gdrop"><b>Drops</b> ${pct(MOB_DROP_CHANCE)} a kill: ${names.map((n, k) => `<span class="r-${['poor', 'common', 'uncommon'][k]}">${n} ${pct(MOB_DROP_CHANCE * MOB_ODDS[k])}</span>`).join(' · ')}</div>`;
+    const names = ['Grey', 'White', 'Green', 'Blue'];
+    return `<div class="gdrop"><b>Drops</b> ${pct(MOB_DROP_CHANCE)} a kill: ${names.map((n, k) => `<span class="r-${['poor', 'common', 'uncommon', 'rare'][k]}">${n} ${pct(MOB_DROP_CHANCE * MOB_ODDS[k])}</span>`).join(' · ')}</div>`;
   }
   const epic = room.epic ? EPIC_CHANCE : 0;
   const set = setForDungeon(d.id);
@@ -74,7 +74,9 @@ function drops(d: DungeonDef, room: RoomDef): string {
     }
     rows.push(`<div class="gbon">${s.bonuses.map(b => `(${b.pieces}) ${esc(b.text)}`).join('<br>')}</div>`);
   }
-  rows.push(`<div class="gitem">${itemIcon({ slot: 'chest', rarity: 'uncommon' })}<span><b class="r-uncommon">A random green</b><small>Any slot · ilvl ${rng([lo, hi])}</small></span><em>${pct(1 - epic - setP)}</em></div>`);
+  const rest = 1 - epic - setP;
+  rows.push(`<div class="gitem">${itemIcon({ slot: 'hands', rarity: 'rare' })}<span><b class="r-rare">A random blue</b><small>Any slot · ilvl ${rng([lo + 9, hi + 9])}</small></span><em>${pct(rest * BLUE_CHANCE)}</em></div>`);
+  rows.push(`<div class="gitem">${itemIcon({ slot: 'chest', rarity: 'uncommon' })}<span><b class="r-uncommon">A random green</b><small>Any slot · ilvl ${rng([lo, hi])}</small></span><em>${pct(rest * (1 - BLUE_CHANCE))}</em></div>`);
   return `<div class="gdrop"><b>Drops</b> one item a kill</div>${rows.join('')}`;
 }
 

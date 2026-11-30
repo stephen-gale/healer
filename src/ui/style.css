@@ -441,3 +441,7 @@ header h1{white-space:nowrap}
 .mbox p{color:#d8ccb6;font-size:14px}
 .mbtns{display:flex;gap:10px;justify-content:center;margin-top:12px}
 .mbtns .btn{min-width:100px;min-height:48px}
+
+/* Settings sections. */
+.srule{border:0;border-top:2px solid var(--edge);margin:18px 0 6px}
+.settings .shead{color:var(--gold);font-size:18px;margin:8px 0 6px}

@@ -65,8 +65,12 @@ describe('attributes', () => {
     };
     const den = seen(DUNGEONS[0], 200);
     expect(den).toHaveLength(200);
-    // Set pieces show as epic; everything else a boss drops is a standalone green.
-    expect(new Set(den.map(i => i.rarity))).toEqual(new Set(['uncommon', 'epic']));
+    // Set pieces show as epic (about one kill in three); the rest are standalone blues (common) and greens.
+    expect(new Set(den.map(i => i.rarity))).toEqual(new Set(['uncommon', 'rare', 'epic']));
+    const share = (r: string) => den.filter(i => i.rarity === r).length / den.length;
+    expect(share('epic')).toBeGreaterThan(0.25); expect(share('epic')).toBeLessThan(0.42);
+    expect(share('rare')).toBeGreaterThan(0.3);
+    expect(den.filter(i => i.rarity === 'rare').every(i => !i.set)).toBe(true);
     expect(den.filter(i => i.rarity === 'epic').every(i => i.set === 'den')).toBe(true);
     const sanctum = seen(DUNGEONS.find(d => d.id === 'sanctum')!, 200);
     const staffs = sanctum.filter(i => i.unique);
@@ -75,9 +79,13 @@ describe('attributes', () => {
     expect(sanctum.filter(i => i.set).every(i => i.set === 'starward' && i.rarity === 'epic')).toBe(true);
     // No standalone epics or legendaries anywhere else.
     for (const d of DUNGEONS) expect(d.endgame ? true : seen(d, 60).every(i => !i.unique && (i.rarity !== 'epic' || !!i.set))).toBe(true);
-    // Mobs: greys, whites and greens only.
+    // Mobs: greys, whites and greens, and a blue only rarely.
     const s = createCombat(DUNGEONS[0].rooms[0], ['lesserHeal'], 1, { party: 1, room: 1, lootLevel: 1, lootSet: 'den' });
-    for (let k = 0; k < 400; k++) { const item = rollDrop(s, false); if (item) expect(['poor', 'common', 'uncommon']).toContain(item.rarity); }
+    const mob: string[] = [];
+    for (let k = 0; k < 20000; k++) { const item = rollDrop(s, false); if (item) mob.push(item.rarity); }
+    expect(mob.every(r => ['poor', 'common', 'uncommon', 'rare'].includes(r))).toBe(true);
+    const blues = mob.filter(r => r === 'rare').length / mob.length;
+    expect(blues).toBeGreaterThan(0.01); expect(blues).toBeLessThan(0.06);
   });
   it('every dungeon has a six-piece set, shown as epic but as strong as blues (a little more); saved items keep set and epic', () => {
     for (const d of DUNGEONS) {

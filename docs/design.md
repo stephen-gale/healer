@@ -64,6 +64,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-30 | Character attributes show what they give, as real numbers (regen per second, max mana, healing and cast time as what gear adds against wearing nothing, crit chance), under the attribute name, with the gear points beside it. No more percentages against a green set. |
 | 2026-11-30 | **Enchanting** profession (Home tile): Disenchant replaces Discard, giving Dust or Essence by rarity (greys/whites/greens mostly Dust, greens/blues Essence, epics/legendaries the best Essence); skill 1–50 from disenchanting and enchanting; new enchants every 5 levels, each adding stats to a slot's item; higher enchants need better reagents, not more. Reagents tab after Bank. |
 | 2026-11-30 | Achievement points: 10 each, total at the top of the page (no maximum shown). Enchanting achievements. Settings: New character (fresh level 1), Select character (list with level and points), Delete character (red, with an Are you sure? Yes/No). |
+| 2026-11-30 | Standalone blues are back: rare from mobs (3% of their drops), common from bosses (40% of kills). Set pieces (the epics) about one kill in three. Settings has a Character section, a rule, then a GitHub section. |
 
 ## Spells: modelled on the WoW Priest
 

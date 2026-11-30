@@ -9,10 +9,14 @@ import type { CombatState, Item, Rarity } from './types';
 export const MOB_DROP_CHANCE = 0.08;
 
 /** Rarity odds, in RARITIES order: poor, common, uncommon, rare, epic, legendary. */
-export const MOB_ODDS = [0.4, 0.35, 0.25, 0, 0, 0];
-/** A boss's drop: its named epic (only Vaelith has one so far), else a piece of the dungeon's blue set, else a green. */
+/** A mob's drop: grey, white, green, and now and then a blue. */
+export const MOB_ODDS = [0.4, 0.33, 0.24, 0.03, 0, 0];
+/** A boss's drop: its named item (only Vaelith has one so far), else a piece of the dungeon's set (an epic, about one
+ * kill in three), else a standalone blue (40% of kills) or a green. */
 export const EPIC_CHANCE = 0.2;
-export const SET_CHANCE = 0.35;
+export const SET_CHANCE = 1 / 3;
+/** Of the rest, how often a boss drops a standalone blue (else a green). */
+export const BLUE_CHANCE = 0.6;
 
 function pickRarity(s: CombatState, odds: number[]): Rarity {
   let r = roll(s), i = 0;
@@ -32,12 +36,13 @@ export function makeItem(s: CombatState, rarity: Rarity): Item {
 const newId = (s: CombatState) => `${s.lootLevel}-${Math.floor(roll(s) * 2 ** 32).toString(36)}`;
 
 /** Roll for a drop when an enemy dies. Only call on a state you own (a clone). Mobs sometimes drop greys, whites or
- * greens; a boss always drops something: its epic (if it has one), a piece of the dungeon's blue set, or a green. */
+ * greens (blues now and then); a boss always drops something: its named item (if it has one), a piece of the
+ * dungeon's set, a blue or a green. */
 export function rollDrop(s: CombatState, boss: boolean): Item | null {
   if (!s.lootLevel) return null;
   if (!boss) return roll(s) < MOB_DROP_CHANCE ? makeItem(s, pickRarity(s, MOB_ODDS)) : null;
   if (s.room.epic && roll(s) < EPIC_CHANCE) return uniqueItem(s.room.epic, s.lootLevel, newId(s));
   const set = s.lootSet && setForDungeon(s.lootSet);
   if (set && roll(s) < SET_CHANCE) return setItem(set, SLOTS[Math.floor(roll(s) * SLOTS.length)], s.lootLevel, newId(s));
-  return makeItem(s, 'uncommon');
+  return makeItem(s, roll(s) < BLUE_CHANCE ? 'rare' : 'uncommon');
 }
