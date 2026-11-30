@@ -9,7 +9,7 @@ import { combatMods, knownSpells } from '../data/talents';
 import { drawDoll } from './sprites';
 import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, emptyEquipped, gearAttrs, itemLevel, SETS, SET_IDS, setCounts, type Equipped } from '../data/items';
 import { type Profile, equip, fromBank, toBank, unequip } from '../data/profile';
-import { disenchant } from '../data/enchanting';
+import { FUSE, breakDown, breaksInto, disenchant, fuse, fusesInto } from '../data/enchanting';
 import { REAGENTS, REAGENT_IDS, enchantById, type ReagentId } from '../data/enchants';
 import type { Attr, Item, Slot } from '../engine/types';
 
@@ -49,10 +49,16 @@ function setPanel(equipped: Equipped) {
 }
 
 /** The Reagents tab: Dust and Essence you have, with counts. */
-function reagentList(p: Profile) {
+/** Reagents; tap one to fuse 5 into the next quality or break 1 into 5 of the one below. */
+function reagentList(p: Profile, open: ReagentId | null) {
   const have = REAGENT_IDS.filter(id => p.reagents[id]);
-  return have.length ? have.map(id => `<div class="irow reag">${reagentIcon(id)}<span class="itx"><span class="item r-${REAGENTS[id].rarity}">${REAGENTS[id].name}</span>
-    <small>${REAGENTS[id].kind === 'dust' ? 'Dust' : 'Essence'}</small></span><b class="rcount">${p.reagents[id]}</b></div>`).join('')
+  const actions = (id: ReagentId) => {
+    const up = fusesInto(id), down = breaksInto(id);
+    return `<div class="bactions">${up ? `<button class="btn main small" id="rfuse"${(p.reagents[id] ?? 0) < FUSE ? ' disabled' : ''}>Fuse ${FUSE} → 1</button>` : ''}${
+      down ? `<button class="btn alt small" id="rbreak">Break 1 → ${FUSE}</button>` : ''}</div>`;
+  };
+  return have.length ? have.map(id => `<button class="irow reag${open === id ? ' held' : ''}" data-reag="${id}">${reagentIcon(id)}<span class="itx"><span class="item r-${REAGENTS[id].rarity}">${REAGENTS[id].name}</span>
+    <small>${REAGENTS[id].kind === 'dust' ? 'Dust' : 'Essence'}</small></span><b class="rcount">${p.reagents[id]}</b></button>${open === id ? actions(id) : ''}`).join('')
     : '<p class="hint">Disenchant items to get Dust and Essence.</p>';
 }
 
@@ -74,6 +80,8 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
   let picked: Picked = null;
   /** Which tab shows below the attributes: the bag or the bank. */
   let tab: 'bag' | 'bank' | 'reagents' = 'bag';
+  /** The reagent tapped in the Reagents tab. */
+  let reag: ReagentId | null = null;
 
   const render = () => {
     const p = get();
@@ -127,7 +135,7 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
       <h3>Attributes</h3>
       <div class="gear"><div class="attrs">${attrs}</div>${setPanel(p.equipped)}${note ? `<small>${note}</small>` : ''}</div>
       <div class="itabs" role="tablist"><button class="itab${tab === 'bag' ? ' on' : ''}" data-tab="bag" role="tab">Bag (${p.bag.length})</button><button class="itab${tab === 'bank' ? ' on' : ''}" data-tab="bank" role="tab">Bank (${p.bank.length})</button><button class="itab${tab === 'reagents' ? ' on' : ''}" data-tab="reagents" role="tab">Reagents</button></div>
-      <div class="ilist">${tab === 'bag' ? bag : tab === 'bank' ? list(p.bank, 'bank') : reagentList(p)}</div>
+      <div class="ilist">${tab === 'bag' ? bag : tab === 'bank' ? list(p.bank, 'bank') : reagentList(p, reag)}</div>
       <div class="btns"><button class="btn main withico" id="idone">${iconSvg('tick')}<span class="lbl">Done</span></button></div></div>`;
     ov.hidden = false;
     addTopBack('#idone');
@@ -142,6 +150,11 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
     ov.querySelectorAll<HTMLButtonElement>('.dslot[data-slot]').forEach(el => el.addEventListener('click', () => {
       const s = el.dataset.slot as Slot;
       picked = picked?.from === 'worn' && picked.slot === s || !get().equipped[s] ? null : { from: 'worn', slot: s };
+      render();
+    }));
+    ov.querySelectorAll<HTMLButtonElement>('.irow[data-reag]').forEach(el => el.addEventListener('click', () => {
+      const id = el.dataset.reag as ReagentId;
+      reag = reag === id ? null : id;
       render();
     }));
     ov.querySelectorAll<HTMLButtonElement>('.irow[data-id]').forEach(el => el.addEventListener('click', () => {
@@ -165,6 +178,18 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
       }
       picked = null; render();
     });
+    // Fuse or break the tapped reagent, with a toast of what you got.
+    const convert = (fn: typeof fuse, to: ReagentId | null, n: number) => {
+      if (!reag || !to) return;
+      const after = fn(get(), reag);
+      if (after === get()) return;
+      set(after);
+      banner(`<div class="detoast"><small>${fn === fuse ? 'Fused' : 'Broke down'}</small><div class="derow">${reagentIcon(to)}<b>${n}×</b><span>${esc(REAGENTS[to].name)}</span></div></div>`);
+      if (!get().reagents[reag]) reag = null;
+      render();
+    };
+    on('rfuse', () => reag && convert(fuse, fusesInto(reag), 1));
+    on('rbreak', () => reag && convert(breakDown, breaksInto(reag), FUSE));
     on('iunequip', () => { if (picked?.from === 'worn') set(unequip(get(), picked.slot)); picked = null; render(); });
     on('idone', () => { ov.hidden = true; onDone(); });
   };

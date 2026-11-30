@@ -221,6 +221,9 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
   - The Enchanting tile gets a red dot when new enchants unlock, or when an enchant you know (with a worn item to put it
     on) becomes affordable since you last opened Enchanting (`marks.reagents` keeps what you had then).
   - Disenchanting shows a toast listing each reagent made, with its icon.
+  - **Fuse and break** (tap a reagent in the Reagents tab): 5 of one make 1 of the next quality of the same kind
+    (Faint → Shimmering → Radiant Dust; Lesser → Greater → Prismatic Essence), and 1 breaks into 5 of the one below.
+    Neither raises your skill.
 - **Red dots** on Home tiles (`src/data/discovery.ts`): Character (an item you haven't looked at), Talents (a point to
   spend), Achievements (a new one), Spellbook (a new spell or rank), Guide (a new enemy). Opening the page clears it.
 - **Achievements** (`src/data/achievements.ts`, from Home): Defeated each boss, Full Uncommon gear (green or better in

@@ -3,7 +3,7 @@
 // gives: greys, whites and greens mostly Dust, greens and blues Essence, epics and legendaries Prismatic Essence.
 import { next } from '../engine/rng';
 import type { Item, Rarity } from '../engine/types';
-import { ENCHANTS, REAGENT_IDS, type EnchantDef, type ReagentId } from './enchants';
+import { ENCHANTS, REAGENTS, REAGENT_IDS, type EnchantDef, type ReagentId } from './enchants';
 import type { Profile } from './profile';
 import { SLOTS } from './items';
 
@@ -52,6 +52,23 @@ export function disenchant(p: Profile, id: string): { profile: Profile; got: Rea
   const got = disenchantYield(item);
   const after = { ...p, bag: p.bag.filter(i => i.id !== id), bank: p.bank.filter(i => i.id !== id), reagents: addReagents(p.reagents, got) };
   return { profile: skillUp({ ...after, disenchanted: p.disenchanted + 1 }), got };
+}
+
+/** Fusing and breaking: 5 of one reagent make 1 of the next quality up (same kind), and 1 breaks into 5 of the one below. */
+export const FUSE = 5;
+const tierOf = (id: ReagentId, step: 1 | -1) =>
+  REAGENT_IDS.find(x => REAGENTS[x].kind === REAGENTS[id].kind && REAGENTS[x].tier === REAGENTS[id].tier + step) ?? null;
+export const fusesInto = (id: ReagentId) => tierOf(id, 1);
+export const breaksInto = (id: ReagentId) => tierOf(id, -1);
+export function fuse(p: Profile, id: ReagentId): Profile {
+  const to = fusesInto(id);
+  if (!to || (p.reagents[id] ?? 0) < FUSE) return p;
+  return { ...p, reagents: addReagents(p.reagents, { [id]: -FUSE, [to]: 1 }) };
+}
+export function breakDown(p: Profile, id: ReagentId): Profile {
+  const to = breaksInto(id);
+  if (!to || (p.reagents[id] ?? 0) < 1) return p;
+  return { ...p, reagents: addReagents(p.reagents, { [id]: -1, [to]: FUSE }) };
 }
 
 export const enchantsKnown = (skill: number) => ENCHANTS.filter(e => e.level <= skill);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_ENCHANTING, applyEnchant, disenchant, disenchantYield, enchantsKnown, nextEnchants } from './enchanting';
+import { breakDown, breaksInto, fuse, fusesInto } from './enchanting';
 import { ENCHANTS, REAGENTS, type ReagentId } from './enchants';
 import { addLoot, parseProfile } from './profile';
 import { gearAttrs, readItem, startingGear } from './items';
@@ -66,5 +67,14 @@ describe('enchanting', () => {
     expect(applyEnchant({ ...p, reagents: {} }, 'robeInt1', robe.id)).toEqual({ ...p, reagents: {} });
     expect(applyEnchant({ ...p, reagents: { faintDust: 9, lesserEssence: 9 } }, 'robeSp1', robe.id).equipped.chest!.enchant).toBe('robeInt1');
     expect(parseProfile(JSON.stringify(p)).reagents).toEqual({ faintDust: 2 });
+  });
+  it('fuses 5 into the next quality and breaks 1 into 5 of the one below, within dust or essence', () => {
+    const p = { ...parseProfile(null), reagents: { faintDust: 7, prismaticEssence: 1 } };
+    expect(fuse(p, 'faintDust').reagents).toMatchObject({ faintDust: 2, shimmerDust: 1 });
+    expect(fuse(fuse(p, 'faintDust'), 'faintDust')).toEqual(fuse(p, 'faintDust'));   // only 2 left: no change
+    expect(fuse(p, 'prismaticEssence')).toBe(p);                                       // top quality
+    expect(breakDown(p, 'prismaticEssence').reagents).toMatchObject({ prismaticEssence: 0, greaterEssence: 5 });
+    expect(breakDown(p, 'faintDust')).toBe(p);                                         // lowest quality
+    expect([fusesInto('radiantDust'), breaksInto('lesserEssence'), fusesInto('lesserEssence')]).toEqual([null, null, 'greaterEssence']);
   });
 });

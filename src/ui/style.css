@@ -404,7 +404,7 @@ header h1{white-space:nowrap}
 
 /* Enchants on items, and the Reagents tab. */
 .ench{color:#c88aff;white-space:nowrap}
-.irow.reag{cursor:default;grid-template-columns:auto 1fr auto}
+.irow.reag{grid-template-columns:auto 1fr auto;width:100%;text-align:left}
 .rcount{font:24px "Jersey 10",monospace;color:#f0e4cc}
 .itabs{grid-template-columns:1fr 1fr 1fr}
 .itab{font-size:15px}
