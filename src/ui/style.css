@@ -471,3 +471,5 @@ header h1{white-space:nowrap}
 /* TEST: the 3D view's canvas sits under the pixel canvas, which then only draws floating text. */
 .gl3d{position:absolute;top:0;left:0;width:100%;aspect-ratio:240/150;display:block}
 #cv{position:relative}
+/* TEST: 3D icons are pictures in the same frames. */
+img.ico3d{display:block;image-rendering:auto;object-fit:contain}

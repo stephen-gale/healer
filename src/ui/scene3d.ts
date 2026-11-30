@@ -16,14 +16,14 @@ import { PARTY_POS, W, H, enemyPos, type Fx } from './scene';
 /** The pixel scene's coordinates (feet, 240 × 150) on the 3D floor. */
 const at = ([x, y]: [number, number]) => new Vector3((x - 129) / 19, 0, (y - 110) / 8);
 /** Everyone is drawn a bit bigger than the spacing alone would give. */
-const SIZE = 1.35;
+export const SIZE = 1.35;
 
 // Shared geometry: everything is boxes, cones, cylinders and spheres.
-const BOX = new BoxGeometry(1, 1, 1), SPHERE = new SphereGeometry(1, 16, 12), CONE = new ConeGeometry(1, 1, 12);
-const CYL = new CylinderGeometry(1, 1, 1, 12), RING = new TorusGeometry(0.55, 0.05, 8, 32);
+export const BOX = new BoxGeometry(1, 1, 1), SPHERE = new SphereGeometry(1, 16, 12), CONE = new ConeGeometry(1, 1, 12);
+export const CYL = new CylinderGeometry(1, 1, 1, 12), RING = new TorusGeometry(0.55, 0.05, 8, 32);
 
-const mat = (c: string, rough = 0.85, metal = 0) => new MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, transparent: true });
-function part(g: Object3D, geo: BufferGeometry, m: Material, [x, y, z]: number[], [sx, sy, sz]: number[], shadow = true) {
+export const mat = (c: string, rough = 0.85, metal = 0) => new MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, transparent: true });
+export function part(g: Object3D, geo: BufferGeometry, m: Material, [x, y, z]: number[], [sx, sy, sz]: number[], shadow = true) {
   const p = new Mesh(geo, m);
   p.position.set(x, y, z); p.scale.set(sx, sy, sz);
   p.castShadow = shadow;
@@ -64,7 +64,7 @@ function humanoid(o: { skin: string; body: string; legs: string; scale?: number;
 const gearColour = (i: Item | null | undefined, plain: string) => (i ? RARITY[i.rarity].colour : plain);
 
 /** Party members, by class; the healer is dressed in what you're wearing. */
-function member(cls: string, gear: Equipped): Figure {
+export function member(cls: string, gear: Equipped): Figure {
   const extra: MeshStandardMaterial[] = [];
   const m = (c: string, r?: number, mt?: number) => { const x = mat(c, r, mt); extra.push(x); return x; };
   let f: ReturnType<typeof humanoid>, glow: Mesh | undefined;
@@ -118,7 +118,7 @@ function member(cls: string, gear: Equipped): Figure {
 
 // Enemies. Every kind has its own shape, coloured from its pixel sprite's palette.
 type Built = Omit<Figure, 'key' | 'hp'> & { top: number };
-const glowM = (c: string) => new MeshBasicMaterial({ color: c });
+export const glowM = (c: string) => new MeshBasicMaterial({ color: c });
 
 /** A four-legged beast facing +z. */
 function beast(o: { fur: string; dark: string; eyes: string; scale: number; spikes?: string }): Built {
@@ -235,7 +235,7 @@ const crown = (body: Object3D, m: Material, y = 1.32, n = 5) => {
   for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2; part(body, CONE, m, [Math.cos(a) * 0.13, y, Math.sin(a) * 0.13], [0.04, 0.14, 0.04], false); }
 };
 
-function build(kind: string): Built {
+export function build(kind: string): Built {
   const P = (ENEMY_SPRITES[kind as keyof typeof ENEMY_SPRITES]?.pal ?? {}) as Record<string, string>;
   switch (kind) {
     case 'goblin': return person({ skin: P.g, body: P.c, legs: P.m, scale: 0.8, eyes: P.e }, (f, m) => {

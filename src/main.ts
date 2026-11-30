@@ -27,6 +27,8 @@ import { applyBundle, isNewer, markSaved, onSync, pullBundle } from './data/clou
 import { getToken } from './data/github';
 import { openSettings } from './ui/settings';
 import { use3d } from './ui/prefs';
+import { setIcons3d } from './ui/icons';
+import { setDoll3d } from './ui/character';
 import { levelFromXp } from './data/levels';
 import { clearRunSave, loadRunSave, saveRun } from './data/runSave';
 import type { CombatState, GameEvent } from './engine/types';
@@ -39,6 +41,13 @@ import { H, W, drawScene, fxFromEvents, newFx } from './ui/scene';
 const canvas = document.querySelector<HTMLCanvasElement>('#cv')!;
 canvas.width = W; canvas.height = H;
 const cx = canvas.getContext('2d')!;
+/** TEST: switch the icons and paper doll to 3D (or back to pixels). */
+async function load3dIcons() {
+  const m = await import('./ui/icons3d');
+  const h = m.makeIcons3d();
+  setIcons3d(h); setDoll3d(h.doll);
+}
+function unload3dIcons() { setIcons3d(null); setDoll3d(null); }
 /** TEST: the 3D view, loaded the first time it's needed. */
 let view: import('./ui/scene3d').View3d | null = null, viewLoading = false;
 
@@ -302,7 +311,7 @@ function home() {
     ...(profile.disenchanted > 0 ? [{ id: 'enchanting', label: 'Enchanting', icon: 'enchant', onGo: enchanting, kind: 'tile' as const, dot: dots.ench }] : []),
     { id: 'achievements', label: 'Achievements', icon: 'trophy', onGo: achievementsPage, kind: 'tile', dot: dots.achievements },
     { id: 'stats', label: 'Stats', onGo: stats, kind: 'tile' },
-    { id: 'settings', label: 'Settings', onGo: () => openSettings(home, buildLine), kind: 'tile' },
+    { id: 'settings', label: 'Settings', onGo: () => openSettings(home, buildLine, on => (on ? load3dIcons() : Promise.resolve(unload3dIcons()))), kind: 'tile' },
   ], 'home');
 }
 
@@ -464,6 +473,7 @@ function toast(text: string) {
 }
 
 // Coming back after the phone unloaded the game: carry on exactly where the run was.
+function start() {
 const saved = loadRunSave();
 if (saved?.combat) {
   run = saved.run;
@@ -479,6 +489,9 @@ if (saved?.combat) {
   ]);
 } else home();
 requestAnimationFrame(loop);
+}
+// TEST: with the 3D view on, load the 3D icons and paper doll before the first screen.
+if (use3d()) void load3dIcons().then(start, start); else start();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && import.meta.env.PROD) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

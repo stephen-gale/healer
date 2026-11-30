@@ -7,6 +7,10 @@ import { power } from '../engine/scaling';
 import { ROOMS } from '../data/content';
 import { combatMods, knownSpells } from '../data/talents';
 import { drawDoll } from './sprites';
+
+/** TEST: with the 3D view on, the paper doll is a turning 3D figure (src/ui/icons3d.ts). */
+let dollIn3d: ((c: HTMLCanvasElement, gear: Equipped) => void) | null = null;
+export const setDoll3d = (f: typeof dollIn3d) => { dollIn3d = f; };
 import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, emptyEquipped, gearAttrs, itemLevel, SETS, SET_IDS, setCounts, type Equipped } from '../data/items';
 import { type Profile, equip, fromBank, toBank, unequip } from '../data/profile';
 import { FUSE, breakDown, breaksInto, disenchant, fuse, fusesInto } from '../data/enchanting';
@@ -139,8 +143,9 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
       <div class="btns"><button class="btn main withico" id="idone">${iconSvg('tick')}<span class="lbl">Done</span></button></div></div>`;
     ov.hidden = false;
     addTopBack('#idone');
-    const fig = ov.querySelector<HTMLCanvasElement>('.dfig')!.getContext('2d')!;
-    drawDoll(fig, Object.fromEntries(SLOTS.map(sl => [sl, p.equipped[sl]?.rarity ?? null])));
+    const dfig = ov.querySelector<HTMLCanvasElement>('.dfig')!;
+    if (dollIn3d) dollIn3d(dfig, p.equipped);
+    else drawDoll(dfig.getContext('2d')!, Object.fromEntries(SLOTS.map(sl => [sl, p.equipped[sl]?.rarity ?? null])));
 
     ov.querySelectorAll<HTMLButtonElement>('.itab').forEach(el => el.addEventListener('click', () => {
       tab = el.dataset.tab as typeof tab;

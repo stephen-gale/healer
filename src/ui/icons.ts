@@ -186,8 +186,16 @@ export const ICONS: Record<string, Icon> = {
   },
 };
 
+// TEST: with the 3D view on, icons are small 3D renders (src/ui/icons3d.ts), set here once that module has loaded.
+let in3d: import('./icons3d').Icons3d | null = null;
+export const setIcons3d = (h: typeof in3d) => { in3d = h; };
+const frameStyle = (frame?: string) => (frame ? ` style="border-color:${frame};box-shadow:inset 0 0 0 1px ${frame}55,0 0 6px ${frame}66"` : '');
+const pic = (url: string, frame?: string) => `<span class="icof"${frameStyle(frame)} aria-hidden="true"><img class="ico ico3d" src="${url}" alt=""></span>`;
+
 /** The icon as an inline SVG (one rect per run of same-coloured pixels). */
 export function iconSvg(name: string): string {
+  const url = in3d?.icon(name);
+  if (url) return pic(url);
   const icon = ICONS[name];
   return icon ? framed(icon) : '';
 }
@@ -259,6 +267,7 @@ export const DYES: Record<Rarity, { c: string; d: string; t: string }> = {
 /** An item's icon: its slot's shape dyed for its rarity, in a rarity-coloured frame. */
 export function itemIcon(item: Pick<Item, 'slot' | 'rarity'>): string {
   const dye = DYES[item.rarity], colour = RARITY[item.rarity].colour;
+  if (in3d) return pic(in3d.item(item), colour);
   return framed({ map: ITEM_MAPS[item.slot], pal: { ...dye, k: '#1a1420', w: '#7a4a22', g: colour, G: '#ffffff' } }, colour);
 }
 
@@ -273,5 +282,6 @@ const REAGENT_TINT: Record<string, { d: string; D: string }> = {
 export function reagentIcon(id: string): string {
   const t = REAGENT_TINT[id] ?? REAGENT_TINT.faintDust;
   const r = REAGENTS[id as keyof typeof REAGENTS];
+  if (in3d) return pic(in3d.reagent(id), r ? RARITY[r.rarity].colour : undefined);
   return framed({ map: id.endsWith('Dust') ? DUST_MAP : ESSENCE_MAP, pal: { ...t, W: '#ffffff' } }, r ? RARITY[r.rarity].colour : undefined);
 }

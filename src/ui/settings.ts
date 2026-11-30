@@ -9,7 +9,7 @@ import { characters, deleteCharacter, newCharacter, switchCharacter } from '../d
 const esc = (v: unknown) => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never');
 
-export function openSettings(onDone: () => void, build = '') {
+export function openSettings(onDone: () => void, build = '', on3d?: (on: boolean) => Promise<void>) {
   const ov = document.querySelector<HTMLElement>('#ov')!;
   let status = '';
 
@@ -46,7 +46,7 @@ export function openSettings(onDone: () => void, build = '') {
     ov.hidden = false;
     addTopBack('#done');
     const on = (id: string, fn: () => void) => ov.querySelector(`#${id}`)?.addEventListener('click', fn);
-    on('t3d', () => { set3d(!use3d()); render(); });
+    on('t3d', () => { set3d(!use3d()); void (on3d?.(use3d()) ?? Promise.resolve()).then(render); });
     on('done', () => { ov.hidden = true; onDone(); });
     on('link', async () => {
       const value = ov.querySelector<HTMLInputElement>('#token')!.value.trim();
