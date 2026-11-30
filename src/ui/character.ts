@@ -2,7 +2,7 @@
 // compare it with what you wear, then Equip or Discard it; tap a worn slot to take its item off. Changes save as you make them.
 import { iconSvg, itemIcon } from './icons';
 import { drawDoll } from './sprites';
-import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, gearAttrs, gearFeel, itemLevel, gearMods, gearScore, SETS, SET_IDS, setCounts, type Equipped } from '../data/items';
+import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, gearAttrs, itemLevel, gearMods, SETS, SET_IDS, setCounts, type Equipped } from '../data/items';
 import { type Profile, discard, equip, unequip } from '../data/profile';
 import type { Attr, Item, Mods, Slot } from '../engine/types';
 
@@ -83,7 +83,7 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
         <div class="dcol">${RIGHT.map(tile).join('')}</div></div>
       ${wornInfo}
       <h3>Attributes</h3>
-      <div class="gear"><div class="attrs">${attrs}</div>${setPanel(p.equipped)}<span>Difficulty: <b>${gearFeel(gearScore(mods))}</b></span>${note ? `<small>${note}</small>` : ''}</div>
+      <div class="gear"><div class="attrs">${attrs}</div>${setPanel(p.equipped)}${note ? `<small>${note}</small>` : ''}</div>
       <h3>Bag (${p.bag.length})</h3><div class="ilist">${bag}</div>
       <div class="btns"><button class="btn main withico" id="idone">${iconSvg('tick')}<span class="lbl">Done</span></button></div></div>`;
     ov.hidden = false;

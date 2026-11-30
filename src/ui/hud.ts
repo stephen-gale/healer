@@ -165,7 +165,7 @@ export function statsHtml(st: CombatStats) {
   return `<div class="stats">${rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>`;
 }
 
-export interface MenuButton { id: string; label: string; onGo: () => void; kind?: 'main' | 'alt' | 'menu'; sub?: string; icon?: string;
+export interface MenuButton { id: string; label: string; onGo: () => void; kind?: 'main' | 'alt' | 'menu' | 'tile'; sub?: string; icon?: string;
   /** Put it at the top of the screen, away from the spell bar (for leaving, so a stray spell tap can't hit it). */
   top?: boolean }
 
@@ -178,8 +178,11 @@ export function menu(html: string, buttons: MenuButton[], cls = '', guard = fals
   const ov = $('#ov');
   const html_ = (b: MenuButton) =>
     `<button class="btn ${b.kind ?? 'main'} withico" id="${b.id}">${iconSvg(b.icon ?? iconFor(b.id, b.label))}<span class="lbl">${esc(b.label)}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</span></button>`;
-  const top = buttons.filter(b => b.top), rest = buttons.filter(b => !b.top);
-  ov.innerHTML = `<div class="card ${cls}">${top.length ? `<div class="btns topbtns">${top.map(html_).join('')}</div>` : ''}${html}<div class="btns">${rest.map(html_).join('')}</div></div>`;
+  // Tiles: an icon with its label underneath, in a grid below the other buttons.
+  const tile = (b: MenuButton) => `<button class="tile" id="${b.id}">${iconSvg(b.icon ?? iconFor(b.id, b.label))}<span>${esc(b.label)}</span></button>`;
+  const top = buttons.filter(b => b.top), tiles = buttons.filter(b => b.kind === 'tile'), rest = buttons.filter(b => !b.top && b.kind !== 'tile');
+  ov.innerHTML = `<div class="card ${cls}">${top.length ? `<div class="btns topbtns">${top.map(html_).join('')}</div>` : ''}${html}<div class="btns">${rest.map(html_).join('')}</div>${
+    tiles.length ? `<div class="tiles">${tiles.map(tile).join('')}</div>` : ''}</div>`;
   ov.hidden = false;
   ov.scrollTop = 0;
   const shown = guard ? performance.now() : -Infinity;

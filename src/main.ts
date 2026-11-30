@@ -30,6 +30,7 @@ import { clearRunSave, loadRunSave, saveRun } from './data/runSave';
 import type { CombatState, GameEvent } from './engine/types';
 import { banner, buildFrames, buildSpells, esc, floatText, levelHtml, menu, overlay, overlayOpen, statsHtml, updateHud } from './ui/hud';
 import { iconSvg } from './ui/icons';
+import { guide } from './ui/guide';
 import { H, W, drawScene, fxFromEvents, newFx } from './ui/scene';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#cv')!;
@@ -250,10 +251,6 @@ function startRun(chosen?: DungeonDef) {
   startRoom();
 }
 
-const HOW_TO_PLAY = `<details class="how"><summary>How to play</summary><ul>
-  <li>Tap a party member, then a spell.</li>
-  <li>Mana comes back <b class="manaword">5× faster</b> after 4 seconds without casting.</li>
-  <li>The run ends if the whole party falls.</li></ul></details>`;
 
 function home() {
   combat = null;
@@ -267,15 +264,17 @@ function home() {
   menu(`<h2 class="title">Dungeon Healer</h2>
     ${levelHtml(profile.xp)}`, [
     { id: 'start', label: last ? 'Run again' : 'Start run', sub: `${d.name} · levels ${d.minLevel}–${d.maxLevel}`, onGo: () => startRun(), kind: 'menu' },
-    ...(choices.length > 1 ? [{ id: 'select', label: 'Dungeon select', onGo: dungeonSelect, kind: 'menu' as const }] : []),
-    { id: 'inv', label: 'Character', onGo: () => character(levelFromXp(profile.xp).level, home), kind: 'menu' },
-    { id: 'book', label: 'Spellbook', onGo: () => spellbook(levelFromXp(profile.xp).level, home), kind: 'menu' },
-    { id: 'talents', label: 'Talents', onGo: talents, kind: 'menu' },
-    { id: 'achievements', label: 'Achievements', icon: 'trophy', onGo: achievementsPage, kind: 'menu' },
-    { id: 'stats', label: 'Stats', onGo: stats, kind: 'menu' },
-    { id: 'settings', label: 'Settings', onGo: () => openSettings(home), kind: 'alt' },
+    // Everything else as a grid of icon tiles.
+    ...(choices.length > 1 ? [{ id: 'select', label: 'Dungeons', onGo: dungeonSelect, kind: 'tile' as const }] : []),
+    { id: 'inv', label: 'Character', onGo: () => character(levelFromXp(profile.xp).level, home), kind: 'tile' },
+    { id: 'book', label: 'Spellbook', onGo: () => spellbook(levelFromXp(profile.xp).level, home), kind: 'tile' },
+    { id: 'talents', label: 'Talents', onGo: talents, kind: 'tile' },
+    { id: 'guide', label: 'Guide', icon: 'scroll', onGo: () => guide(home, levelFromXp(profile.xp).level), kind: 'tile' },
+    { id: 'achievements', label: 'Achievements', icon: 'trophy', onGo: achievementsPage, kind: 'tile' },
+    { id: 'stats', label: 'Stats', onGo: stats, kind: 'tile' },
+    { id: 'settings', label: 'Settings', onGo: () => openSettings(home), kind: 'tile' },
   ], 'home');
-  document.querySelector('#ov .card')!.insertAdjacentHTML('beforeend', `${HOW_TO_PLAY}<span id="built">${buildLine}</span>`);
+  document.querySelector('#ov .card')!.insertAdjacentHTML('beforeend', `<span id="built">${buildLine}</span>`);
 }
 
 /** Choose any dungeon open to you. */

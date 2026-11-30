@@ -120,10 +120,6 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .levelup{color:#2a1606;background:var(--gold);border-radius:8px;padding:6px 10px;margin:10px auto 0;max-width:280px;font-weight:700;animation:pop .5s ease-out}
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
 .home .lvl{margin:14px auto 18px}
-.how{margin:18px auto 0;max-width:340px;text-align:left;color:#d8ccb6;font-size:14px}
-.how summary{cursor:pointer;color:var(--gold);text-align:center;list-style:none;min-height:32px}
-.how summary::-webkit-details-marker{display:none}
-.how ul{padding-left:18px;margin:6px 0 0}
 .soon{display:inline-block;margin:14px 0 18px;padding:8px 16px;border:2px dashed var(--edge);border-radius:10px;color:var(--gold);font-size:20px}
 .stats.big{font-size:18px;gap:8px 18px;max-width:280px;margin:18px auto 22px}
 /* Centred when it fits, top-aligned and scrollable when it doesn't (margin:auto on the card). */
@@ -336,3 +332,39 @@ header h1{white-space:nowrap}
 .banner span{display:grid}.banner small{color:var(--dim);font-size:11px}
 @keyframes toastin{0%{opacity:0;transform:translate(-50%,-12px)}10%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 .ach .icof .ico,.banner .icof .ico{width:26px;height:26px}
+
+/* Home: the big start button, then everything else as icon tiles with labels underneath. */
+.card.home .btn.menu{width:100%;min-height:72px;font-size:24px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.tile{font:inherit;color:var(--ink);display:grid;justify-items:center;align-content:center;gap:5px;min-height:76px;padding:8px 2px;background:var(--panel);border:2px solid var(--edge);border-radius:10px;cursor:pointer;font-size:12px}
+.tile .icof .ico{width:30px;height:30px}
+.tile span{line-height:1.1}
+.tile:active{transform:translateY(1px);border-color:var(--gold)}
+
+/* Guide: a mini Wowhead. */
+.card.guidepage{max-width:440px;width:100%;text-align:left}
+.guidepage .gh{display:flex;align-items:center;justify-content:center;gap:10px}
+.guidepage .gsub{text-align:center;color:var(--dim);font-size:12px;margin:0}
+.guidepage .gblurb{text-align:center;color:#b9aecb;font-size:13px;margin:6px 0 4px}
+.groom{margin-top:14px;padding:8px 10px;background:var(--panel);border:2px solid var(--edge);border-radius:10px}
+.groom.boss{border-color:#a8561a}
+.groom h3{color:var(--gold);font-size:15px;margin:0 0 4px}
+.gmob{display:grid;grid-template-columns:40px 1fr;gap:8px;margin-top:8px}
+.gspr{width:40px;height:40px;image-rendering:pixelated;background:#0c0a12;border-radius:6px}
+.gmob b{color:#ffd890}
+.gmob small{display:block;color:var(--dim);font-size:12px}
+.mv{list-style:none;margin:3px 0 0;padding:0;font-size:12px;color:#d8ccb6}
+.mv li{margin:2px 0}.mv b{color:#f0e4cc}.mv i{font-style:normal;color:var(--dim);font-size:11px;margin-left:4px}
+.mv li.disease b{color:#b8f070}.mv li.magic b{color:#e4bcff}
+.gdrop{margin-top:10px;font-size:12px;color:#d8ccb6}.gdrop b{color:var(--gold)}
+.gitem{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin-top:5px}
+.gitem .icof .ico{width:22px;height:22px}
+.gitem span{display:grid}.gitem small{color:var(--dim);font-size:11px}
+.gitem em{font:15px "Jersey 10",monospace;font-style:normal;color:#f0e4cc}
+.gset{margin-top:8px;font-size:13px}.gset small{color:var(--dim)}
+.gbon{margin:4px 0 2px;font-size:11px;color:#9fdc8a}
+.card.guide .btn.menu{font-size:18px}
+.guidepage .gh .icof .ico{width:30px;height:30px}
+.guidepage .groom,.guidepage .groom *{text-align:left}
+.guidepage .mv{padding-left:0;margin-left:0}
+.card.home .xpbox{width:100%;max-width:none;box-sizing:border-box}

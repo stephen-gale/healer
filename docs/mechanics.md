@@ -167,7 +167,7 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
 | All blue | ~1.15× | ~1.12× | Easy |
 | All legendary (none drop yet) | ~1.65× | ~1.35× | Very easy |
 
-- "Feel" uses a score: healing × (½ + ¼ mana + ¼ regen) × (0.8 + 0.2 haste): under 0.9 hard, under 1.15 medium,
+- (No longer shown on the Character screen.) "Feel" uses a score: healing × (½ + ¼ mana + ¼ regen) × (0.8 + 0.2 haste): under 0.9 hard, under 1.15 medium,
   under 1.6 easy, otherwise very easy. Gear for a lower level counts for less as you level (its points stay, your base
   grows).
 - **Drops** (`src/engine/loot.ts`): every enemy other than a boss has an 8% chance of a grey, white or green (40%,
@@ -189,6 +189,8 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
   - (6) A critical heal makes your next spell with a cast time instant (spells glow gold). A heal made instant this way
     can't trigger another.
   Starward pieces saved while the set was epic load as blues.
+- **Guide** (`src/ui/guide.ts`, from Home): each dungeon's rooms, enemies and drops with their chances, computed from
+  the content and the loot constants, so it always matches the game.
 - **Achievements** (`src/data/achievements.ts`, from Home): Defeated each boss, Full Uncommon gear (green or better in
   every slot), Full Rare gear (blue or better), and Rare set acquired for each dungeon (all six pieces collected, even if
   some were discarded since). Earned ones keep their date and pop up when earned; past boss kills count.

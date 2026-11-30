@@ -105,6 +105,11 @@ export const ICONS: Record<string, Icon> = {
     map: ['............', '.bbbbbbbbbb.', '.bBBBBBBBBb.', '.bBBByyBBBb.', '.bByyyyyyBb.', '.bBBByyBBBb.', '.bBBByyBBBb.', '..bBBBBBBb..', '..bBBBBBBb..', '...bBBBBb...', '....bBBb....', '.....bb.....'],
     pal: { b: '#1f4f8a', B: '#6fb4ff', y: '#ffe9a8' },
   },
+  // A rolled scroll (the Guide)
+  scroll: {
+    map: ['............', '.bbbbbbbbb..', 'bPPPPPPPPPb.', '.bpppppppppb', '..pkkkkkkp..', '..pppppppp..', '..pkkkkkp...', '..pppppppp..', '..pkkkkkkp..', '.bppppppppb.', 'bPPPPPPPPPb.', '.bbbbbbbbb..'],
+    pal: { b: '#7a5a2a', P: '#e8d0a0', p: '#d8bc84', k: '#7a5a3a' },
+  },
   // A gold cup
   trophy: {
     map: ['............', '.yyyyyyyyyy.', 'yyYYYYYYYyyy', 'y.yYWYYYYy.y', 'y.yYWYYYYy.y', '.yyYYYYYYyy.', '...yYYYYy...', '....yYYy....', '.....yy.....', '....yYYy....', '...yyyyyy...', '...dddddd...'],
