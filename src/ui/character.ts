@@ -49,6 +49,8 @@ type Picked = { from: 'bag' | 'bank'; id: string } | { from: 'worn'; slot: Slot 
 export function openCharacter(get: () => Profile, set: (p: Profile) => void, level: number, onDone: () => void, note = '') {
   const ov = document.querySelector<HTMLElement>('#ov')!;
   let picked: Picked = null;
+  /** Which tab shows below the attributes: the bag or the bank. */
+  let tab: 'bag' | 'bank' = 'bag';
 
   const render = () => {
     const p = get();
@@ -88,14 +90,19 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
       ${wornInfo}
       <h3>Attributes</h3>
       <div class="gear"><div class="attrs">${attrs}</div>${setPanel(p.equipped)}${note ? `<small>${note}</small>` : ''}</div>
-      <h3>Bag (${p.bag.length})</h3><div class="ilist">${bag}</div>
-      <h3>Bank (${p.bank.length})</h3><div class="ilist bank">${list(p.bank, 'bank')}</div>
+      <div class="itabs" role="tablist"><button class="itab${tab === 'bag' ? ' on' : ''}" data-tab="bag" role="tab">Bag (${p.bag.length})</button><button class="itab${tab === 'bank' ? ' on' : ''}" data-tab="bank" role="tab">Bank (${p.bank.length})</button></div>
+      <div class="ilist">${tab === 'bag' ? bag : list(p.bank, 'bank')}</div>
       <div class="btns"><button class="btn main withico" id="idone">${iconSvg('tick')}<span class="lbl">Done</span></button></div></div>`;
     ov.hidden = false;
     addTopBack('#idone');
     const fig = ov.querySelector<HTMLCanvasElement>('.dfig')!.getContext('2d')!;
     drawDoll(fig, Object.fromEntries(SLOTS.map(sl => [sl, p.equipped[sl]?.rarity ?? null])));
 
+    ov.querySelectorAll<HTMLButtonElement>('.itab').forEach(el => el.addEventListener('click', () => {
+      tab = el.dataset.tab as 'bag' | 'bank';
+      if (picked && picked.from !== 'worn') picked = null;
+      render();
+    }));
     ov.querySelectorAll<HTMLButtonElement>('.dslot[data-slot]').forEach(el => el.addEventListener('click', () => {
       const s = el.dataset.slot as Slot;
       picked = picked?.from === 'worn' && picked.slot === s || !get().equipped[s] ? null : { from: 'worn', slot: s };

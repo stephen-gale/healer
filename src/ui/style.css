@@ -396,3 +396,8 @@ header h1{white-space:nowrap}
 .btn.danger{background:#b8323a;color:#fff;box-shadow:0 3px 0 #6a1a20}
 .btn.danger:active{transform:translateY(2px);box-shadow:0 1px 0 #6a1a20}
 .bactions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+/* Bag / Bank tabs on the Character screen. */
+.itabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:14px 0 6px}
+.itab{font:inherit;font-size:16px;min-height:44px;color:var(--dim);background:var(--panel);border:2px solid var(--edge);border-radius:8px 8px 0 0;cursor:pointer}
+.itab.on{color:var(--gold);border-color:var(--gold);background:#2a2140}
