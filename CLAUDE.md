@@ -21,7 +21,8 @@ Combat rules and numbers: `docs/mechanics.md`.
 - Run `npm test` before shipping. The balance tests play every room with the bot in `src/engine/bot.ts` at the
   dungeon's level in a full set of green gear (healing power 1): if a change makes a room unwinnable for the bot, or
   winnable without healing, rebalance it. Gear gives attributes (`src/data/items.ts`: Spirit, Intellect, Spell Power, Haste): grey robe
-  hard, greens medium (all effects 1×), blues easy, legendaries very easy.
+  hard, greens medium (all effects 1×), blues easy. Each dungeon drops greens and its own blue set; epics come only
+  from named boss drops (Vaelith's staff so far).
 - Check visual changes with `npm run shot` (builds, plays the start of Room 1 headlessly, screenshots into `shots/`,
   checks the app is still installable) and look at the screenshots before shipping. `#autotest` in the URL exposes
   `__combat()`, `__run()`, `__profile()`, `__account()`, `__set(fn)` (change the fight, then it carries on) and

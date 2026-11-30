@@ -3,8 +3,8 @@ import { DUNGEONS, spellsForLevel } from './content';
 import { autoPlay } from '../engine/bot';
 import { cast, createCombat, step } from '../engine/combat';
 import { enterRoom, lootLevel, newRun } from '../engine/run';
-import { MOB_DROP_CHANCE } from '../engine/loot';
-import { ATTRS, CRIT_AT_PAR, fullStarward, setItem, emptyEquipped, RARITIES, SLOTS, ilvlFor, STARTING_ROBE, fullSet, gearFeel, gearMods, gearScore, itemBudget, itemPoints, readItem, rollStats, startingGear } from './items';
+import { MOB_DROP_CHANCE, rollDrop } from '../engine/loot';
+import { ATTRS, CRIT_AT_PAR, SETS, setForDungeon, uniqueItem, setItem, emptyEquipped, RARITIES, SLOTS, ilvlFor, STARTING_ROBE, fullSet, gearFeel, gearMods, gearScore, itemBudget, itemPoints, readItem, rollStats, startingGear } from './items';
 import { addLoot, discard, equip, parseProfile, unequip } from './profile';
 import type { Item } from '../engine/types';
 
@@ -52,27 +52,53 @@ describe('attributes', () => {
     expect(crits / heals).toBeGreaterThan(0.2);
     expect(crits / heals).toBeLessThan(0.4);
   });
-  it('Starward Regalia: the end-game boss always drops a piece; pieces outrank other epics; bonuses at 2, 4 and 6', () => {
-    const sanctum = DUNGEONS.find(d => d.id === 'sanctum')!, boss = sanctum.rooms[2];
-    const drops = new Set<string>();
-    for (let seed = 1; seed <= 12; seed++) {
-      const r = autoPlay(createCombat(boss, spellsForLevel(20), seed, { party: 20, room: 20, lootLevel: 20, mods: gearMods(fullStarward(20), 20) }));
-      if (r.state.outcome !== 'clear') continue;
-      expect(r.state.loot).toHaveLength(1);
-      expect(r.state.loot[0].set).toBe('starward');
-      drops.add(r.state.loot[0].slot);
+  it('bosses drop their dungeon\'s blue set or greens; only Vaelith drops an epic, the Fallen Star; mobs never drop blues', () => {
+    const seen = (d: (typeof DUNGEONS)[number], seeds: number) => {
+      const out: Item[] = [];
+      for (let seed = 1; seed <= seeds; seed++) {
+        const s = createCombat(d.rooms[2], spellsForLevel(d.level), seed, { party: d.level, room: d.level, lootLevel: d.level, lootSet: d.id });
+        const t = structuredClone(s);
+        const item = rollDrop(t, true);
+        if (item) out.push(item);
+      }
+      return out;
+    };
+    const den = seen(DUNGEONS[0], 200);
+    expect(den).toHaveLength(200);
+    expect(new Set(den.map(i => i.rarity))).toEqual(new Set(['uncommon', 'rare']));
+    expect(den.filter(i => i.rarity === 'rare').every(i => i.set === 'den')).toBe(true);
+    const sanctum = seen(DUNGEONS.find(d => d.id === 'sanctum')!, 200);
+    const epics = sanctum.filter(i => i.rarity === 'epic');
+    expect(epics.length).toBeGreaterThan(20);
+    expect(epics.every(i => i.unique === 'fallenStar' && i.slot === 'weapon' && i.name === 'Fallen Star')).toBe(true);
+    expect(sanctum.filter(i => i.rarity === 'rare').every(i => i.set === 'starward')).toBe(true);
+    for (const d of DUNGEONS) expect(d.endgame ? true : seen(d, 60).every(i => i.rarity !== 'epic')).toBe(true);
+    // Mobs: greys, whites and greens only.
+    const s = createCombat(DUNGEONS[0].rooms[0], ['lesserHeal'], 1, { party: 1, room: 1, lootLevel: 1, lootSet: 'den' });
+    for (let k = 0; k < 400; k++) { const item = rollDrop(s, false); if (item) expect(['poor', 'common', 'uncommon']).toContain(item.rarity); }
+  });
+  it('every dungeon has a six-piece blue set; set pieces outrank other blues; saved items keep set and epic', () => {
+    for (const d of DUNGEONS) {
+      const set = setForDungeon(d.id)!;
+      expect(set).toBeTruthy();
+      expect(Object.keys(SETS[set].pieces)).toHaveLength(6);
+      expect(SETS[set].rarity).toBe('rare');
     }
-    expect(drops.size).toBeGreaterThan(2);
-    const cowl = setItem('starward', 'head', 20, 'x');
-    expect(itemPoints(cowl)).toBeGreaterThan(itemBudget('head', 'epic', 20));
+    const cowl = setItem('starward', 'head', 30, 'x');
+    expect(itemPoints(cowl)).toBeGreaterThan(itemBudget('head', 'rare', 30));
     expect(readItem(JSON.parse(JSON.stringify(cowl)))).toEqual(cowl);
-    const wear = (n: number) => { const e = startingGear(); SLOTS.slice(0, n).forEach(sl => (e[sl] = setItem('starward', sl, 20, sl))); return gearMods(e, 20); };
+    const staff = uniqueItem('fallenStar', 30, 'y');
+    expect(readItem(JSON.parse(JSON.stringify(staff)))).toEqual(staff);
+    // Starward pieces saved while the set was epic come back as blues.
+    expect(readItem({ ...cowl, rarity: 'epic' })!.rarity).toBe('rare');
+    const wear = (n: number) => { const e = startingGear(); SLOTS.slice(0, n).forEach(sl => (e[sl] = setItem('starward', sl, 30, sl))); return gearMods(e, 30); };
     expect(wear(1).hotRate).toBeUndefined();
     expect(wear(2).hotRate).toBe(2);
-    expect(wear(3).critHaste).toBeUndefined();
     expect(wear(4).critHaste).toBe(0.2);
-    expect(wear(5).critInstant).toBeUndefined();
     expect(wear(6).critInstant).toBe(true);
+    const plain = (n: number) => { const e = startingGear(); SLOTS.slice(0, n).forEach(sl => (e[sl] = setItem('den', sl, 5, sl))); return e; };
+    expect(gearMods(plain(2), 5).crit).toBeCloseTo(gearMods(plain(1), 5).crit + 0.02, 1);
+    expect(gearMods(plain(4), 5).cost).toBeCloseTo(0.95, 5);
   });
   it('set bonuses: Renewal ticks twice as fast; a crit quickens casting or makes the next cast instant', () => {
     const room = DUNGEONS[0].rooms[0];

@@ -327,12 +327,12 @@ DUNGEONS.push({
       ],
     },
     {
-      id: 'vaelith', name: 'Boss · Vaelith the Fallen', boss: true, endgame: true,
+      id: 'vaelith', name: 'Boss · Vaelith the Fallen', boss: true, endgame: true, epic: 'fallenStar',
       tip: 'Collapsing Star crushes Brom. Starfall hits everyone. Starburn is magic.',
       spellTips: { shield: 'Ward Brom before Collapsing Star.', dispel: 'Unravel removes Starburn.' },
       aoe: { name: 'Starfall', every: 10, damage: [70, 90], first: 8, warnAt: 2 },
       enemies: [{
-        kind: 'vaelith', name: 'Vaelith the Fallen', hp: 4400, xp: 900, hit: [120, 150], every: 2,
+        kind: 'vaelith', name: 'Vaelith the Fallen', hp: 3800, xp: 900, hit: [120, 150], every: 2,
         big: { name: 'Collapsing Star', every: 10, cast: 2.5, damage: 600, first: 7 },
         bolt: { name: 'Void Lance', every: 5, damage: [150, 190], first: 4, travel: 0.4 },
         afflict: { name: 'Starburn', kind: 'magic', every: 9, first: 6, perTick: 14, seconds: 10 },

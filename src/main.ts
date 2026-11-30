@@ -17,6 +17,7 @@ import { openSpellbook } from './ui/spellbook';
 import type { Slot } from './data/hotbar';
 import { addLoot, addXp, bossDefeated, loadProfile, runStarted, saveProfile, setHotbar, setLifetime } from './data/profile';
 import { combatMods } from './data/talents';
+import { ACHIEVEMENTS, checkAchievements } from './data/achievements';
 import { openTalents } from './ui/talents';
 import { lootHtml, openCharacter } from './ui/character';
 import type { Item } from './engine/types';
@@ -27,7 +28,8 @@ import { openSettings } from './ui/settings';
 import { levelFromXp } from './data/levels';
 import { clearRunSave, loadRunSave, saveRun } from './data/runSave';
 import type { CombatState, GameEvent } from './engine/types';
-import { buildFrames, buildSpells, floatText, levelHtml, menu, overlay, overlayOpen, statsHtml, updateHud } from './ui/hud';
+import { banner, buildFrames, buildSpells, esc, floatText, levelHtml, menu, overlay, overlayOpen, statsHtml, updateHud } from './ui/hud';
+import { iconSvg } from './ui/icons';
 import { H, W, drawScene, fxFromEvents, newFx } from './ui/scene';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#cv')!;
@@ -38,6 +40,8 @@ const cx = canvas.getContext('2d')!;
 let queued: { slot: Slot; target: number } | null = null;
 let run: RunState = newRun(newSeed());
 let profile = loadProfile();
+// Achievements already earned before they existed (bosses beaten, gear worn) are recorded quietly.
+profile = checkAchievements(profile, Date.now()).profile;
 let account = newSession(loadAccount());
 saveAccount(account);
 /** This fight's events, counted for the lifetime records; and party deaths across the run. */
@@ -106,14 +110,14 @@ function pause(title = 'Paused') {
 
 /** Open the Character screen; changes save as they're made. */
 function character(level: number, onDone: () => void, note = '') {
-  openCharacter(() => profile, p => { profile = p; saveProfile(profile); markSaved(); }, level, onDone, note);
+  openCharacter(() => profile, p => { profile = p; keepProfile(); markSaved(); }, level, onDone, note);
 }
 
 /** Open the Spellbook; changes save as they're made and update the spell bar. */
 function spellbook(level: number, onDone: () => void) {
   openSpellbook(profile.hotbar, level, bar => {
     profile = setHotbar(profile, bar);
-    saveProfile(profile); markSaved();
+    keepProfile(); markSaved();
     if (combat) buildSpells(combat, profile.hotbar, castOn);
   }, onDone);
 }
@@ -204,7 +208,7 @@ function finish(done: CombatState) {
   tally = emptyTally();
   if (run.ended) profile = setLifetime(profile, foldRun(profile.lifetime, run, runDeaths));
   if (done.outcome === 'clear' && done.room.boss) profile = bossDefeated(profile);
-  saveProfile(profile);
+  keepProfile();
   account = addDungeonTime(account, done.stats.time);
   saveAccount(account); markSaved();
   const again = { label: 'Home', onGo: home };
@@ -228,7 +232,7 @@ function leave() {
   run = leaveRun(run);
   clearRunSave();
   profile = setLifetime(profile, foldRun(profile.lifetime, run, runDeaths));
-  saveProfile(profile); markSaved();
+  keepProfile(); markSaved();
   overlay(`<h2>Run finished</h2>
     ${levelHtml(profile.xp, run.totals.xp)}${lootHtml(runLoot, 'Loot this run')}${statsHtml(run.totals)}`, 'Home', home);
 }
@@ -242,7 +246,7 @@ function startRun(chosen?: DungeonDef) {
   runDeaths = 0;
   runLoot = [];
   profile = runStarted(profile, d.id);
-  saveProfile(profile); markSaved();
+  keepProfile(); markSaved();
   startRoom();
 }
 
@@ -267,6 +271,7 @@ function home() {
     { id: 'inv', label: 'Character', onGo: () => character(levelFromXp(profile.xp).level, home), kind: 'menu' },
     { id: 'book', label: 'Spellbook', onGo: () => spellbook(levelFromXp(profile.xp).level, home), kind: 'menu' },
     { id: 'talents', label: 'Talents', onGo: talents, kind: 'menu' },
+    { id: 'achievements', label: 'Achievements', icon: 'trophy', onGo: achievementsPage, kind: 'menu' },
     { id: 'stats', label: 'Stats', onGo: stats, kind: 'menu' },
     { id: 'settings', label: 'Settings', onGo: () => openSettings(home), kind: 'alt' },
   ], 'home');
@@ -288,8 +293,26 @@ function dungeonSelect() {
   ], 'select');
 }
 
+/** Save the profile, recording any achievements just earned (each pops up briefly). */
+function keepProfile() {
+  const r = checkAchievements(profile, Date.now());
+  profile = r.profile;
+  saveProfile(profile);
+  r.earned.forEach((a, k) => setTimeout(() => banner(`${iconSvg('trophy')}<span><small>Achievement</small>${esc(a.name)}</span>`), k * 2600));
+}
+
+function achievementsPage() {
+  const got = ACHIEVEMENTS.filter(a => profile.achievements[a.id]).length;
+  const groups = (['Bosses', 'Gear', 'Sets'] as const).map(g => `<h3>${g}</h3>${ACHIEVEMENTS.filter(a => a.group === g).map(a => {
+    const when = profile.achievements[a.id];
+    return `<div class="ach${when ? ' got' : ''}">${iconSvg('trophy')}<span><b>${esc(a.name)}</b><small>${esc(a.sub)}${when ? ` · ${new Date(when).toLocaleDateString('en-GB')}` : ''}</small></span></div>`;
+  }).join('')}`).join('');
+  menu(`<h2>Achievements</h2><div class="achn"><b>${got}</b> of ${ACHIEVEMENTS.length}</div><div class="achs">${groups}</div>`,
+    [{ id: 'back', label: 'Back', onGo: home, kind: 'alt' }], 'achcard');
+}
+
 function talents(back: () => void = home) {
-  openTalents(() => profile, p => { profile = p; saveProfile(profile); markSaved(); }, levelFromXp(profile.xp).level, back);
+  openTalents(() => profile, p => { profile = p; keepProfile(); markSaved(); }, levelFromXp(profile.xp).level, back);
 }
 
 function stats() {

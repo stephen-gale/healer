@@ -39,7 +39,7 @@ export const lootLevel = (run: RunState) => { const d = runDungeon(run); return 
 export function enterRoom(run: RunState, mods: Partial<Mods> = {}): { run: RunState; combat: CombatState } {
   const d = runDungeon(run);
   const seed = next(run.seed ^ Math.imul(run.room + 1, 0x9e3779b1))[1];
-  return { run, combat: createCombat(d.rooms[run.room], run.known, seed, { party: run.level, room: d.level, mods, lootLevel: lootLevel(run) }) };
+  return { run, combat: createCombat(d.rooms[run.room], run.known, seed, { party: run.level, room: d.level, mods, lootLevel: lootLevel(run), lootSet: d.id }) };
 }
 
 /** Record a finished fight. A clear moves on (or wins the run after the boss); a wipe ends the run. */

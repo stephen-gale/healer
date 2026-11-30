@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fullSet, fullStarward, gearMods } from '../data/items';
+import { fullSet, fullSetOf, gearMods } from '../data/items';
 import type { Mods } from './types';
 import { DUNGEONS, HEALER, ROOMS, SPELLS, TANK, availableDungeons, dungeonForLevel, spellsForLevel, spellsLearned, tipFor } from '../data/content';
 import { autoPlay } from './bot';
@@ -224,12 +224,14 @@ describe('balance', () => {
       return n;
     };
     if (room.endgame) {
-      // The end-game boss needs excellent gear: greens never beat it, epics usually, the Starward set almost always.
-      it(`${d.name}, ${room.name}: greens fail, blues rarely win, epics usually do, Starward almost always`, { timeout: 30000 }, () => {
-        expect(wins(gearMods(fullSet('uncommon', d.level), d.level))).toBeLessThanOrEqual(2);
-        expect(wins(gearMods(fullSet('rare', d.level), d.level))).toBeLessThanOrEqual(10);
-        expect(wins(gearMods(fullSet('epic', d.level), d.level))).toBeGreaterThanOrEqual(15);
-        expect(wins(gearMods(fullStarward(d.level), d.level))).toBeGreaterThanOrEqual(27);
+      // The end-game boss needs the best gear there is: greens rarely win, blues about half the time, its own blue
+      // set with its epic staff almost always.
+      it(`${d.name}, ${room.name}: greens rarely win, blues about half, Starward with the Fallen Star almost always`, { timeout: 30000 }, () => {
+        expect(wins(gearMods(fullSet('uncommon', d.level), d.level))).toBeLessThanOrEqual(10);
+        const blues = wins(gearMods(fullSet('rare', d.level), d.level));
+        expect(blues).toBeGreaterThanOrEqual(8);
+        expect(blues).toBeLessThanOrEqual(22);
+        expect(wins(gearMods(fullSetOf('starward', d.level, 'fallenStar'), d.level))).toBeGreaterThanOrEqual(26);
       });
     } else it(`${d.name}, ${room.name}: the bot clears it most of the time`, () => {
       expect(wins()).toBeGreaterThanOrEqual(24);

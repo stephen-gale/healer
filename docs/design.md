@@ -53,6 +53,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-30 | Tips and warnings sit in a line just above the spell bar (easiest to see). Text on health bars sits on dark outlined chips. |
 | 2026-11-30 | Numbers use Jersey 10 (Silkscreen's and Pixelify's 2 looked like S). Rank numerals stay in Pixelify. |
 | 2026-11-30 | Talents shown as a WoW-style tree (tiers as rows, icon nodes with ranks, prerequisite arrow). All digits, in any text, use Jersey 10. |
+| 2026-11-30 | Loot: each dungeon has random greens and a blue set (from its boss). Vaelith (level 30) is the first boss that can drop an epic: the staff Fallen Star. No other epics yet (the next dungeon brings more). Starward Regalia becomes the Sanctum's blue set, keeping its bonuses. Achievements: each boss, full green, full blue, each dungeon's blue set. |
 
 ## Spells: modelled on the WoW Priest
 

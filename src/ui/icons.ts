@@ -105,6 +105,11 @@ export const ICONS: Record<string, Icon> = {
     map: ['............', '.bbbbbbbbbb.', '.bBBBBBBBBb.', '.bBBByyBBBb.', '.bByyyyyyBb.', '.bBBByyBBBb.', '.bBBByyBBBb.', '..bBBBBBBb..', '..bBBBBBBb..', '...bBBBBb...', '....bBBb....', '.....bb.....'],
     pal: { b: '#1f4f8a', B: '#6fb4ff', y: '#ffe9a8' },
   },
+  // A gold cup
+  trophy: {
+    map: ['............', '.yyyyyyyyyy.', 'yyYYYYYYYyyy', 'y.yYWYYYYy.y', 'y.yYWYYYYy.y', '.yyYYYYYYyy.', '...yYYYYy...', '....yYYy....', '.....yy.....', '....yYYy....', '...yyyyyy...', '...dddddd...'],
+    pal: { y: '#c8901a', Y: '#f2c14a', W: '#fff4c0', d: '#7a5a2a' },
+  },
   // Recede: a fading figure
   recede: {
     map: ['....pppp....', '...pPPPPp...', '...pPWWPp...', '...pPPPPp...', '....pPPp....', '..p.pPPp.p..', '.p..pPPp..p.', '....pPPp....', '...p.pp.p...', '..p..pp..p..', '.p...p.p..p.', 'p..........p'],

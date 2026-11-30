@@ -57,6 +57,8 @@ export interface Levels {
   mods?: Partial<Mods>;
   /** Item level of anything that drops in this fight (0 = no drops, as in most tests). */
   lootLevel?: number;
+  /** The dungeon's blue set, which its boss can drop. */
+  lootSet?: string;
 }
 
 export function createCombat(baseRoom: RoomDef, known: SpellId[], seed: number, levels: Levels = {}): CombatState {
@@ -67,7 +69,7 @@ export function createCombat(baseRoom: RoomDef, known: SpellId[], seed: number, 
   const mods: Mods = { heal: 1, mana: 1, regen: 1, haste: 1, crit: 0, ...levels.mods };
   const maxMana = Math.round(MAX_MANA * yourPower * mods.mana);
   const s: CombatState = {
-    rng: seed >>> 0, time: 0, room, known: [...known], level, mods, lootLevel: levels.lootLevel ?? 0, loot: [],
+    rng: seed >>> 0, time: 0, room, known: [...known], level, mods, lootLevel: levels.lootLevel ?? 0, lootSet: levels.lootSet, loot: [],
     party: [], enemies: [],
     mana: maxMana, maxMana, lastSpend: -99, gcd: 0, cooldowns: {}, quick: 0, instant: false,
     cast: null, aoeTimer: room.aoe?.first ?? 0, aoeWarned: false, pending: [], threat: [0, 0, 0, 0, 0], aggroOn: TANK, pulled: 0, tauntCd: 0,
@@ -259,7 +261,7 @@ export function step(state: CombatState, dt = STEP): Result {
     if (tgt.hp <= 0) {
       tgt.hp = 0; tgt.dead = true; s.stats.xp += tgt.def.xp;
       ev.push({ type: 'enemyDied', enemy: targetIdx, xp: tgt.def.xp });
-      const item = rollDrop(s, !!s.room.boss, !!s.room.endgame);
+      const item = rollDrop(s, !!s.room.boss);
       if (item) { s.loot.push(item); ev.push({ type: 'loot', enemy: targetIdx, item }); }
     }
   }

@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { ACHIEVEMENTS, checkAchievements } from './achievements';
+import { addLoot, discard, parseProfile } from './profile';
+import { fullSet, setItem, SLOTS } from './items';
+
+describe('achievements', () => {
+  it('has one per boss, full green and blue gear, and one per dungeon blue set', () => {
+    const ids = ACHIEVEMENTS.map(a => a.id);
+    expect(ids).toContain('boss-gorvak');
+    expect(ids).toContain('boss-vaelith');
+    expect(ids).toContain('full-uncommon');
+    expect(ids).toContain('full-rare');
+    expect(ids).toContain('set-den');
+    expect(ACHIEVEMENTS.find(a => a.id === 'set-den')!.name).toBe("Rare set acquired: Gorvak's Den");
+    expect(ACHIEVEMENTS.filter(a => a.group === 'Bosses')).toHaveLength(8);
+    expect(ACHIEVEMENTS.filter(a => a.group === 'Sets')).toHaveLength(8);
+  });
+  it('earns from boss kills, worn gear and collected set pieces (kept if discarded), once', () => {
+    let p = parseProfile(null);
+    expect(checkAchievements(p, 1).earned).toEqual([]);
+    p = { ...p, lifetime: { ...p.lifetime, bossKills: { Gorvak: 1 } } };
+    let r = checkAchievements(p, 5);
+    expect(r.earned.map(a => a.id)).toEqual(['boss-gorvak']);
+    expect(r.profile.achievements['boss-gorvak']).toBe(5);
+    expect(checkAchievements(r.profile, 6).earned).toEqual([]);
+    p = { ...r.profile, equipped: fullSet('rare', 10) };
+    expect(checkAchievements(p, 7).earned.map(a => a.id)).toEqual(['full-uncommon', 'full-rare']);
+    p = addLoot(parseProfile(null), SLOTS.map(sl => setItem('den', sl, 5, `d-${sl}`)));
+    for (const sl of SLOTS) p = discard(p, `d-${sl}`);
+    expect(p.bag).toEqual([]);
+    expect(checkAchievements(p, 8).earned.map(a => a.id)).toEqual(['set-den']);
+  });
+  it('saves and loads', () => {
+    const p = checkAchievements({ ...parseProfile(null), lifetime: { ...parseProfile(null).lifetime, bossKills: { 'Lady Morvane': 2 } } }, 9).profile;
+    const back = parseProfile(JSON.stringify(p));
+    expect(back.achievements).toEqual({ 'boss-morvane': 9 });
+  });
+});

@@ -8,7 +8,7 @@ import { aggroTarget, castTime, hotRemaining, isFocused, spellNow } from '../eng
 import type { CombatState, CombatStats, SpellId } from '../engine/types';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
-const esc = (v: unknown) => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+export const esc = (v: unknown) => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 export function buildFrames(s: CombatState, onTap: (i: number) => void) {
   const root = $('#frames');
@@ -34,6 +34,14 @@ export function buildSpells(s: CombatState, bar: Hotbar, onPick: (slot: Slot) =>
   }).join('');
   root.querySelectorAll<HTMLButtonElement>('.sp:not(.empty)').forEach(b => b.addEventListener('pointerdown', () =>
     onPick({ spell: b.dataset.k as SpellId, rank: Number(b.dataset.rank) })));
+}
+
+/** A brief banner at the top of the screen (e.g. an achievement earned). */
+export function banner(html: string) {
+  const t = document.createElement('div');
+  t.className = 'banner'; t.innerHTML = html;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
 }
 
 export function floatText(i: number, text: string, colour: string, big = false) {

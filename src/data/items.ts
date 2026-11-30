@@ -100,7 +100,7 @@ export function gearMods(equipped: Equipped, level: number): Mods {
     heal: effect('sp', t.sp, level), mana: effect('int', t.int, level), regen: effect('spr', t.spr, level), haste: effect('hst', t.hst, level),
     crit: CRIT_AT_PAR * effect('crt', t.crt, level),
   };
-  for (const b of activeBonuses(equipped)) Object.assign(mods, b.mods);
+  for (const b of activeBonuses(equipped)) b.apply(mods);
   return mods;
 }
 
@@ -202,7 +202,10 @@ export function readItem(v: unknown): Item | null {
   if (!i || typeof i.id !== 'string' || !SLOTS.includes(i.slot) || !RARITIES.includes(i.rarity) || !Number.isInteger(i.level) || i.level < 1 || typeof i.name !== 'string') return null;
   const stats: Partial<Record<Attr, number>> = {};
   if (i.stats && typeof i.stats === 'object') for (const a of ATTRS) { const n = (i.stats as Record<string, unknown>)[a]; if (typeof n === 'number' && n > 0) stats[a] = Math.floor(n); }
-  const base: Omit<Item, 'stats'> = { id: i.id, slot: i.slot, rarity: i.rarity, level: i.level, name: i.name, ...(i.set && i.set in SETS ? { set: i.set } : {}) };
+  const set = typeof i.set === 'string' && i.set in SETS ? i.set : undefined;
+  const unique = typeof i.unique === 'string' && i.unique in UNIQUES ? i.unique : undefined;
+  // A set piece takes its set's rarity (Starward Regalia was epic before it became the Sanctum's blue set).
+  const base: Omit<Item, 'stats'> = { id: i.id, slot: i.slot, rarity: set ? SETS[set].rarity : i.rarity, level: i.level, name: i.name, ...(set ? { set } : {}), ...(unique ? { unique } : {}) };
   if (i.id === STARTING_ROBE.id) return { ...base, stats: { ...STARTING_ROBE.stats } };
   return { ...base, stats: Object.keys(stats).length ? fitBudget(stats, budgetAt(base.slot, itemLevel(base))) : legacyStats(base) };
 }
@@ -223,32 +226,58 @@ export function fitBudget(stats: Partial<Record<Attr, number>>, budget: number):
   return out;
 }
 
-// Gear sets. Starward Regalia: six epic pieces, one per slot, that drop only from the level 30 end-game boss.
-export interface SetBonus { pieces: number; text: string; mods: Partial<Mods> }
-export const SETS: Record<SetId, { name: string; pieces: Record<Slot, { name: string; mix: Partial<Record<Attr, number>> }>; bonuses: SetBonus[] }> = {
-  starward: {
-    name: 'Starward Regalia',
-    pieces: {
-      head: { name: 'Starward Cowl', mix: { sp: 3, int: 2, crt: 2, spr: 1 } },
-      shoulders: { name: 'Starward Mantle', mix: { crt: 2, sp: 2, hst: 1, spr: 1 } },
-      chest: { name: 'Starward Robes', mix: { sp: 3, int: 2, spr: 2, crt: 1 } },
-      weapon: { name: 'Starward Staff', mix: { sp: 4, crt: 2, int: 1, hst: 1 } },
-      hands: { name: 'Starward Handwraps', mix: { hst: 2, crt: 2, sp: 1 } },
-      feet: { name: 'Starward Treads', mix: { spr: 2, int: 2, hst: 1, crt: 1 } },
-    },
-    bonuses: [
-      { pieces: 2, text: 'Renewal ticks twice as fast', mods: { hotRate: 2 } },
-      { pieces: 4, text: 'A critical heal speeds your casting 20% for 8 s', mods: { critHaste: 0.2 } },
-      { pieces: 6, text: 'A critical heal makes your next cast instant', mods: { critInstant: true } },
-    ],
-  },
+// Gear sets: every dungeon has a blue set of six pieces, one per slot, that its boss can drop. Starward Regalia, from
+// the end-game dungeon, keeps the bonuses Steve chose; the others share a plain set of stat bonuses.
+export interface SetBonus { pieces: number; text: string; apply: (m: Mods) => void }
+export interface SetDef { name: string; dungeon: string; rarity: Rarity; pieces: Record<Slot, { name: string; mix: Partial<Record<Attr, number>> }>; bonuses: SetBonus[] }
+
+const MIXES: Record<Slot, Partial<Record<Attr, number>>> = {
+  head: { sp: 3, int: 2, crt: 2, spr: 1 }, shoulders: { crt: 2, sp: 2, hst: 1, spr: 1 }, chest: { sp: 3, int: 2, spr: 2, crt: 1 },
+  weapon: { sp: 4, crt: 2, int: 1, hst: 1 }, hands: { hst: 2, crt: 2, sp: 1 }, feet: { spr: 2, int: 2, hst: 1, crt: 1 },
+};
+const NOUNS: Record<Slot, string> = { head: 'Cowl', shoulders: 'Mantle', chest: 'Robes', weapon: 'Staff', hands: 'Handwraps', feet: 'Treads' };
+const PLAIN_BONUSES: SetBonus[] = [
+  { pieces: 2, text: '+2% crit chance', apply: m => { m.crit += 0.02; } },
+  { pieces: 4, text: 'Spells cost 5% less', apply: m => { m.cost = (m.cost ?? 1) * 0.95; } },
+  { pieces: 6, text: 'Heals and wards 5% stronger', apply: m => { m.heal *= 1.05; } },
+];
+const blueSet = (dungeon: string, prefix: string, name: string, bonuses = PLAIN_BONUSES): SetDef => ({
+  name, dungeon, rarity: 'rare', bonuses,
+  pieces: Object.fromEntries(SLOTS.map(sl => [sl, { name: `${prefix} ${NOUNS[sl]}`, mix: MIXES[sl] }])) as SetDef['pieces'],
+});
+export const SETS: Record<SetId, SetDef> = {
+  den: blueSet('den', 'Tunnelrunner', "Tunnelrunner's Garb"),
+  crypt: blueSet('crypt', 'Gravewarden', "Gravewarden's Vestments"),
+  forge: blueSet('forge', 'Emberwoven', 'Emberwoven Regalia'),
+  thornwood: blueSet('thornwood', 'Thornweave', 'Thornweave Garb'),
+  frostspire: blueSet('frostspire', 'Rimeguard', 'Rimeguard Vestments'),
+  saltmire: blueSet('saltmire', 'Tidebound', 'Tidebound Raiment'),
+  stormreach: blueSet('stormreach', 'Galeborn', 'Galeborn Garb'),
+  starward: blueSet('sanctum', 'Starward', 'Starward Regalia', [
+    { pieces: 2, text: 'Renewal ticks twice as fast', apply: m => { m.hotRate = 2; } },
+    { pieces: 4, text: 'A critical heal speeds your casting 20% for 8 s', apply: m => { m.critHaste = 0.2; } },
+    { pieces: 6, text: 'A critical heal makes your next cast instant', apply: m => { m.critInstant = true; } },
+  ]),
 };
 export const SET_IDS = Object.keys(SETS) as SetId[];
+/** The blue set a dungeon's boss drops. */
+export const setForDungeon = (dungeon: string): SetId | undefined => SET_IDS.find(id => SETS[id].dungeon === dungeon);
+
+// Named epics. The first is Vaelith's staff, the only epic so far (more come with the next dungeon).
+export const UNIQUES: Record<string, { name: string; slot: Slot; rarity: Rarity; mix: Partial<Record<Attr, number>> }> = {
+  fallenStar: { name: 'Fallen Star', slot: 'weapon', rarity: 'epic', mix: { sp: 5, crt: 3, int: 1, spr: 1 } },
+};
+/** A named epic at a level. */
+export function uniqueItem(key: string, level: number, id: string): Item {
+  const u = UNIQUES[key];
+  const base = { id, slot: u.slot, rarity: u.rarity, level, name: u.name, unique: key };
+  return { ...base, stats: fitBudget(u.mix, budgetAt(u.slot, itemLevel(base))) };
+}
 
 /** A set piece for a slot at a level: its stats are the piece's mix scaled to its item level. */
 export function setItem(set: SetId, slot: Slot, level: number, id: string): Item {
   const p = SETS[set].pieces[slot];
-  const base = { id, slot, rarity: 'epic' as const, level, name: p.name, set };
+  const base = { id, slot, rarity: SETS[set].rarity, level, name: p.name, set };
   return { ...base, stats: fitBudget(p.mix, budgetAt(slot, itemLevel(base))) };
 }
 
@@ -265,9 +294,10 @@ export const activeBonuses = (equipped: Equipped): SetBonus[] => {
   return SET_IDS.flatMap(id => SETS[id].bonuses.filter(b => (c[id] ?? 0) >= b.pieces));
 };
 
-/** A full Starward set at a level (for balance tests). */
-export function fullStarward(level: number): Equipped {
+/** A full set at a level (for balance tests), optionally with a named item swapped in. */
+export function fullSetOf(set: SetId, level: number, unique?: string): Equipped {
   const e = emptyEquipped();
-  for (const s of SLOTS) e[s] = setItem('starward', s, level, `starward-${s}`);
+  for (const s of SLOTS) e[s] = setItem(set, s, level, `${set}-${s}`);
+  if (unique) e[UNIQUES[unique].slot] = uniqueItem(unique, level, unique);
   return e;
 }

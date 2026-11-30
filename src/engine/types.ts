@@ -92,8 +92,10 @@ export interface RoomDef {
   /** Extra advice added to the tip only if you know that spell. */
   spellTips?: Partial<Record<SpellId, string>>;
   boss?: boolean;
-  /** An end-game boss (level 30): tuned to need excellent gear (epic or legendary), not just greens. */
+  /** An end-game boss (level 30): tuned to need the best gear there is (blues and its epic), not just greens. */
   endgame?: boolean;
+  /** A named epic this boss can drop (an id in UNIQUES, src/data/items.ts). */
+  epic?: string;
   aoe?: AoeDef;
   enemies: EnemyDef[];
 }
@@ -115,10 +117,12 @@ export interface Item {
   stats: Partial<Record<Attr, number>>;
   /** The gear set it belongs to, if any (wearing several pieces gives set bonuses). */
   set?: SetId;
+  /** A named item (key in UNIQUES), such as Vaelith's epic staff. */
+  unique?: string;
 }
 
-/** Gear sets. Starward Regalia: the epic set from the level 30 boss. */
-export type SetId = 'starward';
+/** Gear sets: each dungeon has a blue set, keyed by the dungeon's id (src/data/items.ts). */
+export type SetId = string;
 
 /** What your attributes do in a fight, as multipliers (1 = a full set of green gear of your level). */
 export interface Mods {
@@ -225,6 +229,8 @@ export interface CombatState {
   mods: Mods;
   /** Item level of drops (0 = none). */
   lootLevel: number;
+  /** The dungeon's blue set (its boss can drop pieces). */
+  lootSet?: string;
   /** Items dropped so far in this fight. */
   loot: Item[];
   party: Member[];

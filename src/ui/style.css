@@ -322,3 +322,17 @@ header h1{white-space:nowrap}
 /* Numbers use Jersey 10 everywhere (clear 2s and 5s). */
 .hp .hot,.hp .deb,.hp .dbt{font-family:"Jersey 10",monospace;font-size:17px;font-weight:400;line-height:17px}
 .sp .sptx small,.cost{font-family:"Jersey 10",monospace;font-size:13px;letter-spacing:.3px}
+
+/* Achievements */
+.card.achcard{max-width:420px;width:100%}
+.achn{text-align:center;color:var(--dim);margin-bottom:4px}.achn b{color:var(--gold);font-size:22px}
+.achs{text-align:left}
+.achs h3{color:var(--gold);font-size:14px;margin:12px 0 4px}
+.ach{display:flex;align-items:center;gap:10px;padding:6px 8px;margin-top:5px;background:var(--panel);border:2px solid var(--edge);border-radius:8px;opacity:.5}
+.ach .icof{filter:grayscale(1)}
+.ach span{display:grid}.ach small{color:var(--dim);font-size:11px}
+.ach.got{opacity:1;border-color:#c8901a}.ach.got .icof{filter:none}.ach.got b{color:#ffd890}
+.banner{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:10px;padding:8px 14px;background:#1a1426f2;border:2px solid #c8901a;border-radius:10px;box-shadow:0 4px 18px #000a;color:#ffd890;animation:toastin 2.5s ease both;pointer-events:none;max-width:90vw}
+.banner span{display:grid}.banner small{color:var(--dim);font-size:11px}
+@keyframes toastin{0%{opacity:0;transform:translate(-50%,-12px)}10%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.ach .icof .ico,.banner .icof .ico{width:26px;height:26px}

@@ -5,7 +5,7 @@ repo, so progress survives a cleared browser and moves between devices.
 
 | What | Browser key | Code |
 |---|---|---|
-| The character: XP, Stats counts, spell bar, gear worn and bag, talents, last dungeon, lifetime records | `healer-profile` | `src/data/profile.ts`, `items.ts`, `tracking.ts`, `hotbar.ts` |
+| The character: XP, Stats counts, spell bar, gear worn and bag, talents, achievements (with dates), set pieces ever collected, last dungeon, lifetime records | `healer-profile` | `src/data/profile.ts`, `items.ts`, `tracking.ts`, `hotbar.ts` |
 | Account totals shared by every character: time in dungeons, first and last played, sessions | `healer-account` | `src/data/account.ts` |
 | The run in progress (so a phone unloading the game doesn't lose it) | `healer-run` | `src/data/runSave.ts` |
 | Save counter and time of the last local save | `healer-save-rev`, `healer-saved-at` | `src/data/cloud.ts` |

@@ -1,7 +1,7 @@
 // Loot drops, seeded like everything else in the engine. A boss always drops one item; each other enemy has a small
 // chance. Rarity odds differ for bosses and mobs (WoW-like: greys and whites are common off mobs, bosses drop greens
 // and better). Items are made at the fight's loot level: your level, held within the dungeon's bracket.
-import { RARITIES, SLOTS, itemName, rollStats, setItem } from '../data/items';
+import { RARITIES, SLOTS, itemName, rollStats, setForDungeon, setItem, uniqueItem } from '../data/items';
 import { roll } from './rng';
 import type { CombatState, Item, Rarity } from './types';
 
@@ -9,8 +9,10 @@ import type { CombatState, Item, Rarity } from './types';
 export const MOB_DROP_CHANCE = 0.08;
 
 /** Rarity odds, in RARITIES order: poor, common, uncommon, rare, epic, legendary. */
-export const MOB_ODDS = [0.4, 0.35, 0.22, 0.03, 0, 0];
-export const BOSS_ODDS = [0, 0, 0.55, 0.33, 0.1, 0.02];
+export const MOB_ODDS = [0.4, 0.35, 0.25, 0, 0, 0];
+/** A boss's drop: its named epic (only Vaelith has one so far), else a piece of the dungeon's blue set, else a green. */
+export const EPIC_CHANCE = 0.2;
+export const SET_CHANCE = 0.35;
 
 function pickRarity(s: CombatState, odds: number[]): Rarity {
   let r = roll(s), i = 0;
@@ -27,14 +29,15 @@ export function makeItem(s: CombatState, rarity: Rarity): Item {
   return { id, slot, rarity, level: s.lootLevel, name, stats };
 }
 
-/** Roll for a drop when an enemy dies. Only call on a state you own (a clone). The end-game boss always drops a
- * Starward Regalia piece, in a random slot (so the set is farmed over several kills). */
-export function rollDrop(s: CombatState, boss: boolean, endgame = false): Item | null {
+const newId = (s: CombatState) => `${s.lootLevel}-${Math.floor(roll(s) * 2 ** 32).toString(36)}`;
+
+/** Roll for a drop when an enemy dies. Only call on a state you own (a clone). Mobs sometimes drop greys, whites or
+ * greens; a boss always drops something: its epic (if it has one), a piece of the dungeon's blue set, or a green. */
+export function rollDrop(s: CombatState, boss: boolean): Item | null {
   if (!s.lootLevel) return null;
-  if (boss && endgame) {
-    const slot = SLOTS[Math.floor(roll(s) * SLOTS.length)];
-    return setItem('starward', slot, s.lootLevel, `${s.lootLevel}-${Math.floor(roll(s) * 2 ** 32).toString(36)}`);
-  }
-  if (!boss && roll(s) >= MOB_DROP_CHANCE) return null;
-  return makeItem(s, pickRarity(s, boss ? BOSS_ODDS : MOB_ODDS));
+  if (!boss) return roll(s) < MOB_DROP_CHANCE ? makeItem(s, pickRarity(s, MOB_ODDS)) : null;
+  if (s.room.epic && roll(s) < EPIC_CHANCE) return uniqueItem(s.room.epic, s.lootLevel, newId(s));
+  const set = s.lootSet && setForDungeon(s.lootSet);
+  if (set && roll(s) < SET_CHANCE) return setItem(set, SLOTS[Math.floor(roll(s) * SLOTS.length)], s.lootLevel, newId(s));
+  return makeItem(s, 'uncommon');
 }

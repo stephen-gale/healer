@@ -17,13 +17,17 @@ export interface Profile {
   bag: Item[];
   /** Talent ranks (one point per level from 10). */
   talents: Talents;
+  /** Achievements earned: id → when (ms since 1970). */
+  achievements: Record<string, number>;
+  /** Every set piece you've ever had ("set:slot"), kept if you discard it, for set achievements. */
+  collected: string[];
 }
 
 type Count = 'xp' | 'runsStarted' | 'bossesDefeated';
 const COUNTS: Count[] = ['xp', 'runsStarted', 'bossesDefeated'];
 
 const KEY = 'healer-profile';
-const empty = (): Profile => ({ xp: 0, runsStarted: 0, bossesDefeated: 0, hotbar: defaultHotbar(1), lifetime: emptyLifetime(), lastDungeon: null, equipped: startingGear(), bag: [], talents: {} });
+const empty = (): Profile => ({ xp: 0, runsStarted: 0, bossesDefeated: 0, hotbar: defaultHotbar(1), lifetime: emptyLifetime(), lastDungeon: null, equipped: startingGear(), bag: [], talents: {}, achievements: {}, collected: [] });
 /** Earlier saves used other names for the counts. */
 const OLD_NAMES: Partial<Record<Count, string>> = { runsStarted: 'runs', bossesDefeated: 'wins' };
 
@@ -47,6 +51,9 @@ export function parseProfile(raw: string | null): Profile {
     }
     if (Array.isArray(v.bag)) p.bag = v.bag.map(readItem).filter((i): i is Item => !!i);
     p.talents = parseTalents(v.talents, levelFromXp(p.xp).level);
+    if (v.achievements && typeof v.achievements === 'object')
+      p.achievements = Object.fromEntries(Object.entries(v.achievements as Record<string, unknown>).filter(([, t]) => typeof t === 'number')) as Record<string, number>;
+    if (Array.isArray(v.collected)) p.collected = v.collected.filter((x): x is string => typeof x === 'string');
   } catch { /* corrupt save: start fresh */ }
   return p;
 }
@@ -71,7 +78,10 @@ export const setLifetime = (p: Profile, lifetime: Lifetime): Profile => ({ ...p,
 export const setTalents = (p: Profile, talents: Talents): Profile => ({ ...p, talents });
 
 /** Put loot in the bag (newest first). */
-export const addLoot = (p: Profile, items: Item[]): Profile => ({ ...p, bag: [...[...items].reverse(), ...p.bag] });
+export const addLoot = (p: Profile, items: Item[]): Profile => ({
+  ...p, bag: [...[...items].reverse(), ...p.bag],
+  collected: [...new Set([...p.collected, ...items.filter(i => i.set).map(i => `${i.set}:${i.slot}`)])],
+});
 
 /** Wear an item from the bag; whatever was in that slot goes back in the bag. */
 export function equip(p: Profile, id: string): Profile {
