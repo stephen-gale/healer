@@ -35,4 +35,16 @@ describe('discovery and red dots', () => {
     const p = parseProfile(JSON.stringify({ seen: ['goblin'], lifetime: { kills: { skeleton: 2 }, bossKills: { Gorvak: 1 } } }));
     expect([...seenKinds(p)].sort()).toEqual(['goblin', 'ogre', 'skeleton'].sort());
   });
+  it('Enchanting dot when an enchant becomes affordable since you last looked', () => {
+    let p = markSeen(fresh(), 'ench', 1);
+    expect(homeDots(p, 1).ench).toBe(false);
+    p = { ...p, reagents: { faintDust: 3 } };           // enough for Robe: Minor Intellect, and you wear a robe
+    expect(homeDots(p, 1).ench).toBe(true);
+    p = markSeen(p, 'ench', 1);
+    expect(homeDots(p, 1).ench).toBe(false);
+    p = { ...p, reagents: { faintDust: 1 } };           // spent it on the page
+    p = markSeen(p, 'ench', 1);
+    expect(homeDots({ ...p, reagents: { faintDust: 3 } }, 1).ench).toBe(true);  // affordable again: dot again
+    expect(homeDots({ ...p, reagents: { faintDust: 3 }, equipped: { ...p.equipped, chest: null } }, 1).ench).toBe(false);  // nothing to put it on
+  });
 });

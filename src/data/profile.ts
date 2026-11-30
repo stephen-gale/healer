@@ -35,14 +35,15 @@ export interface Profile {
   reagents: Partial<Record<ReagentId, number>>;
   /** What's new since you last looked, for the red dots on Home: items not yet viewed, and how many achievements,
    * spell ranks and Guide enemies you'd seen when you last opened those pages. */
-  marks: { items: string[]; ach: number; book: number; guide: number; ench: number };
+  /** What's been seen, for the red dots. `reagents`: what you had when you last opened Enchanting. */
+  marks: { items: string[]; ach: number; book: number; guide: number; ench: number; reagents: Partial<Record<ReagentId, number>> };
 }
 
 type Count = 'xp' | 'runsStarted' | 'bossesDefeated';
 const COUNTS: Count[] = ['xp', 'runsStarted', 'bossesDefeated'];
 
 const KEY = 'healer-profile';
-const empty = (): Profile => ({ xp: 0, runsStarted: 0, bossesDefeated: 0, hotbar: defaultHotbar(1), lifetime: emptyLifetime(), lastDungeon: null, equipped: startingGear(), bag: [], bank: [], talents: {}, achievements: {}, collected: [], seen: [], enchanting: 1, disenchanted: 0, enchanted: 0, reagents: {}, marks: { items: [], ach: -1, book: -1, guide: -1, ench: -1 } });
+const empty = (): Profile => ({ xp: 0, runsStarted: 0, bossesDefeated: 0, hotbar: defaultHotbar(1), lifetime: emptyLifetime(), lastDungeon: null, equipped: startingGear(), bag: [], bank: [], talents: {}, achievements: {}, collected: [], seen: [], enchanting: 1, disenchanted: 0, enchanted: 0, reagents: {}, marks: { items: [], ach: -1, book: -1, guide: -1, ench: -1, reagents: {} } });
 /** Earlier saves used other names for the counts. */
 const OLD_NAMES: Partial<Record<Count, string>> = { runsStarted: 'runs', bossesDefeated: 'wins' };
 
@@ -78,10 +79,11 @@ export function parseProfile(raw: string | null): Profile {
       p.reagents = Object.fromEntries(REAGENT_IDS.map(id => [id, Math.max(0, Math.floor(Number((v.reagents as Record<string, unknown>)[id]) || 0))]).filter(([, n]) => n));
     const m = v.marks as Partial<Profile['marks']> | undefined;
     // Saved before the red dots: -1 means "take what's there now as already seen" (see catchUpMarks).
-    if (!m || typeof m !== 'object') p.marks = { items: [], ach: -1, book: -1, guide: -1, ench: -1 };
+    if (!m || typeof m !== 'object') p.marks = { items: [], ach: -1, book: -1, guide: -1, ench: -1, reagents: {} };
     else p.marks = {
       items: Array.isArray(m.items) ? m.items.filter((x): x is string => typeof x === 'string') : [],
       ach: Number(m.ach) || 0, book: Number(m.book) || 0, guide: Number(m.guide) || 0, ench: m.ench === undefined ? -1 : Number(m.ench) || 0,
+      reagents: m.reagents && typeof m.reagents === 'object' ? Object.fromEntries(REAGENT_IDS.map(id => [id, Math.max(0, Number((m.reagents as Record<string, unknown>)[id]) || 0)]).filter(([, n]) => n)) : {},
     };
   } catch { /* corrupt save: start fresh */ }
   return p;

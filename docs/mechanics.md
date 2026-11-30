@@ -218,7 +218,9 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
     +10), replacing any enchant it had; it works on worn items or ones in the bag or bank. Higher enchants need better
     reagents rather than more: levels 1–14 Faint Dust and Lesser Essence, 15–29 Shimmering Dust and Greater Essence,
     30–44 Radiant Dust and Greater Essence, 45–50 Radiant Dust and Prismatic Essence (never more than 6 reagents).
-  - The Enchanting tile gets a red dot when new enchants unlock.
+  - The Enchanting tile gets a red dot when new enchants unlock, or when an enchant you know (with a worn item to put it
+    on) becomes affordable since you last opened Enchanting (`marks.reagents` keeps what you had then).
+  - Disenchanting shows a toast listing each reagent made, with its icon.
 - **Red dots** on Home tiles (`src/data/discovery.ts`): Character (an item you haven't looked at), Talents (a point to
   spend), Achievements (a new one), Spellbook (a new spell or rank), Guide (a new enemy). Opening the page clears it.
 - **Achievements** (`src/data/achievements.ts`, from Home): Defeated each boss, Full Uncommon gear (green or better in
@@ -294,6 +296,8 @@ party, and a boss is a wipe.
 - A new character's **Start run** picks the highest open dungeon at or below your level.
 - After that the button is **Run again**: the dungeon of your last run (saved with the character as `lastDungeon`).
 - **Dungeon select** (only shown when more than one is open) lists the open dungeons, with the suggested one marked.
+- Clearing your furthest dungeon announces the newly unlocked one on the win screen and makes it Home's **Start run**.
+  The Dungeons tile has a red dot, and Dungeon select tags it "new", while an open dungeon has never been run.
 - A wipe (not giving up) in any dungeon but the first shows a tip to gear up in the one before it.
 - Home only shows **Talents** from level 10 and **Enchanting** once you've disenchanted something. All content is in
 `src/data/content.ts`.

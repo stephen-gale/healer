@@ -155,9 +155,13 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
     on('iunbank', () => { if (picked?.from === 'bank') set(fromBank(get(), picked.id)); picked = null; render(); });
     on('idiscard', () => {
       if (picked && picked.from !== 'worn') {
-        const r = disenchant(get(), picked.id);
+        const id = picked.id, item = [...get().bag, ...get().bank].find(i => i.id === id);
+        const r = disenchant(get(), id);
         set(r.profile);
-        banner(`${iconSvg('enchant')}<span><small>Disenchanted</small>${reagentText(r.got)}</span>`);
+        // A toast listing each reagent made, with its icon.
+        const rows = REAGENT_IDS.filter(id => r.got[id]).map(id =>
+          `<div class="derow">${reagentIcon(id)}<b>${r.got[id]}×</b><span>${esc(REAGENTS[id].name)}</span></div>`).join('');
+        banner(`<div class="detoast"><small>Disenchanted ${esc(item?.name ?? '')}</small>${rows}</div>`, 3200);
       }
       picked = null; render();
     });

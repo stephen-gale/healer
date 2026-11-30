@@ -37,11 +37,12 @@ export function buildSpells(s: CombatState, bar: Hotbar, onPick: (slot: Slot) =>
 }
 
 /** A brief banner at the top of the screen (e.g. an achievement earned). */
-export function banner(html: string) {
+export function banner(html: string, ms = 2500) {
   const t = document.createElement('div');
   t.className = 'banner'; t.innerHTML = html;
+  t.style.animationDuration = `${ms}ms`;
   document.body.appendChild(t);
-  setTimeout(() => t.remove(), 2500);
+  setTimeout(() => t.remove(), ms);
 }
 
 export function floatText(i: number, text: string, colour: string, big = false) {

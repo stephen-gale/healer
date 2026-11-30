@@ -8,7 +8,7 @@ import { characters, deleteCharacter, newCharacter, switchCharacter } from '../d
 const esc = (v: unknown) => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never');
 
-export function openSettings(onDone: () => void) {
+export function openSettings(onDone: () => void, build = '') {
   const ov = document.querySelector<HTMLElement>('#ov')!;
   let status = '';
 
@@ -37,7 +37,8 @@ export function openSettings(onDone: () => void) {
         <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub token">
         <div class="btns"><button class="btn main" id="link">Link token</button></div>`}
       <p class="status" role="status">${esc(status)}</p>
-      <div class="btns"><button class="btn alt withico" id="done">${iconSvg('tick')}<span class="lbl">Done</span></button></div></div>`;
+      <div class="btns"><button class="btn alt withico" id="done">${iconSvg('tick')}<span class="lbl">Done</span></button></div>
+      ${build ? `<span id="built">${esc(build)}</span>` : ''}</div>`;
     ov.hidden = false;
     addTopBack('#done');
     const on = (id: string, fn: () => void) => ov.querySelector(`#${id}`)?.addEventListener('click', fn);

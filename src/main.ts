@@ -6,8 +6,8 @@ import digitsFont from '@fontsource/jersey-10/files/jersey-10-latin-400-normal.w
 // Digits everywhere come from Jersey 10 (Pixelify's 2 and 5 read as S), scaled to sit with Pixelify's letters.
 document.fonts.add(new FontFace('Digits', `url(${digitsFont})`, { unicodeRange: 'U+0030-0039', sizeAdjust: '125%' } as FontFaceDescriptors));
 import './ui/style.css';
-import { SPELLS, dungeonById, dungeonForLevel, previousDungeon, tipFor } from './data/content';
-import type { DungeonDef, SpellId } from './engine/types';
+import { dungeonById, dungeonForLevel, previousDungeon, tipFor } from './data/content';
+import type { DungeonDef } from './engine/types';
 import { addDungeonTime, formatDuration, loadAccount, newSession, saveAccount } from './data/account';
 import { CAST_RECOVERY, STEP, aggroTarget, cast, castTime, concede, step } from './engine/combat';
 import { HEALER, TANK } from './data/content';
@@ -216,7 +216,11 @@ function finish(done: CombatState) {
   profile = setLifetime(profile, foldRoom(profile.lifetime, tally, done, run.dungeon));
   runDeaths += Object.values(tally.deaths).reduce((a, b) => a + b, 0);
   tally = emptyTally();
+  const openBefore = openDungeons(profile).length;
   if (run.ended) profile = setLifetime(profile, foldRun(profile.lifetime, run, runDeaths));
+  // Clearing your furthest dungeon opens the next: announce it, and make it Home's Start run.
+  const opened = openDungeons(profile).slice(openBefore);
+  if (opened.length) profile = { ...profile, lastDungeon: opened[0].id };
   if (done.outcome === 'clear' && done.room.boss) profile = bossDefeated(profile);
   keepProfile();
   account = addDungeonTime(account, done.stats.time);
@@ -229,7 +233,8 @@ function finish(done: CombatState) {
     overlay(`<h2>${gaveUp ? 'Run abandoned' : 'Party wiped'}</h2>${tip}${xpHtml()}${lootHtml(runLoot, 'Loot this run')}${statsHtml(done.stats)}`, 'Start a new run', startRun, again, true);
   } else if (run.ended === 'won') {
     const boss = done.enemies[0].def.name;
-    overlay(`<h2>${boss} defeated!</h2>${xpHtml()}${lootHtml(runLoot, 'Loot this run')}${statsHtml(run.totals)}`, 'Home', home, undefined, true);
+    const unlocked = opened.length ? `<p class="unlocked">New dungeon unlocked: <b>${esc(opened[0].name)}</b></p>` : '';
+    overlay(`<h2>${boss} defeated!</h2>${unlocked}${xpHtml()}${lootHtml(runLoot, 'Loot this run')}${statsHtml(run.totals)}`, 'Home', home, undefined, true);
   } else roomCleared(done, true);
 }
 
@@ -282,9 +287,10 @@ function home() {
   const dots = homeDots(profile, levelFromXp(profile.xp).level);
   menu(`<h2 class="title">Dungeon Healer</h2>
     ${levelHtml(profile.xp)}`, [
-    { id: 'start', label: last ? 'Run again' : 'Start run', sub: `${d.name} · levels ${d.minLevel}–${d.maxLevel}`, onGo: () => startRun(), kind: 'menu' },
+    { id: 'start', label: last && profile.lifetime.dungeons[d.id]?.runs ? 'Run again' : 'Start run', sub: `${d.name} · levels ${d.minLevel}–${d.maxLevel}`, onGo: () => startRun(), kind: 'menu' },
     // Everything else as a grid of icon tiles.
-    ...(choices.length > 1 ? [{ id: 'select', label: 'Dungeons', onGo: dungeonSelect, kind: 'tile' as const }] : []),
+    // A dot while an open dungeon has never been run.
+    ...(choices.length > 1 ? [{ id: 'select', label: 'Dungeons', onGo: dungeonSelect, kind: 'tile' as const, dot: choices.some(c => !profile.lifetime.dungeons[c.id]?.runs) }] : []),
     { id: 'inv', label: 'Character', onGo: () => character(levelFromXp(profile.xp).level, home), kind: 'tile', dot: dots.inv },
     { id: 'book', label: 'Spellbook', onGo: () => spellbook(levelFromXp(profile.xp).level, home), kind: 'tile', dot: dots.book },
     ...(level >= 10 ? [{ id: 'talents', label: 'Talents', onGo: talents, kind: 'tile' as const, dot: dots.talents }] : []),
@@ -292,9 +298,8 @@ function home() {
     ...(profile.disenchanted > 0 ? [{ id: 'enchanting', label: 'Enchanting', icon: 'enchant', onGo: enchanting, kind: 'tile' as const, dot: dots.ench }] : []),
     { id: 'achievements', label: 'Achievements', icon: 'trophy', onGo: achievementsPage, kind: 'tile', dot: dots.achievements },
     { id: 'stats', label: 'Stats', onGo: stats, kind: 'tile' },
-    { id: 'settings', label: 'Settings', onGo: () => openSettings(home), kind: 'tile' },
+    { id: 'settings', label: 'Settings', onGo: () => openSettings(home, buildLine), kind: 'tile' },
   ], 'home');
-  document.querySelector('#ov .card')!.insertAdjacentHTML('beforeend', `<span id="built">${buildLine}</span>`);
 }
 
 /** Your last dungeon if it's still open, else the best open one for your level. */
@@ -312,7 +317,7 @@ function dungeonSelect() {
     ...[...open].reverse().map(dg => ({
       id: `dg-${dg.id}`,
       label: dg.name,
-      sub: dg.endgame ? `Level ${dg.minLevel} · end game` : `Levels ${dg.minLevel}–${dg.maxLevel}${dg.id === best.id ? ' · suggested' : ''}`,
+      sub: (dg.endgame ? `Level ${dg.minLevel} · end game` : `Levels ${dg.minLevel}–${dg.maxLevel}${dg.id === best.id ? ' · suggested' : ''}`) + (profile.lifetime.dungeons[dg.id]?.runs ? '' : ' · new'),
       onGo: () => startRun(dg), kind: 'menu' as const,
     })),
     { id: 'back', label: 'Back', onGo: home, kind: 'alt' },
@@ -354,30 +359,19 @@ function stats() {
   const lt = profile.lifetime, n = (x: number) => Math.round(x).toLocaleString('en-GB');
   const sum = (c: Record<string, number>) => Object.values(c).reduce((t, x) => t + x, 0);
   const top = (c: Record<string, number>) => Object.entries(c).sort((x, y) => y[1] - x[1])[0];
-  // Casts are kept by "spell:rank": add the ranks up per spell.
-  const bySpell: Record<string, number> = {};
-  for (const [k, v] of Object.entries(lt.casts)) { const sp = k.split(':')[0] as SpellId; if (SPELLS[sp]) bySpell[SPELLS[sp].name] = (bySpell[SPELLS[sp].name] ?? 0) + v; }
-  const fav = top(bySpell), mostHealed = top(lt.healingReceived), fellMost = top(lt.deaths);
-  const wipe = top(lt.wipesAt);
-  const wipeName = wipe ? (() => { const [dg, rm] = wipe[0].split('/'); const d = dungeonById(dg); return d.rooms.find(r => r.id === rm)?.name.replace(/^.* · /, '') ?? rm; })() : '';
-  const healed = lt.healing + lt.overhealing;
+  // Only the good stuff is shown: wipes, deaths, overhealing and casts are still recorded, just not listed.
+  const mostHealed = top(lt.healingReceived);
   const groups: [string, [string, string][]][] = [
     ['Runs', [
-      ['Runs started', n(profile.runsStarted)], ['Runs won', n(lt.runsWon)], ['Wipes', n(lt.runsWiped)],
+      ['Runs started', n(profile.runsStarted)], ['Runs won', n(lt.runsWon)],
       ['Bosses defeated', n(profile.bossesDefeated)], ['Enemies defeated', n(sum(lt.kills))], ['Rooms cleared', n(lt.roomsCleared)],
       ['Time in dungeons', formatDuration(account.timeInDungeons)], ['Time in combat', formatDuration(lt.timeInCombat)],
-      ...(wipe ? [['Most wipes', `${wipeName} (${wipe[1]})`] as [string, string]] : []),
     ]],
     ['Healing', [
       ['Total healed', n(lt.healing)], ['Biggest heal', n(lt.biggestHeal)], ['Critical heals', n(lt.crits)],
-      ['Overhealing', `${healed ? Math.round((lt.overhealing / healed) * 100) : 0}%`], ['Damage absorbed', n(lt.absorbed)],
+      ['Damage absorbed', n(lt.absorbed)],
       ['Mana spent', n(lt.manaSpent)], ['Healing per mana', lt.manaSpent ? (lt.healing / lt.manaSpent).toFixed(1) : '0'],
-      ...(fav ? [['Favourite spell', `${fav[0]} (${n(fav[1])})`] as [string, string]] : []),
-    ]],
-    ['Party', [
       ...(mostHealed ? [['Most healed', mostHealed[0]] as [string, string]] : []),
-      ...(fellMost ? [['Fell most', `${fellMost[0]} (${fellMost[1]})`] as [string, string]] : []),
-      ['Times you fell', n(lt.deaths.You ?? 0)],
     ]],
     ['Loot', [
       ['Items found', n(sum(lt.loot))], ['Blues found', n(lt.loot.rare ?? 0)], ['Epics found', n(lt.loot.epic ?? 0)],
