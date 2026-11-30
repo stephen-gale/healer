@@ -34,3 +34,10 @@ wiped; XP earned; healing, overhealing, absorbed, mana spent, time in combat; bi
 refused casts by reason; kills by enemy kind; boss kills; deaths and damage taken and healing received by party member;
 where wipes happened; items found by rarity; per dungeon: runs, wins, wipes, leaves, rooms cleared and the fastest full clear; and the last 100
 runs (date, dungeon, level, outcome, rooms, XP, time, healing, overhealing, deaths).
+
+## Characters
+
+The character being played lives in `healer-profile` and `healer-run`. Other characters wait in `healer-roster`
+(`{ active, chars: { id: { profile, run, created } } }`, `src/data/roster.ts`). New character, Select character and
+Delete character (Settings) swap saves between them and reload the game. `healer-account` is shared by every
+character. The roster is part of the GitHub save bundle too.

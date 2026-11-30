@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, checkAchievements } from './achievements';
+import { ACHIEVEMENTS, achievementPoints, checkAchievements } from './achievements';
 import { addLoot, discard, parseProfile } from './profile';
 import { fullSet, setItem, SLOTS } from './items';
 
@@ -34,5 +34,13 @@ describe('achievements', () => {
     const p = checkAchievements({ ...parseProfile(null), lifetime: { ...parseProfile(null).lifetime, bossKills: { 'Lady Morvane': 2 } } }, 9).profile;
     const back = parseProfile(JSON.stringify(p));
     expect(back.achievements).toEqual({ 'boss-morvane': 9 });
+  });
+  it('every achievement is worth 10 points; enchanting has its own', () => {
+    let p = parseProfile(null);
+    expect(achievementPoints(p)).toBe(0);
+    p = checkAchievements({ ...p, disenchanted: 1, enchanted: 1, enchanting: 25, reagents: { prismaticEssence: 1 } }, 1).profile;
+    expect(Object.keys(p.achievements).sort()).toEqual(['ench-25', 'ench-de', 'ench-first', 'ench-prismatic']);
+    expect(achievementPoints(p)).toBe(40);
+    expect(ACHIEVEMENTS.filter(a => a.group === 'Enchanting').map(a => a.id)).toEqual(expect.arrayContaining(['ench-50', 'ench-100', 'ench-all']));
   });
 });

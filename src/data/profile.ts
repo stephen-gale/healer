@@ -28,6 +28,9 @@ export interface Profile {
   seen: string[];
   /** Enchanting skill, 1 to 50. */
   enchanting: number;
+  /** Items disenchanted and enchants applied, ever (for achievements). */
+  disenchanted: number;
+  enchanted: number;
   /** Dust and Essence from disenchanting. */
   reagents: Partial<Record<ReagentId, number>>;
   /** What's new since you last looked, for the red dots on Home: items not yet viewed, and how many achievements,
@@ -39,7 +42,7 @@ type Count = 'xp' | 'runsStarted' | 'bossesDefeated';
 const COUNTS: Count[] = ['xp', 'runsStarted', 'bossesDefeated'];
 
 const KEY = 'healer-profile';
-const empty = (): Profile => ({ xp: 0, runsStarted: 0, bossesDefeated: 0, hotbar: defaultHotbar(1), lifetime: emptyLifetime(), lastDungeon: null, equipped: startingGear(), bag: [], bank: [], talents: {}, achievements: {}, collected: [], seen: [], enchanting: 1, reagents: {}, marks: { items: [], ach: -1, book: -1, guide: -1, ench: -1 } });
+const empty = (): Profile => ({ xp: 0, runsStarted: 0, bossesDefeated: 0, hotbar: defaultHotbar(1), lifetime: emptyLifetime(), lastDungeon: null, equipped: startingGear(), bag: [], bank: [], talents: {}, achievements: {}, collected: [], seen: [], enchanting: 1, disenchanted: 0, enchanted: 0, reagents: {}, marks: { items: [], ach: -1, book: -1, guide: -1, ench: -1 } });
 /** Earlier saves used other names for the counts. */
 const OLD_NAMES: Partial<Record<Count, string>> = { runsStarted: 'runs', bossesDefeated: 'wins' };
 
@@ -69,6 +72,8 @@ export function parseProfile(raw: string | null): Profile {
     if (Array.isArray(v.collected)) p.collected = v.collected.filter((x): x is string => typeof x === 'string');
     if (Array.isArray(v.seen)) p.seen = v.seen.filter((x): x is string => typeof x === 'string');
     if (Number.isInteger(v.enchanting)) p.enchanting = Math.max(1, Math.min(50, v.enchanting as number));
+    if (Number.isInteger(v.disenchanted)) p.disenchanted = Math.max(0, v.disenchanted as number);
+    if (Number.isInteger(v.enchanted)) p.enchanted = Math.max(0, v.enchanted as number);
     if (v.reagents && typeof v.reagents === 'object')
       p.reagents = Object.fromEntries(REAGENT_IDS.map(id => [id, Math.max(0, Math.floor(Number((v.reagents as Record<string, unknown>)[id]) || 0))]).filter(([, n]) => n));
     const m = v.marks as Partial<Profile['marks']> | undefined;

@@ -81,7 +81,7 @@ describe('GitHub saves', () => {
   });
   it('reads a save bundle and knows when GitHub has the newer copy', () => {
     const b = parseBundle(JSON.stringify({ v: 1, rev: 12, savedAt: '2026-11-28T12:00:00.000Z', profile: '{"xp":5}', account: null, run: 7 }))!;
-    expect(b).toEqual({ v: 1, rev: 12, savedAt: '2026-11-28T12:00:00.000Z', profile: '{"xp":5}', account: null, run: null });
+    expect(b).toEqual({ v: 1, rev: 12, savedAt: '2026-11-28T12:00:00.000Z', profile: '{"xp":5}', account: null, run: null, roster: null });
     expect(parseBundle('nope')).toBeNull();
     expect(parseBundle('{"v":2}')).toBeNull();
     // Newer means saved more times, whatever the clocks say.

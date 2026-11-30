@@ -2,7 +2,8 @@
 import { addTopBack } from './hud';
 import { iconSvg } from './icons';
 import { REPO, checkToken, getToken, setToken } from '../data/github';
-import { applyBundle, isNewer, lastPushedAt, localBundle, pullBundle, pushNow } from '../data/cloud';
+import { applyBundle, isNewer, lastPushedAt, localBundle, markSaved, pullBundle, pushNow } from '../data/cloud';
+import { characters, deleteCharacter, newCharacter, switchCharacter } from '../data/roster';
 
 const esc = (v: unknown) => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never');
@@ -14,6 +15,12 @@ export function openSettings(onDone: () => void) {
   const render = () => {
     const token = getToken();
     ov.innerHTML = `<div class="card settings"><h2>Settings</h2>
+      <h3>Characters</h3>
+      <div class="btns">
+        <button class="btn alt" id="newchar">New character</button>
+        <button class="btn alt" id="selchar">Select character</button>
+        <button class="btn danger" id="delchar">Delete character</button>
+      </div>
       <h3>Save to GitHub</h3>
       ${token ? `<p>Linked to GitHub.</p>
         <p class="hint">Last saved: ${when(lastPushedAt())}</p>
@@ -62,7 +69,39 @@ export function openSettings(onDone: () => void) {
       if (!remote) { status = 'There is no save on GitHub yet.'; return render(); }
       offerRemote(remote.savedAt);
     });
+    on('newchar', () => swap(() => newCharacter()));
+    on('selchar', selectCharacter);
+    on('delchar', confirmDelete);
     on('unlink', () => { setToken(null); status = 'Token removed from this device. Your progress stays here and on GitHub.'; render(); });
+  };
+
+  /** Switch characters: the saves swap over, then the game reloads as that character. */
+  const swap = (change: () => void) => {
+    change();
+    markSaved();
+    window.dispatchEvent(new Event('healer-reloading'));
+    location.reload();
+  };
+
+  /** Your characters, with level and achievement points; tap one to play it. */
+  const selectCharacter = () => {
+    const list = characters();
+    ov.innerHTML = `<div class="card settings"><h2>Characters</h2>
+      <div class="chars">${list.map(c => `<button class="charrow${c.active ? ' on' : ''}" data-id="${c.id}"${c.active ? ' disabled' : ''}>
+        <b>Character ${c.n}${c.active ? ' <i>playing</i>' : ''}</b><span>Level ${c.level} · ${c.points} points</span></button>`).join('')}</div>
+      <div class="btns"><button class="btn alt" id="back">Back</button></div></div>`;
+    addTopBack('#back');
+    ov.querySelectorAll<HTMLButtonElement>('.charrow:not(.on)').forEach(el => el.addEventListener('click', () => swap(() => switchCharacter(el.dataset.id!))));
+    ov.querySelector('#back')!.addEventListener('click', render);
+  };
+
+  /** Deleting can't be undone, so ask first. */
+  const confirmDelete = () => {
+    ov.insertAdjacentHTML('beforeend', `<div class="modal" role="dialog" aria-modal="true"><div class="mbox"><h3>Are you sure?</h3>
+      <p>This character will be deleted for good.</p>
+      <div class="mbtns"><button class="btn danger" id="yes">Yes</button><button class="btn main" id="no">No</button></div></div></div>`);
+    ov.querySelector('#yes')!.addEventListener('click', () => swap(() => deleteCharacter()));
+    ov.querySelector('#no')!.addEventListener('click', () => ov.querySelector('.modal')?.remove());
   };
 
   /** Ask before replacing this device's progress with GitHub's. */

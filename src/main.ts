@@ -17,7 +17,7 @@ import { openSpellbook } from './ui/spellbook';
 import { addToBar, type Slot } from './data/hotbar';
 import { addLoot, addXp, bossDefeated, loadProfile, runStarted, saveProfile, sawEnemies, setHotbar, setLifetime } from './data/profile';
 import { combatMods, knownSpells, talentSpells } from './data/talents';
-import { ACHIEVEMENTS, checkAchievements } from './data/achievements';
+import { ACHIEVEMENTS, ACHIEVEMENT_POINTS, achievementPoints, checkAchievements } from './data/achievements';
 import { catchUpMarks, homeDots, markSeen, seenKinds } from './data/discovery';
 import { openTalents } from './ui/talents';
 import { lootHtml, openCharacter } from './ui/character';
@@ -321,12 +321,11 @@ function enchanting() {
 
 function achievementsPage() {
   profile = markSeen(profile, 'achievements', levelFromXp(profile.xp).level); keepProfile();
-  const got = ACHIEVEMENTS.filter(a => profile.achievements[a.id]).length;
-  const groups = (['Bosses', 'Gear', 'Sets'] as const).map(g => `<h3>${g}</h3>${ACHIEVEMENTS.filter(a => a.group === g).map(a => {
+  const groups = (['Bosses', 'Gear', 'Sets', 'Enchanting'] as const).map(g => `<h3>${g}</h3>${ACHIEVEMENTS.filter(a => a.group === g).map(a => {
     const when = profile.achievements[a.id];
-    return `<div class="ach${when ? ' got' : ''}">${iconSvg('trophy')}<span><b>${esc(a.name)}</b><small>${esc(a.sub)}${when ? ` · ${new Date(when).toLocaleDateString('en-GB')}` : ''}</small></span></div>`;
+    return `<div class="ach${when ? ' got' : ''}">${iconSvg('trophy')}<span><b>${esc(a.name)}</b><small>${esc(a.sub)}${when ? ` · ${new Date(when).toLocaleDateString('en-GB')}` : ''}</small></span><em class="apts">${ACHIEVEMENT_POINTS}</em></div>`;
   }).join('')}`).join('');
-  menu(`<h2>Achievements</h2><div class="achn"><b>${got}</b> of ${ACHIEVEMENTS.length}</div><div class="achs">${groups}</div>`,
+  menu(`<h2>Achievements</h2><div class="achn"><b>${achievementPoints(profile)}</b> points</div><div class="achs">${groups}</div>`,
     [{ id: 'back', label: 'Back', onGo: home, kind: 'alt' }], 'achcard');
 }
 

@@ -221,7 +221,10 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
   spend), Achievements (a new one), Spellbook (a new spell or rank), Guide (a new enemy). Opening the page clears it.
 - **Achievements** (`src/data/achievements.ts`, from Home): Defeated each boss, Full Uncommon gear (green or better in
   every slot), Full Rare gear (blue or better), and Set acquired for each dungeon (all six pieces collected, even if
-  some were discarded since). Earned ones keep their date and pop up when earned; past boss kills count.
+  some were discarded since). Earned ones keep their date and pop up when earned; past boss kills count. Each is worth **10 points**; the page shows
+  your total (not the most you could get). Enchanting ones: First disenchant, First enchant, Prismatic (get Prismatic
+  Essence), Journeyman Enchanter (25), Master Enchanter (50), Dust to Dust (disenchant 100), Fully Enchanted (an
+  enchant in every worn slot).
 - **Talents** (`src/data/talents.ts`, the Talents screen from Home or pause): one point per level from 10 (21 at 30).
   Tiers open at 0, 5, 10 and 15 points spent. Reset is free. Changes apply from the next room. The screen is a WoW-style
   tree: a row per tier, talent icons with their rank, an arrow where one needs another maxed (Swift Retreat needs

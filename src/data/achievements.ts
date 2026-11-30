@@ -5,7 +5,10 @@ import { RARITIES, SETS, SET_IDS, SLOTS } from './items';
 import type { Profile } from './profile';
 import type { Rarity } from '../engine/types';
 
-export interface AchievementDef { id: string; name: string; sub: string; group: 'Bosses' | 'Gear' | 'Sets'; done: (p: Profile) => boolean }
+export interface AchievementDef { id: string; name: string; sub: string; group: 'Bosses' | 'Gear' | 'Sets' | 'Enchanting'; done: (p: Profile) => boolean }
+
+/** Every achievement is worth this many points. */
+export const ACHIEVEMENT_POINTS = 10;
 
 const atLeast = (p: Profile, r: Rarity) => SLOTS.every(s => { const i = p.equipped[s]; return !!i && RARITIES.indexOf(i.rarity) >= RARITIES.indexOf(r); });
 /** Set pieces you have now or have had. */
@@ -22,6 +25,14 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     const d = DUNGEONS.find(x => x.id === SETS[id].dungeon)!;
     return { id: `set-${id}`, name: `Set acquired: ${d.name}`, sub: SETS[id].name, group: 'Sets' as const, done: (p: Profile) => { const o = owned(p); return SLOTS.every(s => o.has(`${id}:${s}`)); } };
   }),
+  // Enchanting.
+  { id: 'ench-de', name: 'First disenchant', sub: 'Turn an item into reagents', group: 'Enchanting', done: p => p.disenchanted >= 1 },
+  { id: 'ench-first', name: 'First enchant', sub: 'Enchant an item', group: 'Enchanting', done: p => p.enchanted >= 1 },
+  { id: 'ench-prismatic', name: 'Prismatic', sub: 'Get Prismatic Essence', group: 'Enchanting', done: p => (p.reagents.prismaticEssence ?? 0) > 0 },
+  { id: 'ench-25', name: 'Journeyman Enchanter', sub: 'Reach Enchanting 25', group: 'Enchanting', done: p => p.enchanting >= 25 },
+  { id: 'ench-50', name: 'Master Enchanter', sub: 'Reach Enchanting 50', group: 'Enchanting', done: p => p.enchanting >= 50 },
+  { id: 'ench-100', name: 'Dust to Dust', sub: 'Disenchant 100 items', group: 'Enchanting', done: p => p.disenchanted >= 100 },
+  { id: 'ench-all', name: 'Fully Enchanted', sub: 'Wear an enchant in every slot', group: 'Enchanting', done: p => SLOTS.every(s => !!p.equipped[s]?.enchant) },
 ];
 
 /** Record any achievements now earned; returns the profile and the newly earned ones. */
@@ -30,3 +41,6 @@ export function checkAchievements(p: Profile, now: number): { profile: Profile; 
   if (!earned.length) return { profile: p, earned };
   return { profile: { ...p, achievements: { ...p.achievements, ...Object.fromEntries(earned.map(a => [a.id, now])) } }, earned };
 }
+
+/** Your achievement points (10 for each achievement earned). */
+export const achievementPoints = (p: Profile) => ACHIEVEMENTS.filter(a => p.achievements[a.id]).length * ACHIEVEMENT_POINTS;

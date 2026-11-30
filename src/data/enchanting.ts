@@ -51,7 +51,7 @@ export function disenchant(p: Profile, id: string): { profile: Profile; got: Rea
   if (!item) return { profile: p, got: {} };
   const got = disenchantYield(item);
   const after = { ...p, bag: p.bag.filter(i => i.id !== id), bank: p.bank.filter(i => i.id !== id), reagents: addReagents(p.reagents, got) };
-  return { profile: skillUp(after), got };
+  return { profile: skillUp({ ...after, disenchanted: p.disenchanted + 1 }), got };
 }
 
 export const enchantsKnown = (skill: number) => ENCHANTS.filter(e => e.level <= skill);
@@ -78,5 +78,5 @@ export function applyEnchant(p: Profile, enchantId: string, itemId: string): Pro
   if (!changed) return p;
   const reagents = { ...p.reagents };
   for (const id of REAGENT_IDS) if (e.cost[id]) reagents[id] = (reagents[id] ?? 0) - e.cost[id]!;
-  return skillUp({ ...p, equipped, bag, bank, reagents });
+  return skillUp({ ...p, equipped, bag, bank, reagents, enchanted: p.enchanted + 1 });
 }

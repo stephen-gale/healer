@@ -6,12 +6,12 @@ import { AuthError, getFile, getToken, putFile } from './github';
 
 export const FILE = 'progress.json';
 /** The browser keys that make up a save. */
-const KEYS = { profile: 'healer-profile', account: 'healer-account', run: 'healer-run' } as const;
+const KEYS = { profile: 'healer-profile', account: 'healer-account', run: 'healer-run', roster: 'healer-roster' } as const;
 const SAVED_AT = 'healer-saved-at';
 const REV = 'healer-save-rev';
 const PUSHED_AT = 'healer-pushed-at';
 
-export interface Bundle { v: 1; rev: number; savedAt: string; profile: string | null; account: string | null; run: string | null }
+export interface Bundle { v: 1; rev: number; savedAt: string; profile: string | null; account: string | null; run: string | null; /** Other characters. */ roster?: string | null }
 
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null) => {
@@ -24,7 +24,7 @@ export const lastPushedAt = () => read(PUSHED_AT);
 
 /** This device's save, as one bundle. */
 export function localBundle(): Bundle {
-  return { v: 1, rev: localRev(), savedAt: localSavedAt() ?? new Date(0).toISOString(), profile: read(KEYS.profile), account: read(KEYS.account), run: read(KEYS.run) };
+  return { v: 1, rev: localRev(), savedAt: localSavedAt() ?? new Date(0).toISOString(), profile: read(KEYS.profile), account: read(KEYS.account), run: read(KEYS.run), roster: read(KEYS.roster) };
 }
 
 /** Read a bundle from GitHub's copy, or null if it's not one. */
@@ -33,7 +33,7 @@ export function parseBundle(text: string): Bundle | null {
     const b = JSON.parse(text) as Bundle;
     if (b?.v !== 1 || typeof b.savedAt !== 'string') return null;
     const str = (x: unknown) => (typeof x === 'string' ? x : null);
-    return { v: 1, rev: typeof b.rev === 'number' ? b.rev : 0, savedAt: b.savedAt, profile: str(b.profile), account: str(b.account), run: str(b.run) };
+    return { v: 1, rev: typeof b.rev === 'number' ? b.rev : 0, savedAt: b.savedAt, profile: str(b.profile), account: str(b.account), run: str(b.run), roster: str(b.roster) };
   } catch { return null; }
 }
 
@@ -42,6 +42,7 @@ export function applyBundle(b: Bundle) {
   write(KEYS.profile, b.profile);
   write(KEYS.account, b.account);
   write(KEYS.run, b.run);
+  if (b.roster !== undefined) write(KEYS.roster, b.roster);
   write(SAVED_AT, b.savedAt);
   write(REV, String(b.rev));
 }
