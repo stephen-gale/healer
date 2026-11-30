@@ -37,8 +37,9 @@ export const RARITY: Record<Rarity, { label: string; colour: string; ilvl: numbe
 /** Item level of an item of a rarity that dropped at a level (at least 1). */
 export const ilvlFor = (rarity: Rarity, level: number) => Math.max(1, level + RARITY[rarity].ilvl);
 /** An item's item level: higher always means at least as many points in the same slot. */
-export const itemLevel = (item: Pick<Item, 'rarity' | 'level' | 'set'>) => ilvlFor(item.rarity, item.level) + (item.set ? SET_ILVL : 0);
-/** Set pieces sit this many item levels above other epics of their level (so carry more points). */
+export const itemLevel = (item: Pick<Item, 'rarity' | 'level' | 'set'>) =>
+  item.set ? ilvlFor('rare', item.level) + SET_ILVL : ilvlFor(item.rarity, item.level);
+/** Set pieces sit this many item levels above blues of their level (so carry a few more points). */
 export const SET_ILVL = 3;
 
 export const ATTRS: Attr[] = ['spr', 'int', 'sp', 'hst', 'crt'];
@@ -242,7 +243,8 @@ const spellCost = (m: Mods, spell: SpellId, x: number) => { m.spellCost = { ...m
 const spellCast = (m: Mods, spell: SpellId, sec: number) => { m.spellCast = { ...m.spellCast, [spell]: (m.spellCast?.[spell] ?? 0) + sec }; };
 const bonus = (pieces: number, text: string, apply: (m: Mods) => void): SetBonus => ({ pieces, text, apply });
 const blueSet = (dungeon: string, prefix: string, name: string, bonuses: SetBonus[]): SetDef => ({
-  name, dungeon, rarity: 'rare', bonuses,
+  // Set pieces show as epic (purple) so they're easy to spot, but are as strong as blues (see itemLevel).
+  name, dungeon, rarity: 'epic', bonuses,
   pieces: Object.fromEntries(SLOTS.map(sl => [sl, { name: `${prefix} ${NOUNS[sl]}`, mix: MIXES[sl] }])) as SetDef['pieces'],
 });
 // Every set has its own bonuses, suited to its dungeon's level and dangers; the full set's is the one to chase.

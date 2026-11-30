@@ -66,11 +66,11 @@ function drops(d: DungeonDef, room: RoomDef): string {
   }
   if (set) {
     const s = SETS[set];
-    rows.push(`<div class="gset"><b class="r-rare">${esc(s.name)}</b> <small>${pct(setP)} a kill</small></div>`);
+    rows.push(`<div class="gset"><b class="r-${s.rarity}">${esc(s.name)}</b> <small>${pct(setP)} a kill</small></div>`);
     for (const sl of SLOTS) {
       const it = { slot: sl, rarity: s.rarity, level: lo, set };
       const ilvl = [itemLevel(it), itemLevel({ ...it, level: hi })];
-      rows.push(`<div class="gitem">${itemIcon(it)}<span><b class="r-rare">${esc(s.pieces[sl].name)}</b><small>${SLOT_INFO[sl].label} · ilvl ${rng(ilvl as [number, number])}</small></span><em>${pct(setP / SLOTS.length)}</em></div>`);
+      rows.push(`<div class="gitem">${itemIcon(it)}<span><b class="r-${s.rarity}">${esc(s.pieces[sl].name)}</b><small>${SLOT_INFO[sl].label} · ilvl ${rng(ilvl as [number, number])}</small></span><em>${pct(setP / SLOTS.length)}</em></div>`);
     }
     rows.push(`<div class="gbon">${s.bonuses.map(b => `(${b.pieces}) ${esc(b.text)}`).join('<br>')}</div>`);
   }

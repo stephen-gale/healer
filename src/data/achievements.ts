@@ -20,7 +20,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'full-rare', name: 'Full Rare gear', sub: 'Blue or better in every slot', group: 'Gear', done: p => atLeast(p, 'rare') },
   ...SET_IDS.map(id => {
     const d = DUNGEONS.find(x => x.id === SETS[id].dungeon)!;
-    return { id: `set-${id}`, name: `Rare set acquired: ${d.name}`, sub: SETS[id].name, group: 'Sets' as const, done: (p: Profile) => { const o = owned(p); return SLOTS.every(s => o.has(`${id}:${s}`)); } };
+    return { id: `set-${id}`, name: `Set acquired: ${d.name}`, sub: SETS[id].name, group: 'Sets' as const, done: (p: Profile) => { const o = owned(p); return SLOTS.every(s => o.has(`${id}:${s}`)); } };
   }),
 ];
 

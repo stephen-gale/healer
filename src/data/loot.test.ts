@@ -65,32 +65,35 @@ describe('attributes', () => {
     };
     const den = seen(DUNGEONS[0], 200);
     expect(den).toHaveLength(200);
-    expect(new Set(den.map(i => i.rarity))).toEqual(new Set(['uncommon', 'rare']));
-    expect(den.filter(i => i.rarity === 'rare').every(i => i.set === 'den')).toBe(true);
+    // Set pieces show as epic; everything else a boss drops is a standalone green.
+    expect(new Set(den.map(i => i.rarity))).toEqual(new Set(['uncommon', 'epic']));
+    expect(den.filter(i => i.rarity === 'epic').every(i => i.set === 'den')).toBe(true);
     const sanctum = seen(DUNGEONS.find(d => d.id === 'sanctum')!, 200);
-    const epics = sanctum.filter(i => i.rarity === 'epic');
-    expect(epics.length).toBeGreaterThan(20);
-    expect(epics.every(i => i.unique === 'fallenStar' && i.slot === 'weapon' && i.name === 'Fallen Star')).toBe(true);
-    expect(sanctum.filter(i => i.rarity === 'rare').every(i => i.set === 'starward')).toBe(true);
-    for (const d of DUNGEONS) expect(d.endgame ? true : seen(d, 60).every(i => i.rarity !== 'epic')).toBe(true);
+    const staffs = sanctum.filter(i => i.unique);
+    expect(staffs.length).toBeGreaterThan(20);
+    expect(staffs.every(i => i.unique === 'fallenStar' && i.rarity === 'epic' && i.slot === 'weapon' && i.name === 'Fallen Star')).toBe(true);
+    expect(sanctum.filter(i => i.set).every(i => i.set === 'starward' && i.rarity === 'epic')).toBe(true);
+    // Only Vaelith drops a standalone epic.
+    for (const d of DUNGEONS) expect(d.endgame ? true : seen(d, 60).every(i => i.rarity !== 'epic' || !!i.set)).toBe(true);
     // Mobs: greys, whites and greens only.
     const s = createCombat(DUNGEONS[0].rooms[0], ['lesserHeal'], 1, { party: 1, room: 1, lootLevel: 1, lootSet: 'den' });
     for (let k = 0; k < 400; k++) { const item = rollDrop(s, false); if (item) expect(['poor', 'common', 'uncommon']).toContain(item.rarity); }
   });
-  it('every dungeon has a six-piece blue set; set pieces outrank other blues; saved items keep set and epic', () => {
+  it('every dungeon has a six-piece set, shown as epic but as strong as blues (a little more); saved items keep set and epic', () => {
     for (const d of DUNGEONS) {
       const set = setForDungeon(d.id)!;
       expect(set).toBeTruthy();
       expect(Object.keys(SETS[set].pieces)).toHaveLength(6);
-      expect(SETS[set].rarity).toBe('rare');
+      expect(SETS[set].rarity).toBe('epic');
     }
     const cowl = setItem('starward', 'head', 30, 'x');
     expect(itemPoints(cowl)).toBeGreaterThan(itemBudget('head', 'rare', 30));
+    expect(itemPoints(cowl)).toBeLessThan(itemBudget('head', 'epic', 30));
     expect(readItem(JSON.parse(JSON.stringify(cowl)))).toEqual(cowl);
     const staff = uniqueItem('fallenStar', 30, 'y');
     expect(readItem(JSON.parse(JSON.stringify(staff)))).toEqual(staff);
-    // Starward pieces saved while the set was epic come back as blues.
-    expect(readItem({ ...cowl, rarity: 'epic' })!.rarity).toBe('rare');
+    // Set pieces saved as blues come back as epics.
+    expect(readItem({ ...cowl, rarity: 'rare' })!.rarity).toBe('epic');
     const wear = (n: number) => { const e = startingGear(); SLOTS.slice(0, n).forEach(sl => (e[sl] = setItem('starward', sl, 30, sl))); return gearMods(e, 30); };
     expect(wear(1).hotRate).toBeUndefined();
     expect(wear(2).hotRate).toBe(2);

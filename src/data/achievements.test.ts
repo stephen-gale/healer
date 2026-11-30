@@ -11,7 +11,7 @@ describe('achievements', () => {
     expect(ids).toContain('full-uncommon');
     expect(ids).toContain('full-rare');
     expect(ids).toContain('set-den');
-    expect(ACHIEVEMENTS.find(a => a.id === 'set-den')!.name).toBe("Rare set acquired: Gorvak's Den");
+    expect(ACHIEVEMENTS.find(a => a.id === 'set-den')!.name).toBe("Set acquired: Gorvak's Den");
     expect(ACHIEVEMENTS.filter(a => a.group === 'Bosses')).toHaveLength(8);
     expect(ACHIEVEMENTS.filter(a => a.group === 'Sets')).toHaveLength(8);
   });
