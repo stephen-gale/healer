@@ -14,7 +14,7 @@ export function buildFrames(s: CombatState, onTap: (i: number) => void) {
   const root = $('#frames');
   root.innerHTML = s.party.map((m, i) => `<div class="fr" data-i="${i}" tabindex="0" role="button" aria-label="Target ${esc(m.def.name)}">
     <div class="nm" style="color:${m.def.colour}">${esc(m.def.name)}<small>${esc(m.def.role)}</small><small class="af"></small></div>
-    <div class="hp"><div class="f"></div><div class="rn"></div><div class="ab"></div><span class="hot"></span><span class="deb" title="Frayed Soul: can't be warded"></span><span class="tx"></span></div></div>`).join('');
+    <div class="hp"><div class="f"></div><div class="rn"></div><div class="ab"></div><span class="hot"></span><span class="deb" title="Frayed Soul: can't be warded"></span><span class="dbt"></span><span class="tx"></span></div></div>`).join('');
   root.querySelectorAll<HTMLElement>('.fr').forEach(el => {
     const i = Number(el.dataset.i);
     el.addEventListener('pointerdown', () => onTap(i));
@@ -68,7 +68,9 @@ export function updateHud(s: CombatState, target: number, tip: string, warn: boo
     $('.deb', el).textContent = m.weakenedSoul > 0 ? `⊘ ${Math.ceil(m.weakenedSoul)}` : '';
     // A disease or magic effect shows by name in its colour (in place of the role) and tints the frame.
     const d = m.hp > 0 ? m.debuffs[0] : undefined;
-    $('.af', el).textContent = d ? `${d.name} ${Math.ceil(d.left)}` : '';
+    $('.af', el).textContent = d ? d.name : '';
+    // Its seconds left sit on the bar, on a chip in its colour.
+    $('.dbt', el).textContent = d ? `${d.kind === 'disease' ? '☣' : '✦'} ${Math.ceil(d.left)}` : '';
     el.classList.toggle('disease', !!d && d.kind === 'disease');
     el.classList.toggle('magic', !!d && d.kind === 'magic');
     el.classList.toggle('dead', m.hp <= 0);

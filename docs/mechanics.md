@@ -90,7 +90,8 @@ rank III (level 10) 532 for 209. Mana and costs are taken when a cast finishes.
 - **Room-wide attack**: hits everyone on a timer, with a warning shortly before.
 - **Disease or magic effect** (Thornwood Hollow and up): an enemy leaves it on someone alive who hasn't got it; it
   hurts every second until it wears off (10–12 s) or you remove it (Cleanse Blight for diseases, Unravel for magic).
-  The frame shows its name in place of the role, tinted green (disease) or purple (magic).
+  The frame shows its name in place of the role, tinted green (disease) or purple (magic), and its seconds left on a
+  chip on the health bar.
 
 ### Threat
 

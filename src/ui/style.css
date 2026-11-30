@@ -21,8 +21,10 @@ canvas{display:block;width:100%;aspect-ratio:240/150;image-rendering:pixelated}
 #bossCast{position:absolute;left:12%;right:12%;bottom:8px;background:#000c;border:1px solid var(--gold);border-radius:4px;padding:2px 6px;font-size:13px;display:none}
 #bossCast b{display:block;height:5px;background:var(--gold);margin-top:2px;border-radius:2px}
 /* Tips and warnings float over the top of the scene, so they cost no space on the phone screen. */
-#tip{position:absolute;left:8px;right:8px;top:22px;padding:5px 9px;background:#0c0a12e0;border-left:3px solid var(--gold);border-radius:6px;font-size:13px;line-height:1.3;color:#e9dcc0;pointer-events:none}
-#tip[hidden]{display:none}
+/* Tips and warnings: a line just above the spell bar, where your eyes and thumbs are. Its space is always kept, so
+   nothing jumps when a message comes and goes; long tips wrap to two lines. */
+#tip{height:36px;margin-top:6px;padding:2px 9px;display:flex;align-items:center;background:#0c0a12e0;border-left:3px solid var(--gold);border-radius:6px;font-size:13px;line-height:1.25;color:#e9dcc0;pointer-events:none;overflow:hidden}
+#tip[hidden]{display:flex;visibility:hidden}
 #tip.warn{border-left-color:var(--hurt);color:#ffd2d2;animation:pulse .5s ease-in-out infinite alternate}
 @keyframes pulse{to{background:#3a1820}}
 #frames{display:grid;gap:4px;margin-top:6px}
@@ -37,9 +39,14 @@ canvas{display:block;width:100%;aspect-ratio:240/150;image-rendering:pixelated}
 @keyframes renew{from{background-position:0 0}to{background-position:20px -12px}}
 .hp.renewing{box-shadow:0 0 0 1px #5ee08a88,0 0 6px #5ee08a55}
 .hp .ab{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,#cfe3ffcc 0 4px,#9fc4ffaa 4px 8px);transition:width .12s,left .12s}
-.hp .tx{position:absolute;right:6px;top:3px;font:12px Silkscreen,monospace;text-shadow:0 1px 0 #000}
-.hp .deb{position:absolute;left:44px;top:4px;font-size:13px;color:#b9c7e0;text-shadow:0 1px 0 #000}
-.hp .hot{position:absolute;left:5px;top:4px;font-size:13px;color:var(--heal);text-shadow:0 1px 0 #000}
+/* Text on the bars sits on dark chips with an outline, so it reads over any fill. */
+.hp .tx{position:absolute;right:4px;top:3px;padding:0 4px;border-radius:3px;background:#000a;font:12px Silkscreen,monospace;color:#fff;text-shadow:-1px 0 #000,1px 0 #000,0 -1px #000,0 1px #000}
+.hp .deb,.hp .hot{position:absolute;top:3px;padding:0 4px;border-radius:3px;background:#000b;font-size:13px;line-height:17px;font-weight:600;text-shadow:-1px 0 #000,1px 0 #000,0 -1px #000,0 1px #000}
+.hp .hot{left:3px;color:#b4ffcc}
+.hp .deb{left:48px;color:#e4ecff}
+.hp .hot:empty,.hp .deb:empty,.hp .dbt:empty{display:none}
+.hp .dbt{position:absolute;top:3px;left:96px;padding:0 4px;border-radius:3px;font-size:13px;line-height:17px;font-weight:600;color:#fff;text-shadow:-1px 0 #000,1px 0 #000,0 -1px #000,0 1px #000;font-family:inherit}
+.fr.disease .hp .dbt{background:#3d6a12e6}.fr.magic .hp .dbt{background:#5a2a9ae6}
 .fr.low{border-color:var(--hurt);animation:low .4s infinite alternate}
 @keyframes low{to{border-color:#5a1c1c}}
 .fr.dead{opacity:.4}
@@ -262,10 +269,10 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 .irow small .set,.dinfo .set{color:#c9a0ff}
 
 /* Diseases (green) and magic effects (purple) on a party member: named in place of the role, frame tinted. */
-.fr .nm .af{display:none;font-size:11px;white-space:nowrap}
+.fr .nm .af{display:none;font-size:11px;font-weight:600;white-space:nowrap}
 .fr.disease .nm small:not(.af),.fr.magic .nm small:not(.af){display:none}
 .fr.disease .nm .af,.fr.magic .nm .af{display:block}
-.fr.disease .nm .af{color:#9fdc5a}.fr.magic .nm .af{color:#d8a0ff}
+.fr.disease .nm .af{color:#b8f070}.fr.magic .nm .af{color:#e4bcff}
 .fr.disease{border-color:#6a9a2a;box-shadow:inset 4px 0 0 #6a9a2a}
 .fr.magic{border-color:#8a4ad8;box-shadow:inset 4px 0 0 #8a4ad8}
 
