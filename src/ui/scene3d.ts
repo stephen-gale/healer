@@ -1,4 +1,4 @@
-// TEST: a 3D view of the dungeon scene (Three.js), switched on in Settings. Everything is built from simple shapes in
+// TEST: a 3D view of the dungeon scene (Three.js), for every dungeon, switched on in Settings. Everything is built from simple shapes in
 // code: no model files. It reads the same combat state and visual effects as the pixel scene (src/ui/scene.ts), so
 // turning it off (or deleting this file and its toggle) leaves the game exactly as it was.
 import {
@@ -31,10 +31,18 @@ function part(g: Object3D, geo: BufferGeometry, m: Material, [x, y, z]: number[]
   return p;
 }
 
-interface Figure { root: Group; body: Group; mats: MeshStandardMaterial[]; armL?: Object3D; armR?: Object3D; glow?: Mesh; hp?: Mesh; key: string }
+interface Figure {
+  root: Group; body: Group; mats: MeshStandardMaterial[]; armL?: Object3D; armR?: Object3D; glow?: Mesh; hp?: Mesh; key: string;
+  /** Falls over sideways (four legs, blobs) rather than forwards. */
+  side?: boolean;
+  /** Hovers this high off the floor (wisps, imps, harpies). */
+  float?: number;
+  /** Arms held out at this angle (ghouls reach, casters raise a staff). */
+  reach?: number;
+}
 
 /** A blocky humanoid facing +z: legs, body, arms, head with eyes. Returns the pieces to dress and animate. */
-function humanoid(o: { skin: string; body: string; legs: string; scale?: number; robe?: boolean; arms?: string }) {
+function humanoid(o: { skin: string; body: string; legs: string; scale?: number; robe?: boolean; arms?: string; eyes?: string }) {
   const root = new Group(), body = new Group();
   root.add(body);
   const skin = mat(o.skin), bodyM = mat(o.body), legsM = mat(o.legs), armsM = o.arms ? mat(o.arms) : bodyM;
@@ -47,7 +55,7 @@ function humanoid(o: { skin: string; body: string; legs: string; scale?: number;
   part(armL, BOX, skin, [0, -0.41, 0], [0.11, 0.08, 0.12]); part(armR, BOX, skin, [0, -0.41, 0], [0.11, 0.08, 0.12]);
   body.add(armL, armR);
   part(body, BOX, skin, [0, 1.13, 0], [0.32, 0.32, 0.3]);
-  const eye = new MeshBasicMaterial({ color: '#111' });
+  const eye = new MeshBasicMaterial({ color: o.eyes ?? '#111' });
   part(body, BOX, eye, [-0.07, 1.15, 0.155], [0.05, 0.06, 0.02], false); part(body, BOX, eye, [0.07, 1.15, 0.155], [0.05, 0.06, 0.02], false);
   root.scale.setScalar((o.scale ?? 1) * SIZE);
   return { root, body, armL, armR, mats: [skin, bodyM, legsM, armsM] };
@@ -108,33 +116,213 @@ function member(cls: string, gear: Equipped): Figure {
   return { root: f.root, body: f.body, armL: f.armL, armR: f.armR, mats: [...f.mats, ...extra], glow, key: '' };
 }
 
-/** Enemies: goblins and an ogre get their own shapes; anything else is a tinted brute. */
-function enemy(kind: string, boss: boolean): Figure {
-  const pal = Object.values(ENEMY_SPRITES[kind as keyof typeof ENEMY_SPRITES]?.pal ?? { a: '#a05050' });
-  const f = kind === 'goblin' ? humanoid({ skin: '#6fae3c', body: '#7a5230', legs: '#4a3020', scale: 0.8 })
-    : kind === 'ogre' ? humanoid({ skin: '#8aa060', body: '#5a4030', legs: '#3a2a20', scale: 2.1 })
-    : humanoid({ skin: pal[0], body: pal[2] ?? pal[0], legs: pal[3] ?? '#333', scale: boss ? 1.9 : 1 });
+// Enemies. Every kind has its own shape, coloured from its pixel sprite's palette.
+type Built = Omit<Figure, 'key' | 'hp'> & { top: number };
+const glowM = (c: string) => new MeshBasicMaterial({ color: c });
+
+/** A four-legged beast facing +z. */
+function beast(o: { fur: string; dark: string; eyes: string; scale: number; spikes?: string }): Built {
+  const root = new Group(), body = new Group(); root.add(body);
+  const fur = mat(o.fur), dark = mat(o.dark);
+  part(body, BOX, fur, [0, 0.5, -0.05], [0.42, 0.36, 0.85]);
+  part(body, BOX, fur, [0, 0.72, 0.5], [0.32, 0.3, 0.32]);
+  part(body, BOX, dark, [0, 0.64, 0.72], [0.16, 0.14, 0.2]);
+  for (const x of [-0.11, 0.11]) { part(body, CONE, dark, [x, 0.94, 0.46], [0.06, 0.16, 0.06]); part(body, BOX, glowM(o.eyes), [x, 0.78, 0.665], [0.06, 0.05, 0.02], false); }
+  for (const [x, z] of [[-0.14, 0.25], [0.14, 0.25], [-0.14, -0.35], [0.14, -0.35]]) part(body, BOX, dark, [x, 0.17, z], [0.11, 0.34, 0.11]);
+  part(body, BOX, fur, [0, 0.6, -0.55], [0.08, 0.08, 0.3]).rotation.x = 0.6;
+  if (o.spikes) { const sp = mat(o.spikes); for (let k = 0; k < 5; k++) part(body, CONE, sp, [0, 0.75, 0.3 - k * 0.17], [0.05, 0.22, 0.05]); }
+  root.scale.setScalar(o.scale * SIZE);
+  return { root, body, mats: [fur, dark], side: true, top: 1.25 };
+}
+
+/** A stone construct: blocky body, glowing core and cracks. */
+function construct(o: { stone: string; core: string; cracks: string; scale: number; metal?: boolean }): Built {
+  const root = new Group(), body = new Group(); root.add(body);
+  const stone = mat(o.stone, o.metal ? 0.4 : 0.95, o.metal ? 0.7 : 0);
+  part(body, BOX, stone, [-0.13, 0.22, 0], [0.2, 0.44, 0.22]); part(body, BOX, stone, [0.13, 0.22, 0], [0.2, 0.44, 0.22]);
+  part(body, BOX, stone, [0, 0.72, 0], [0.62, 0.56, 0.4]);
+  part(body, BOX, stone, [0, 1.1, 0.02], [0.3, 0.24, 0.28]);
+  const armL = new Group(), armR = new Group(); armL.position.set(-0.42, 0.95, 0); armR.position.set(0.42, 0.95, 0);
+  part(armL, BOX, stone, [0, -0.28, 0], [0.22, 0.6, 0.24]); part(armR, BOX, stone, [0, -0.28, 0], [0.22, 0.6, 0.24]);
+  body.add(armL, armR);
+  const glow = part(body, SPHERE, glowM(o.core), [0, 0.76, 0.2], [0.1, 0.1, 0.04], false);
+  const crack = glowM(o.cracks);
+  part(body, BOX, crack, [-0.15, 0.6, 0.205], [0.18, 0.03, 0.01], false); part(body, BOX, crack, [0.18, 0.88, 0.205], [0.14, 0.03, 0.01], false);
+  for (const x of [-0.07, 0.07]) part(body, BOX, crack, [x, 1.13, 0.165], [0.06, 0.04, 0.01], false);
+  root.scale.setScalar(o.scale * SIZE);
+  return { root, body, armL, armR, mats: [stone], glow, top: 1.45 };
+}
+
+/** A floating ball of light (wisps, stormlings). */
+function orb(o: { outer: string; inner: string; scale: number; cloud?: string }): Built {
+  const root = new Group(), body = new Group(); root.add(body);
+  const outer = new MeshStandardMaterial({ color: o.outer, emissive: o.outer, emissiveIntensity: 0.8, transparent: true, opacity: 0.85 });
+  part(body, SPHERE, outer, [0, 0.5, 0], [0.32, 0.32, 0.32]);
+  const glow = part(body, SPHERE, glowM(o.inner), [0, 0.5, 0], [0.16, 0.16, 0.16], false);
+  if (o.cloud) { const c = mat(o.cloud); for (const [x, y, z] of [[-0.3, 0.6, 0], [0.3, 0.62, 0], [0, 0.8, -0.1], [-0.15, 0.35, 0.1], [0.18, 0.38, -0.1]]) part(body, SPHERE, c, [x, y, z], [0.2, 0.17, 0.2]); }
+  for (let k = 0; k < 3; k++) part(body, SPHERE, glowM(o.inner), [Math.cos(k * 2.1) * 0.45, 0.4 + k * 0.1, Math.sin(k * 2.1) * 0.45], [0.04, 0.04, 0.04], false);
+  part(body, BOX, glowM('#0a1a3a'), [-0.08, 0.55, 0.3], [0.05, 0.07, 0.02], false); part(body, BOX, glowM('#0a1a3a'), [0.08, 0.55, 0.3], [0.05, 0.07, 0.02], false);
+  root.scale.setScalar(o.scale * SIZE);
+  return { root, body, mats: [outer], glow, float: 0.6, side: true, top: 1.2 };
+}
+
+/** A crab: wide shell, claws, eye stalks. */
+function crab(o: { shell: string; light: string; eyes: string; scale: number; barnacles?: boolean }): Built {
+  const root = new Group(), body = new Group(); root.add(body);
+  const shell = mat(o.shell, 0.6), light = mat(o.light, 0.6);
+  part(body, SPHERE, shell, [0, 0.36, 0], [0.48, 0.2, 0.36]);
+  for (const s of [-1, 1]) {
+    for (let k = 0; k < 3; k++) { const l = part(body, BOX, light, [s * 0.42, 0.18, -0.15 + k * 0.15], [0.32, 0.05, 0.05]); l.rotation.z = s * 0.6; }
+    part(body, BOX, light, [s * 0.35, 0.42, 0.38], [0.1, 0.1, 0.3]);
+    part(body, BOX, shell, [s * 0.4, 0.48, 0.6], [0.2, 0.18, 0.22]);
+    part(body, BOX, shell, [s * 0.45, 0.6, 0.72], [0.07, 0.07, 0.18]);
+    part(body, CYL, light, [s * 0.1, 0.62, 0.22], [0.02, 0.18, 0.02]);
+    part(body, SPHERE, glowM(o.eyes), [s * 0.1, 0.72, 0.22], [0.045, 0.045, 0.045], false);
+  }
+  if (o.barnacles) { const b = mat('#d8d0b0'); for (const [x, z] of [[-0.2, -0.1], [0.15, 0.05], [0.05, -0.2], [-0.05, 0.15]]) part(body, CONE, b, [x, 0.55, z], [0.05, 0.08, 0.05]); }
+  root.scale.setScalar(o.scale * SIZE);
+  return { root, body, mats: [shell, light], side: true, top: 1.0 };
+}
+
+/** A walking tree. */
+function tree(o: { bark: string; leaf: string; eyes: string; scale: number; thorns?: string }): Built {
+  const root = new Group(), body = new Group(); root.add(body);
+  const bark = mat(o.bark), leaf = mat(o.leaf);
+  part(body, CYL, bark, [0, 0.55, 0], [0.2, 1.1, 0.2]);
+  for (const x of [-0.12, 0.12]) part(body, BOX, bark, [x, 0.08, 0.05], [0.16, 0.16, 0.3]);
+  const armL = new Group(), armR = new Group(); armL.position.set(-0.2, 0.85, 0); armR.position.set(0.2, 0.85, 0);
+  const al = part(armL, CYL, bark, [-0.12, -0.15, 0], [0.06, 0.55, 0.06]); al.rotation.z = -0.6;
+  const ar = part(armR, CYL, bark, [0.12, -0.15, 0], [0.06, 0.55, 0.06]); ar.rotation.z = 0.6;
+  body.add(armL, armR);
+  for (const [x, y, z, r] of [[0, 1.3, 0, 0.42], [-0.28, 1.15, 0, 0.28], [0.28, 1.18, -0.05, 0.3], [0, 1.55, -0.05, 0.28]]) part(body, SPHERE, leaf, [x, y, z], [r, r * 0.85, r]);
+  for (const x of [-0.07, 0.07]) part(body, BOX, glowM(o.eyes), [x, 0.85, 0.2], [0.06, 0.04, 0.02], false);
+  if (o.thorns) { const t = mat(o.thorns); for (let k = 0; k < 7; k++) { const a = k * 0.9; const c = part(body, CONE, t, [Math.cos(a) * 0.21, 0.3 + k * 0.1, Math.sin(a) * 0.21], [0.03, 0.14, 0.03]); c.rotation.set(Math.sin(a) * 1.4, 0, -Math.cos(a) * 1.4); } }
+  root.scale.setScalar(o.scale * SIZE);
+  return { root, body, armL, armR, mats: [bark, leaf], top: 1.95 };
+}
+
+/** A mushroom creature. */
+function mushroom(o: { cap: string; spot: string; stem: string; scale: number }): Built {
+  const root = new Group(), body = new Group(); root.add(body);
+  const cap = mat(o.cap), stem = mat(o.stem), spot = mat(o.spot);
+  part(body, CYL, stem, [0, 0.3, 0], [0.18, 0.6, 0.18]);
+  const c = new Mesh(new SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), cap);
+  c.position.set(0, 0.55, 0); c.scale.set(0.42, 0.34, 0.42); c.castShadow = true; body.add(c);
+  for (const [x, y, z] of [[0.2, 0.75, 0.2], [-0.22, 0.7, 0.15], [0, 0.86, -0.05], [0.25, 0.68, -0.15]]) part(body, SPHERE, spot, [x, y, z], [0.06, 0.03, 0.06]);
+  for (const x of [-0.06, 0.06]) part(body, BOX, glowM('#2a0d14'), [x, 0.4, 0.18], [0.04, 0.06, 0.02], false);
+  for (const x of [-0.1, 0.1]) part(body, BOX, stem, [x, 0.04, 0.03], [0.1, 0.08, 0.14]);
+  root.scale.setScalar(o.scale * SIZE);
+  return { root, body, mats: [cap, stem, spot], side: true, top: 1.15 };
+}
+
+/** A humanoid with optional extras. */
+function person(o: Parameters<typeof humanoid>[0], dress: (f: ReturnType<typeof humanoid>, m: (c: string, r?: number, mt?: number) => MeshStandardMaterial) => Partial<Built> | void): Built {
+  const f = humanoid(o);
   const extra: MeshStandardMaterial[] = [];
-  if (kind === 'goblin') {
-    const ear = mat('#6fae3c'); extra.push(ear);
-    for (const s of [-1, 1]) { const e = part(f.body, CONE, ear, [s * 0.22, 1.18, 0], [0.06, 0.22, 0.06]); e.rotation.z = -s * 1.2; }
-    const red = new MeshBasicMaterial({ color: '#ff3b3b' });
-    for (const x of [-0.07, 0.07]) part(f.body, BOX, red, [x, 1.15, 0.16], [0.055, 0.065, 0.02], false);
-    part(f.armR, BOX, mat('#bbb', 0.3, 0.8), [0, -0.45, 0.14], [0.04, 0.04, 0.26]);
+  const m = (c: string, r?: number, mt?: number) => { const x = mat(c, r, mt); extra.push(x); return x; };
+  const more = dress(f, m) ?? {};
+  return { root: f.root, body: f.body, armL: f.armL, armR: f.armR, mats: [...f.mats, ...extra], top: 1.6, ...more };
+}
+
+const staff = (arm: Object3D, wood: MeshStandardMaterial, tip: string) => {
+  part(arm, CYL, wood, [0, -0.3, 0.05], [0.025, 1.0, 0.025]);
+  return part(arm, SPHERE, glowM(tip), [0, 0.22, 0.05], [0.08, 0.08, 0.08], false);
+};
+const wings = (body: Object3D, m: MeshStandardMaterial, span = 0.55, y = 0.85) => {
+  for (const s of [-1, 1]) { const w = part(body, BOX, m, [s * (span / 2 + 0.1), y, -0.18], [span, 0.36, 0.03]); w.rotation.set(0, s * 0.5, s * 0.35); }
+};
+const crown = (body: Object3D, m: Material, y = 1.32, n = 5) => {
+  for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2; part(body, CONE, m, [Math.cos(a) * 0.13, y, Math.sin(a) * 0.13], [0.04, 0.14, 0.04], false); }
+};
+
+function build(kind: string): Built {
+  const P = (ENEMY_SPRITES[kind as keyof typeof ENEMY_SPRITES]?.pal ?? {}) as Record<string, string>;
+  switch (kind) {
+    case 'goblin': return person({ skin: P.g, body: P.c, legs: P.m, scale: 0.8, eyes: P.e }, (f, m) => {
+      for (const s of [-1, 1]) part(f.body, CONE, f.mats[0], [s * 0.22, 1.18, 0], [0.06, 0.22, 0.06]).rotation.z = -s * 1.2;
+      part(f.armR, BOX, m('#bbb', 0.3, 0.8), [0, -0.45, 0.14], [0.04, 0.04, 0.26]);
+    });
+    case 'ogre': return person({ skin: P.s, body: P.b, legs: P.l, scale: 1.85, eyes: P.e }, (f, m) => {
+      part(f.armR, CYL, m('#5a4030'), [0, -0.5, 0.2], [0.06, 0.6, 0.06]).rotation.x = 1.2;
+      for (const x of [-0.08, 0.08]) part(f.body, CONE, m('#f0e8d0'), [x, 1.02, 0.16], [0.025, 0.08, 0.025]);
+    });
+    case 'shroom': return mushroom({ cap: P.r, spot: P.w, stem: P.t, scale: 0.85 });
+    case 'skeleton': return person({ skin: P.w, body: P.m, legs: P.w, eyes: P.e }, (f, m) => {
+      for (let k = 0; k < 3; k++) part(f.body, BOX, m(P.w), [0, 0.6 + k * 0.1, 0.135], [0.34, 0.03, 0.01], false);
+      part(f.armR, BOX, m('#9aa', 0.4, 0.7), [0, -0.45, 0.24], [0.04, 0.04, 0.5]);
+    });
+    case 'ghoul': return person({ skin: P.s, body: P.b, legs: P.l, eyes: P.e }, () => ({ reach: -1.2 }));
+    case 'lich': return person({ skin: P.s, body: P.b, legs: P.l, robe: true, arms: P.a, eyes: P.e, scale: 1.7 }, (f, m) => {
+      crown(f.body, m('#e8c050', 0.4, 0.6));
+      return { glow: staff(f.armR, m('#3a2a2a'), P.e) };
+    });
+    case 'imp': return person({ skin: P.r, body: P.r, legs: P.m, scale: 0.7, eyes: P.y }, (f, m) => {
+      for (const s of [-1, 1]) part(f.body, CONE, m(P.y), [s * 0.1, 1.33, 0], [0.04, 0.14, 0.04]).rotation.z = -s * 0.3;
+      wings(f.body, m(P.w), 0.45);
+      part(f.body, CYL, f.mats[1], [0, 0.4, -0.22], [0.025, 0.4, 0.025]).rotation.x = 0.8;
+      return { float: 0.35 };
+    });
+    case 'golem': return construct({ stone: P.g, core: P.o, cracks: P.l, scale: 1.15 });
+    case 'overseer': return construct({ stone: P.g, core: P.o, cracks: P.l, scale: 1.45 });
+    case 'wolf': return beast({ fur: P.g, dark: P.d, eyes: P.e, scale: 1 });
+    case 'treant': return tree({ bark: P.b, leaf: P.l, eyes: P.e, scale: 1 });
+    case 'thornback': return tree({ bark: P.b, leaf: P.l, eyes: P.e, scale: 1.45, thorns: '#c8b890' });
+    case 'troll': return person({ skin: P.s, body: P.b, legs: P.l, scale: 1.3, eyes: P.e }, (f, m) => {
+      part(f.body, BOX, m(P.h), [0, 1.33, -0.03], [0.3, 0.1, 0.28]);
+      for (const x of [-0.08, 0.08]) part(f.body, CONE, m('#f0e8d0'), [x, 1.02, 0.16], [0.025, 0.08, 0.025]);
+    });
+    case 'wisp': return orb({ outer: P.c, inner: P.w, scale: 0.9 });
+    case 'stormling': return orb({ outer: P.c, inner: P.w, scale: 0.9, cloud: '#5a5478' });
+    case 'crab': return crab({ shell: P.r, light: P.R, eyes: P.e, scale: 1 });
+    case 'brinescale': return crab({ shell: P.r, light: P.R, eyes: P.e, scale: 1.8, barnacles: true });
+    case 'tidecaller': return person({ skin: P.s, body: P.b, legs: P.l, robe: true, arms: P.a, eyes: P.e }, (f, m) => {
+      part(f.body, BOX, m(P.h), [0, 1.25, -0.02], [0.36, 0.24, 0.34]);
+      const g = staff(f.armR, m('#c8b070', 0.4, 0.5), P.e);
+      for (const x of [-0.06, 0, 0.06]) part(f.armR, CONE, m('#c8b070', 0.4, 0.5), [x, 0.3, 0.05], [0.02, 0.12, 0.02]);
+      return { glow: g, reach: -0.3 };
+    });
+    case 'harpy': return person({ skin: P.s, body: P.b, legs: P.l, eyes: P.e }, (f, m) => {
+      wings(f.body, m(P.w), 0.7, 0.9);
+      part(f.body, BOX, m(P.h), [0, 1.3, -0.05], [0.34, 0.12, 0.32]);
+      return { float: 0.3 };
+    });
+    case 'stormlord': return person({ skin: P.s, body: P.b, legs: P.l, robe: true, arms: P.b, eyes: P.e, scale: 1.7 }, (f) => {
+      crown(f.body, glowM(P.a), 1.34, 6);
+      for (const a of [f.armL, f.armR]) part(a, SPHERE, glowM(P.a), [0, -0.45, 0], [0.08, 0.08, 0.08], false);
+      return { float: 0.25, reach: -0.5 };
+    });
+    case 'sentinel': return construct({ stone: P.g, core: P.o, cracks: P.l, scale: 1.2, metal: true });
+    case 'acolyte': return person({ skin: P.s, body: P.b, legs: P.l, robe: true, arms: P.a, eyes: P.e }, (f, m) => {
+      part(f.body, BOX, m(P.h), [0, 1.25, -0.02], [0.36, 0.26, 0.34]);
+      for (const a of [f.armL, f.armR]) part(a, SPHERE, glowM(P.e), [0, -0.45, 0.05], [0.06, 0.06, 0.06], false);
+      return { reach: -0.6 };
+    });
+    case 'queen': return person({ skin: P.s, body: P.b, legs: P.l, robe: true, arms: P.a, eyes: P.e, scale: 1.7 }, (f, m) => {
+      crown(f.body, new MeshStandardMaterial({ color: '#cfe8ff', emissive: '#3ab0ff', emissiveIntensity: 0.5 }), 1.34, 7);
+      return { glow: staff(f.armR, m('#cfe8ff', 0.2, 0.3), '#9fdcff') };
+    });
+    case 'vaelith': return person({ skin: P.s, body: P.b, legs: P.l, robe: true, arms: P.b, eyes: P.e, scale: 1.75 }, (f, m) => {
+      part(f.body, BOX, m(P.h), [0, 1.25, -0.05], [0.36, 0.22, 0.36]);
+      wings(f.body, new MeshStandardMaterial({ color: P.a, emissive: P.a, emissiveIntensity: 0.6, transparent: true, opacity: 0.85 }), 0.8, 0.95);
+      const halo = new Mesh(RING, glowM(P.a)); halo.position.set(0, 1.5, 0); halo.scale.setScalar(0.35); halo.rotation.x = Math.PI / 2; f.body.add(halo);
+      return { glow: staff(f.armR, m('#f2c14a', 0.3, 0.7), '#ffffff'), float: 0.2 };
+    });
+    default: return person({ skin: Object.values(P)[0] ?? '#a05050', body: '#444', legs: '#333' }, () => {});
   }
-  if (kind === 'ogre') {
-    const club = mat('#5a4030'); extra.push(club);
-    part(f.armR, CYL, club, [0, -0.5, 0.2], [0.06, 0.6, 0.06]).rotation.x = 1.2;
-  }
+}
+
+function enemy(kind: string): Figure {
+  const b = build(kind);
   // A health bar over its head (flat, facing the camera).
   const bar = new Group();
   const hpBg = new Mesh(new PlaneGeometry(0.62, 0.09), new MeshBasicMaterial({ color: '#000' }));
   const hp = new Mesh(new PlaneGeometry(0.58, 0.06), new MeshBasicMaterial({ color: '#e04646' }));
   hp.position.z = 0.001;
   bar.add(hpBg, hp);
-  bar.position.set(0, 1.6, 0); bar.rotation.y = 0.93;   // undo the enemy's turn so the bar faces the camera
-  f.root.add(bar);
-  return { root: f.root, body: f.body, armL: f.armL, armR: f.armR, mats: [...f.mats, ...extra], hp, key: '' };
+  bar.position.set(0, b.top + (b.float ?? 0), 0); bar.rotation.y = 0.93;   // undo the enemy's turn so the bar faces the camera
+  bar.scale.setScalar(1 / Math.max(1, b.root.scale.x / SIZE) ** 0.5);       // big bosses: don't let the bar balloon
+  b.root.add(bar);
+  return { ...b, hp, key: '' };
 }
 
 /** A canvas texture of bricks or floor tiles in the dungeon's colours, nearest-filtered for a pixel feel. */
@@ -151,7 +339,7 @@ interface Shot { mesh: Mesh; from: Vector3; to: Vector3; t: number; dur: number 
 interface Label { pos: Vector3; text: string; life: number; col?: string }
 
 export interface View3d {
-  draw(cx: CanvasRenderingContext2D, s: CombatState, fx: Fx, dt: number, t: number, theme: SceneTheme, gear: Equipped): void;
+  draw(cx: CanvasRenderingContext2D, s: CombatState | null, fx: Fx, dt: number, t: number, theme: SceneTheme, gear: Equipped): void;
   events(s: CombatState, events: GameEvent[]): void;
   hide(): void;
 }
@@ -268,7 +456,7 @@ export function view3d(cv: HTMLCanvasElement): View3d {
     const fk = `${s.room.id}:${s.enemies.map(e => e.def.kind).join(',')}`;
     if (fk !== foeKey) {
       foes.forEach(f => scene.remove(f.root));
-      foes = s.enemies.map(e => enemy(e.def.kind, !!s.room.boss));
+      foes = s.enemies.map(e => enemy(e.def.kind));
       foes.forEach((f, i) => { f.root.position.copy(placeFoe(s, i)); f.root.rotation.y = -0.93; scene.add(f.root); });
       foeKey = fk;
     }
@@ -278,11 +466,14 @@ export function view3d(cv: HTMLCanvasElement): View3d {
   function animate(f: Figure, base: Vector3, t: number, i: number, flash: number, lunge: number, lungeDur: number, dir: number, dead: boolean, dt: number) {
     const swing = lunge > 0 ? Math.sin((lunge / lungeDur) * Math.PI) : 0;
     f.root.position.set(base.x + dir * swing * 0.6, 0, base.z);
-    f.body.position.y = dead ? 0 : Math.abs(Math.sin(t * 2.2 + i)) * 0.03;
+    const hover = f.float ? f.float + Math.sin(t * 2.4 + i) * 0.08 : Math.abs(Math.sin(t * 2.2 + i)) * 0.03;
+    f.body.position.y += ((dead ? 0 : hover) - f.body.position.y) * Math.min(1, dt * 8);
     const fall = dead ? Math.PI / 2 : 0;
-    f.body.rotation.x += (fall - f.body.rotation.x) * Math.min(1, dt * 6);
-    if (f.armR) f.armR.rotation.x = -swing * 1.6 + (dead ? 0 : Math.sin(t * 2 + i) * 0.08);
-    if (f.armL) f.armL.rotation.x = dead ? 0 : -Math.sin(t * 2 + i) * 0.08;
+    if (f.side) f.body.rotation.z += (fall - f.body.rotation.z) * Math.min(1, dt * 6);
+    else f.body.rotation.x += (fall - f.body.rotation.x) * Math.min(1, dt * 6);
+    const reach = dead ? 0 : f.reach ?? 0;
+    if (f.armR) f.armR.rotation.x = reach - swing * 1.6 + (dead ? 0 : Math.sin(t * 2 + i) * 0.08);
+    if (f.armL) f.armL.rotation.x = reach - (dead ? 0 : Math.sin(t * 2 + i) * 0.08);
     for (const m of f.mats) {
       m.emissive.set(flash > 0 ? '#ff6050' : '#000000');
       m.emissiveIntensity = flash > 0 ? 0.45 : 0;
@@ -316,11 +507,15 @@ export function view3d(cv: HTMLCanvasElement): View3d {
       // The pixel scene decays these as it draws; this view does it instead.
       for (const a of [fx.flash, fx.lunge, fx.enemyFlash, fx.enemyLunge]) a.forEach((v, i) => (a[i] = Math.max(0, v - dt)));
       setTheme(theme);
-      rebuild(s, gear);
+      // Between fights (Home, menus) the room is empty.
+      for (const f of [...party, ...foes]) f.root.visible = !!s;
+      if (!s) { [castRing, windUp, ...bubbles, ...hotRings].forEach(o => (o.visible = false)); }
+      else rebuild(s, gear);
       // Size the WebGL canvas to the box the pixel canvas fills.
       const w = cv.clientWidth, h = cv.clientHeight;
       if (gl.width !== Math.round(w * renderer.getPixelRatio()) || gl.height !== Math.round(h * renderer.getPixelRatio())) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 
+      if (s) {
       for (const tc of torches) { const f = Math.sin(t * 12 + tc.x) * 0.5 + Math.sin(t * 7.3 + tc.x * 2) * 0.3; tc.light.intensity = 6 + f * 1.5; tc.flame.scale.y = 0.24 + f * 0.04; }
       s.party.forEach((m, i) => {
         const f = party[i]; if (!f) return;
@@ -339,7 +534,8 @@ export function view3d(cv: HTMLCanvasElement): View3d {
       s.enemies.forEach((e, i) => {
         const f = foes[i]; if (!f) return;
         animate(f, placeFoe(s, i), t, i + 5, fx.enemyFlash[i] ?? 0, fx.enemyLunge[i] ?? 0, 0.2, -1, e.dead, dt);
-        if (f.hp) { f.hp.parent!.visible = !e.dead; f.hp.scale.x = Math.max(0.001, e.hp / e.maxHp); f.hp.position.x = -0.29 * (1 - e.hp / e.maxHp); }
+        // Bosses have the big bar at the top instead.
+        if (f.hp) { f.hp.parent!.visible = !e.dead && !s.room.boss; f.hp.scale.x = Math.max(0.001, e.hp / e.maxHp); f.hp.position.x = -0.29 * (1 - e.hp / e.maxHp); }
         if (e.casting && !e.dead) {
           windUp.visible = true;
           windUp.position.copy(f.root.position).add(new Vector3(-0.5 * f.root.scale.x, 0.6 * f.root.scale.y, 0.2));
@@ -348,6 +544,8 @@ export function view3d(cv: HTMLCanvasElement): View3d {
         }
       });
 
+      }
+      else for (const tc of torches) tc.light.intensity = 6 + Math.sin(t * 12 + tc.x) * 0.8;
       // Sparkles rise and fade; shots fly; text floats up.
       for (const b of bits) { b.life -= dt; b.mesh.position.addScaledVector(b.v, dt); (b.mesh.material as MeshBasicMaterial).opacity = 1; b.mesh.scale.setScalar(0.06 * Math.max(0, b.life / b.max)); if (b.life <= 0) scene.remove(b.mesh); }
       bits.splice(0, bits.length, ...bits.filter(b => b.life > 0));

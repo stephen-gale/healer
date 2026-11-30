@@ -405,14 +405,15 @@ function loop(ts: number) {
       }
     }
   }
-  // TEST: the 3D view (Settings) draws Room 1 of Gorvak's Den instead of the pixel scene.
-  if (combat && use3d() && combat.room.id === 'warren') {
+  // TEST: the 3D view (Settings) draws the scene instead of the pixel art.
+  const theme = combat ? runDungeon(run).theme : dungeonForLevel(levelFromXp(profile.xp).level).theme;
+  if (use3d()) {
     if (!view && !viewLoading) { viewLoading = true; void import('./ui/scene3d').then(m => { view = m.view3d(canvas); }); }
-    if (view) view.draw(cx, combat, fx, paused ? 0 : dt, ts / 1000, runDungeon(run).theme, profile.equipped);
-    else drawScene(cx, combat, fx, paused ? 0 : dt, ts / 1000, runDungeon(run).theme);
+    if (view) view.draw(cx, combat, fx, paused ? 0 : dt, ts / 1000, theme, profile.equipped);
+    else drawScene(cx, combat, fx, paused ? 0 : dt, ts / 1000, theme);
   } else {
     view?.hide();
-    drawScene(cx, combat, fx, paused ? 0 : dt, ts / 1000, combat ? runDungeon(run).theme : dungeonForLevel(levelFromXp(profile.xp).level).theme);
+    drawScene(cx, combat, fx, paused ? 0 : dt, ts / 1000, theme);
   }
   if (combat) {
     // A warning beats the room's tip, which shows for the first few seconds of each room.
