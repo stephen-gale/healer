@@ -3,9 +3,13 @@
 import { DUNGEONS } from './content';
 import { RARITIES, SETS, SET_IDS, SLOTS } from './items';
 import type { Profile } from './profile';
+import { levelFromXp } from './levels';
 import type { Rarity } from '../engine/types';
 
-export interface AchievementDef { id: string; name: string; sub: string; group: 'Bosses' | 'Gear' | 'Sets' | 'Enchanting'; done: (p: Profile) => boolean }
+export const ACHIEVEMENT_GROUPS = ['Progress', 'Bosses', 'Healing', 'Gear', 'Sets', 'Enchanting'] as const;
+export type AchievementGroup = typeof ACHIEVEMENT_GROUPS[number];
+
+export interface AchievementDef { id: string; name: string; sub: string; group: AchievementGroup; done: (p: Profile) => boolean }
 
 /** Every achievement is worth this many points. */
 export const ACHIEVEMENT_POINTS = 10;
@@ -14,13 +18,36 @@ const atLeast = (p: Profile, r: Rarity) => SLOTS.every(s => { const i = p.equipp
 /** Set pieces you have now or have had. */
 const owned = (p: Profile) => new Set([...p.collected, ...[...p.bag, ...p.bank, ...SLOTS.map(s => p.equipped[s])].filter(i => i?.set).map(i => `${i!.set}:${i!.slot}`)]);
 
+const level = (p: Profile) => levelFromXp(p.xp).level;
+const kills = (p: Profile) => Object.values(p.lifetime.kills).reduce((t, x) => t + x, 0);
+const cleared = (p: Profile, id: string) => (p.lifetime.dungeons[id]?.won ?? 0) > 0;
+
 export const ACHIEVEMENTS: AchievementDef[] = [
+  // Progress.
+  { id: 'level-10', name: 'Level 10', sub: 'Reach level 10', group: 'Progress', done: p => level(p) >= 10 },
+  { id: 'level-20', name: 'Level 20', sub: 'Reach level 20', group: 'Progress', done: p => level(p) >= 20 },
+  { id: 'level-30', name: 'Level 30', sub: 'Reach the level cap', group: 'Progress', done: p => level(p) >= 30 },
+  { id: 'clear-1', name: 'Dungeon Cleared', sub: 'Clear a dungeon', group: 'Progress', done: p => p.lifetime.runsWon >= 1 },
+  { id: 'flawless', name: 'Flawless', sub: 'Clear a dungeon with no one falling', group: 'Progress', done: p => p.lifetime.history.some(r => r.outcome === 'won' && r.deaths === 0) },
+  { id: 'clear-25', name: 'Seasoned', sub: 'Clear 25 dungeons', group: 'Progress', done: p => p.lifetime.runsWon >= 25 },
+  { id: 'clear-100', name: 'Veteran', sub: 'Clear 100 dungeons', group: 'Progress', done: p => p.lifetime.runsWon >= 100 },
+  { id: 'clear-all', name: 'Every Door Opened', sub: 'Clear every dungeon', group: 'Progress', done: p => DUNGEONS.every(d => cleared(p, d.id)) },
+  { id: 'kills-100', name: 'Pest Control', sub: 'Defeat 100 enemies', group: 'Progress', done: p => kills(p) >= 100 },
+  { id: 'kills-1000', name: 'Thousand Fallen', sub: 'Defeat 1,000 enemies', group: 'Progress', done: p => kills(p) >= 1000 },
   ...DUNGEONS.map(d => {
     const boss = d.rooms.find(r => r.boss)!, name = boss.enemies[0].name;
     return { id: `boss-${boss.id}`, name: `Defeated ${boss.name.replace(/^Boss · /, '')}`, sub: d.name, group: 'Bosses' as const, done: (p: Profile) => (p.lifetime.bossKills[name] ?? 0) > 0 };
   }),
   { id: 'full-uncommon', name: 'Full Uncommon gear', sub: 'Green or better in every slot', group: 'Gear', done: p => atLeast(p, 'uncommon') },
   { id: 'full-rare', name: 'Full Rare gear', sub: 'Blue or better in every slot', group: 'Gear', done: p => atLeast(p, 'rare') },
+  { id: 'full-epic', name: 'Full Epic gear', sub: 'Purple or better in every slot', group: 'Gear', done: p => atLeast(p, 'epic') },
+  { id: 'full-set', name: 'Dressed for the Part', sub: 'Wear a whole set', group: 'Gear', done: p => SET_IDS.some(id => SLOTS.every(s => p.equipped[s]?.set === id)) },
+  { id: 'legendary', name: 'Legendary!', sub: 'Find a legendary item', group: 'Gear', done: p => (p.lifetime.loot.legendary ?? 0) > 0 || [...p.bag, ...p.bank, ...SLOTS.map(s => p.equipped[s])].some(i => i?.rarity === 'legendary') },
+  // Healing.
+  { id: 'heal-100k', name: 'Mender', sub: 'Heal 100,000', group: 'Healing', done: p => p.lifetime.healing >= 100_000 },
+  { id: 'heal-1m', name: 'Lifeline', sub: 'Heal 1,000,000', group: 'Healing', done: p => p.lifetime.healing >= 1_000_000 },
+  { id: 'crits-100', name: 'Critical Care', sub: 'Land 100 critical heals', group: 'Healing', done: p => p.lifetime.crits >= 100 },
+  { id: 'absorb-50k', name: 'Unbreakable', sub: 'Absorb 50,000 damage with wards', group: 'Healing', done: p => p.lifetime.absorbed >= 50_000 },
   ...SET_IDS.map(id => {
     const d = DUNGEONS.find(x => x.id === SETS[id].dungeon)!;
     return { id: `set-${id}`, name: `Set acquired: ${d.name}`, sub: SETS[id].name, group: 'Sets' as const, done: (p: Profile) => { const o = owned(p); return SLOTS.every(s => o.has(`${id}:${s}`)); } };

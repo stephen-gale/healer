@@ -67,6 +67,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-30 | Standalone blues are back: rare from mobs (3% of their drops), common from bosses (40% of kills). Set pieces (the epics) about one kill in three. Settings has a Character section, a rule, then a GitHub section. |
 | 2026-11-30 | Stats grouped into Runs, Healing, Party and Loot, adding total healed, biggest heal, critical heals, enemies defeated, healing per mana, favourite spell and more. Home tiles are a 3 × 3 grid. Enchanting unlocks read "At Enchanting N". |
 | 2026-11-30 | Dungeons unlock by clearing the previous one, regardless of level; a wipe suggests gearing up in the previous dungeon. Home shows Talents from level 10, Enchanting after the first disenchant, Dungeons once two are open. |
+| 2026-11-30 | More achievements: Full Epic gear, a whole set worn, a legendary, levels 10/20/30, dungeon clears (1/25/100, flawless, every dungeon), enemies defeated, healing, crits and absorbs. |
 
 ## Spells: modelled on the WoW Priest
 

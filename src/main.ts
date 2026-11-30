@@ -17,7 +17,7 @@ import { openSpellbook } from './ui/spellbook';
 import { addToBar, type Slot } from './data/hotbar';
 import { addLoot, addXp, bossDefeated, openDungeons, loadProfile, runStarted, saveProfile, sawEnemies, setHotbar, setLifetime } from './data/profile';
 import { combatMods, knownSpells, talentSpells } from './data/talents';
-import { ACHIEVEMENTS, ACHIEVEMENT_POINTS, achievementPoints, checkAchievements } from './data/achievements';
+import { ACHIEVEMENTS, ACHIEVEMENT_GROUPS, ACHIEVEMENT_POINTS, achievementPoints, checkAchievements } from './data/achievements';
 import { catchUpMarks, homeDots, markSeen, seenKinds } from './data/discovery';
 import { openTalents } from './ui/talents';
 import { lootHtml, openCharacter } from './ui/character';
@@ -330,7 +330,7 @@ function enchanting() {
 
 function achievementsPage() {
   profile = markSeen(profile, 'achievements', levelFromXp(profile.xp).level); keepProfile();
-  const groups = (['Bosses', 'Gear', 'Sets', 'Enchanting'] as const).map(g => `<h3>${g}</h3>${ACHIEVEMENTS.filter(a => a.group === g).map(a => {
+  const groups = ACHIEVEMENT_GROUPS.map(g => `<h3>${g}</h3>${ACHIEVEMENTS.filter(a => a.group === g).map(a => {
     const when = profile.achievements[a.id];
     return `<div class="ach${when ? ' got' : ''}">${iconSvg('trophy')}<span><b>${esc(a.name)}</b><small>${esc(a.sub)}${when ? ` · ${new Date(when).toLocaleDateString('en-GB')}` : ''}</small></span><em class="apts">${ACHIEVEMENT_POINTS}</em></div>`;
   }).join('')}`).join('');

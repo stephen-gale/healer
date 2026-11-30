@@ -225,6 +225,11 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
   your total (not the most you could get). Enchanting ones: First disenchant, First enchant, Prismatic (get Prismatic
   Essence), Journeyman Enchanter (25), Master Enchanter (50), Dust to Dust (disenchant 100), Fully Enchanted (an
   enchant in every worn slot).
+  Progress: Level 10, 20 and 30; Dungeon Cleared (1), Seasoned (25), Veteran (100); Flawless (a clear with no one
+  falling); Every Door Opened (every dungeon); Pest Control (100 enemies) and Thousand Fallen (1,000). Healing: Mender
+  (100,000 healed), Lifeline (1,000,000), Critical Care (100 crits), Unbreakable (50,000 absorbed). Gear: Full Epic
+  gear, Dressed for the Part (wear a whole set), Legendary! (find one). Groups in order: Progress, Bosses, Healing,
+  Gear, Sets, Enchanting.
 - **Talents** (`src/data/talents.ts`, the Talents screen from Home or pause): one point per level from 10 (21 at 30).
   Tiers open at 0, 5, 10 and 15 points spent. Reset is free. Changes apply from the next room. The screen is a WoW-style
   tree: a row per tier, talent icons with their rank, an arrow where one needs another maxed (Swift Retreat needs

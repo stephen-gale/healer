@@ -43,4 +43,13 @@ describe('achievements', () => {
     expect(achievementPoints(p)).toBe(40);
     expect(ACHIEVEMENTS.filter(a => a.group === 'Enchanting').map(a => a.id)).toEqual(expect.arrayContaining(['ench-50', 'ench-100', 'ench-all']));
   });
+  it('progress, healing and gear achievements', () => {
+    const p = parseProfile(null);
+    const lt = { ...p.lifetime, runsWon: 25, healing: 100_000, crits: 100, kills: { goblin: 100 }, loot: { legendary: 1 },
+      history: [{ at: 'x', dungeon: 'den', level: 1, outcome: 'won' as const, roomsCleared: 4, xp: 0, time: 90, healing: 0, overhealing: 0, deaths: 0 }] };
+    const got = Object.keys(checkAchievements({ ...p, xp: 999_999, lifetime: lt }, 1).profile.achievements);
+    expect(got).toEqual(expect.arrayContaining(['level-30', 'clear-1', 'clear-25', 'flawless', 'kills-100', 'heal-100k', 'crits-100', 'legendary']));
+    expect(got).not.toContain('clear-100');
+    expect(new Set(ACHIEVEMENTS.map(a => a.id)).size).toBe(ACHIEVEMENTS.length);
+  });
 });
