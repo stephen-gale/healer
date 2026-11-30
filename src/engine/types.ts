@@ -1,6 +1,6 @@
 // Shapes shared by the engine, the content tables and the UI.
 
-export type SpellId = 'lesserHeal' | 'heal' | 'flashHeal' | 'renew' | 'shield' | 'fade' | 'cureDisease' | 'dispel' | 'prayer';
+export type SpellId = 'lesserHeal' | 'heal' | 'flashHeal' | 'renew' | 'shield' | 'fade' | 'dispel' | 'prayer' | 'plea' | 'clarity';
 
 /** Kinds of harmful effect an enemy can leave on the party, each removed by its own spell. */
 export type DebuffKind = 'disease' | 'magic';
@@ -27,10 +27,16 @@ export interface SpellDef {
   absorb?: number;
   /** Heals every living party member (the amount is per person). */
   group?: boolean;
-  /** Removes one debuff of this kind from the target. */
-  dispels?: DebuffKind;
+  /** Removes every disease and magic effect from the target. */
+  dispels?: boolean;
   /** Drops all your threat, so enemies go back to the tank (no target needed). */
   dropsThreat?: boolean;
+  /** Learned from a talent (by id), not from levelling. */
+  talent?: string;
+  /** Always lands on you (no target needed). */
+  selfOnly?: boolean;
+  /** Your next spell costs no mana and is 25% likelier to crit; off the global cooldown. */
+  empowers?: boolean;
   /** Seconds before the spell can be cast again. */
   cooldown?: number;
   /** Debuff it leaves on the target: the same spell can't be cast on them again until it wears off. */
@@ -191,7 +197,7 @@ export interface DungeonDef {
   /** The level its enemies are scaled to; start run picks the highest one at or below yours. */
   level: number;
   theme: SceneTheme;
-  /** Two rooms of mobs, then the boss. */
+  /** Three rooms of mobs, then the boss. */
   rooms: RoomDef[];
   /** The level 30 end-game dungeon: never picked by Start run, only from Dungeon select. */
   endgame?: boolean;
@@ -230,7 +236,7 @@ export interface Enemy {
 /** Damage on its way (a projectile in flight). */
 export interface PendingHit { target: number; damage: number; delay: number; source: string }
 
-export interface Cast { spell: SpellId; rank: number; target: number; elapsed: number }
+export interface Cast { spell: SpellId; rank: number; target: number; elapsed: number; /** Empowered (free, likelier to crit). */ free?: boolean }
 
 export interface CombatStats { healing: number; overhealing: number; manaSpent: number; absorbed: number; time: number; xp: number }
 
@@ -265,6 +271,8 @@ export interface CombatState {
   quick: number;
   /** Your next spell with a cast time is instant (set bonus). */
   instant: boolean;
+  /** Your next spell is free and likelier to crit (Inner Clarity). */
+  empowered?: boolean;
   aoeTimer: number;
   aoeWarned: boolean;
   pending: PendingHit[];
@@ -292,7 +300,7 @@ export type GameEvent =
   /** The tank taunted the enemies back off you. */
   | { type: 'taunt' }
   /** A set bonus triggered: faster casting for a while, or the next cast instant. */
-  | { type: 'buff'; buff: 'quick' | 'instant' }
+  | { type: 'buff'; buff: 'quick' | 'instant' | 'empowered' }
   | { type: 'heal'; target: number; amount: number; overheal: number; source: string; crit?: boolean }
   | { type: 'death'; target: number }
   | { type: 'castStart'; spell: SpellId; rank: number; target: number }

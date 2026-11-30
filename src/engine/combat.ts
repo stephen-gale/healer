@@ -103,18 +103,20 @@ export const castTime = (s: CombatState, spell: SpellId) =>
   (SPELLS[spell].cast && Math.max(0.5, SPELLS[spell].cast - (spell === 'lesserHeal' || spell === 'heal' ? s.mods.castCut ?? 0 : 0) - (s.mods.spellCast?.[spell] ?? 0))) / (s.mods.haste * (s.quick > 0 ? 1 + (s.mods.critHaste ?? 0) : 1));
 /** How long a set bonus's faster casting lasts. */
 export const QUICK_SECONDS = 8;
+/** Inner Clarity's extra crit chance on the spell it empowers. */
+export const CLARITY_CRIT = 0.25;
 
 /** A direct heal lands: it can be critical (1.5×), which can trigger set bonuses. Renewal's ticks and wards can't crit, as in Classic. */
-function land(s: CombatState, ev: GameEvent[], rank: { heal?: number; cost: number }, spell: SpellId, target: number, fromInstant = false) {
+function land(s: CombatState, ev: GameEvent[], rank: { heal?: number; cost: number; critBonus?: number }, spell: SpellId, target: number, fromInstant = false) {
   const amount = rank.heal;
   if (!amount) return;
   // A group heal lands on everyone alive (each can crit on its own).
   if (SPELLS[spell].group) {
     const was = s.instant;
-    s.party.forEach((m, i) => { if (m.hp > 0) landOne(s, ev, amount, rank.cost, spell, i, fromInstant || (s.instant && !was)); });
+    s.party.forEach((m, i) => { if (m.hp > 0) landOne(s, ev, amount, rank.cost, spell, i, fromInstant || (s.instant && !was), rank.critBonus); });
     return;
   }
-  landOne(s, ev, amount, rank.cost, spell, target, fromInstant);
+  landOne(s, ev, amount, rank.cost, spell, target, fromInstant, rank.critBonus);
   // Set bonus: some of it splashes onto the most hurt other party member.
   if (s.mods.splash) {
     const other = s.party.map((m, i) => ({ m, i })).filter(({ m, i }) => i !== target && m.hp > 0 && m.hp < m.def.maxHp)
@@ -123,11 +125,11 @@ function land(s: CombatState, ev: GameEvent[], rank: { heal?: number; cost: numb
   }
 }
 
-function landOne(s: CombatState, ev: GameEvent[], amount: number, cost: number, spell: SpellId, target: number, fromInstant: boolean) {
+function landOne(s: CombatState, ev: GameEvent[], amount: number, cost: number, spell: SpellId, target: number, fromInstant: boolean, critBonus = 0) {
   const m = s.party[target];
   // Set bonus: heals on someone low heal more.
   if (s.mods.lowBoost && m.hp / m.def.maxHp < s.mods.lowBoost.below) amount = Math.round(amount * s.mods.lowBoost.mult);
-  const crit = roll(s) < s.mods.crit;
+  const crit = roll(s) < s.mods.crit + critBonus;
   heal(s, ev, target, crit ? Math.round(amount * (s.mods.critMult ?? CRIT_HEAL)) : amount, spell, crit);
   if (!crit) return;
   if (s.mods.critRefund) s.mana = Math.min(s.maxMana, s.mana + cost * s.mods.critRefund);
@@ -147,6 +149,7 @@ export function cast(state: CombatState, spell: SpellId, target: number, chosenR
   const s = structuredClone(state);
   const ev: GameEvent[] = [];
   const def = SPELLS[spell];
+  if (def.selfOnly) target = HEALER;
   const m = s.party[target];
   const reject = (reason: Extract<GameEvent, { type: 'rejected' }>['reason']) => ({ state, events: [{ type: 'rejected', spell, reason } as GameEvent] });
   if (s.outcome) return reject('over');
@@ -154,20 +157,31 @@ export function cast(state: CombatState, spell: SpellId, target: number, chosenR
   if (!s.known.includes(spell)) return reject('unknown');
   if (chosenRank !== undefined && (chosenRank < 1 || chosenRank > rankAt(spell, s.level))) return reject('unknown');
   if (!def.dropsThreat && (!m || m.hp <= 0)) return reject('dead');
-  if (s.cast || s.gcd > 0) return reject('busy');
+  // Inner Clarity is off the global cooldown (as Inner Focus is), but not usable mid-cast.
+  if (s.cast || (s.gcd > 0 && !def.empowers)) return reject('busy');
   if ((s.cooldowns[spell] ?? 0) > 0) return reject('cooldown');
   if (def.lockout && m.weakenedSoul > 0) return reject('locked');
   const rank = spellNow(s, spell, chosenRank);
+  // Inner Clarity: this spell is free and likelier to crit.
+  const free = !!s.empowered && !def.empowers && rank.cost > 0;
+  if (free) { rank.cost = 0; rank.critBonus = CLARITY_CRIT; s.empowered = false; }
   if (s.mana < rank.cost) return reject('oom');
 
+  if (def.empowers) {
+    s.empowered = true;
+    if (def.cooldown) s.cooldowns[spell] = def.cooldown;
+    ev.push({ type: 'instant', spell, rank: rank.rank, target: HEALER });
+    ev.push({ type: 'buff', buff: 'empowered' });
+    return { state: s, events: ev };
+  }
+
   if (def.dispels) {
-    const k = m.debuffs.findIndex(d => d.kind === def.dispels);
-    if (k < 0) return reject('nothing');
+    if (!m.debuffs.length) return reject('nothing');
     spend(s, rank.cost);
     s.gcd = GCD;
-    const [gone] = m.debuffs.splice(k, 1);
     ev.push({ type: 'instant', spell, rank: rank.rank, target });
-    ev.push({ type: 'cleansed', target, name: gone.name, kind: gone.kind, byYou: true });
+    for (const gone of m.debuffs) ev.push({ type: 'cleansed', target, name: gone.name, kind: gone.kind, byYou: true });
+    m.debuffs = [];
     return { state: s, events: ev };
   }
   if (def.dropsThreat) {
@@ -190,7 +204,7 @@ export function cast(state: CombatState, spell: SpellId, target: number, chosenR
     return { state: s, events: ev };
   }
   if (def.cast > 0) {
-    s.cast = { spell, rank: rank.rank, target, elapsed: 0 };
+    s.cast = { spell, rank: rank.rank, target, elapsed: 0, ...(free ? { free } : {}) };
     ev.push({ type: 'castStart', spell, rank: rank.rank, target });
     return { state: s, events: ev };
   }
@@ -206,6 +220,8 @@ export function cast(state: CombatState, spell: SpellId, target: number, chosenR
   if (rank.absorb) m.absorb = rank.absorb;
   if (def.lockout) m.weakenedSoul = Math.max(0, def.lockout.seconds - (s.mods.lockoutCut ?? 0));
   ev.push({ type: 'instant', spell, rank: rank.rank, target });
+  // An instant direct heal (Desperate Plea) lands at once.
+  if (rank.heal) land(s, ev, rank, spell, target);
   return { state: s, events: ev };
 }
 
@@ -231,10 +247,11 @@ export function step(state: CombatState, dt = STEP): Result {
   if (s.cast) {
     s.cast.elapsed += dt;
     if (s.cast.elapsed >= castTime(s, s.cast.spell)) {
-      const { spell, target, rank: castRank } = s.cast;
+      const { spell, target, rank: castRank, free } = s.cast;
       s.cast = null;
       s.gcd = CAST_RECOVERY;
       const rank = spellNow(s, spell, castRank);
+      if (free) { rank.cost = 0; rank.critBonus = CLARITY_CRIT; }
       if (s.mana >= rank.cost) {
         spend(s, rank.cost);
         ev.push({ type: 'castEnd', spell, rank: castRank, target });

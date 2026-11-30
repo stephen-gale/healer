@@ -17,20 +17,21 @@ export function botChoice(s: CombatState): { spell: SpellId; target: number } | 
   if (bigComing && tank.absorb <= 0 && tank.weakenedSoul <= 0 && can(s, 'shield')) return { spell: 'shield', target: TANK };
   // Healing pulled the enemies onto you: shed the threat.
   if (aggroTarget(s) === HEALER && tank.hp > 0 && can(s, 'fade')) return { spell: 'fade', target: HEALER };
+  // On packs mana has to last three rooms, so it heals later and leaves people part-hurt (as a WoW healer would);
+  // on a boss it heals freely.
+  const thrifty = !s.room.boss;
   const lowest = [...alive].sort((a, b) => a.pct - b.pct)[0];
-  if (lowest && lowest.pct < 0.3 && can(s, 'flashHeal')) return { spell: 'flashHeal', target: lowest.i };
+  if (lowest && lowest.pct < (thrifty ? 0.25 : 0.3) && can(s, 'flashHeal')) return { spell: 'flashHeal', target: lowest.i };
   // Several hurt at once: the group heal.
   if (alive.filter(x => x.pct < 0.7).length >= 3 && can(s, 'prayer')) return { spell: 'prayer', target: HEALER };
-  if (lowest && lowest.pct < 0.55) {
+  if (lowest && lowest.pct < (thrifty ? 0.45 : 0.55)) {
     if (can(s, 'heal')) return { spell: 'heal', target: lowest.i };
     if (can(s, 'lesserHeal')) return { spell: 'lesserHeal', target: lowest.i };
   }
   // Remove diseases and magic effects you can.
-  for (const [spell, kind] of [['cureDisease', 'disease'], ['dispel', 'magic']] as const) {
-    const hit = alive.find(x => x.m.debuffs.some(d => d.kind === kind && d.left > 3));
-    if (hit && can(s, spell)) return { spell, target: hit.i };
-  }
-  const needsHot = alive.filter(x => x.pct < 0.85 && !x.m.hot).sort((a, b) => a.pct - b.pct)[0];
+  const hit = alive.find(x => x.m.debuffs.some(d => d.left > 3));
+  if (hit && can(s, 'dispel')) return { spell: 'dispel', target: hit.i };
+  const needsHot = alive.filter(x => x.pct < (thrifty ? 0.65 : 0.85) && !x.m.hot).sort((a, b) => a.pct - b.pct)[0];
   if (needsHot && s.mana > 0.3 * s.maxMana && can(s, 'renew')) return { spell: 'renew', target: needsHot.i };
   return null;
 }

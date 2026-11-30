@@ -57,6 +57,7 @@ Spells are modelled on the WoW Priest's, with our own names. Other names (patron
 | 2026-11-30 | Home: one big Start run button under the level box, everything else a grid of icon tiles with labels underneath. How to play removed; the gear Difficulty line removed from Character. New **Guide** (a mini Wowhead): every dungeon's rooms, enemies (health, attacks, abilities, XP) and drops with their chances, at the dungeon's level, read straight from the content and loot rules. |
 | 2026-11-30 | Home's level box larger and centred, with space above and below Start run. Every page has a back arrow pinned to the top left of the screen (it does what the page's Back or Done does). |
 | 2026-11-30 | Every blue set has its own bonuses, suited to its dungeon, with a strong full-set (6) bonus (table in mechanics.md). Starward keeps Steve's three. |
+| 2026-11-30 | **Three mob packs before each boss.** Mana and cooldowns carry through the packs with no regen between (as in WoW, where healers conserve on packs to avoid drink breaks); health tops up; the boss starts with everything full. One dispel, Unravel (14), removes every effect. Cooldowns from Classic as talents: Desperate Plea (Desperate Prayer) and Inner Clarity (Inner Focus). Red dots on Home for new things; the Guide shows only what you've found. Set names in white. |
 
 ## Spells: modelled on the WoW Priest
 

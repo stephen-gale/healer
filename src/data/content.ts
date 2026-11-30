@@ -5,10 +5,10 @@ import type { DungeonDef, EnemyDef, MemberDef, RoomDef, SpellDef, SpellId } from
 
 // Spells are modelled on the Classic WoW Priest's, with our own names (Lesser Mend = Lesser Heal, Mend = Heal,
 // Rapid Mend = Flash Heal, Renewal = Renew, Word of Warding = Power Word: Shield, Frayed Soul = Weakened Soul,
-// Recede = Fade, Cleanse Blight = Cure Disease, Unravel = Dispel Magic, Litany of Mending = Prayer of Healing).
+// Recede = Fade, Unravel = Cure Disease and Dispel Magic in one, Litany of Mending = Prayer of Healing).
 // The levels each rank is learned at follow the Classic Priest trainer, level for level, up to our cap of 30:
-// Lesser Mend 1/4/10, Word of Warding 6/12/18/24/30, Renewal 8/14/20/26, Recede 8, Cleanse Blight 14, Mend 16/22/28,
-// Unravel 18, Rapid Mend 20/26, Litany of Mending 30.
+// Lesser Mend 1/4/10, Word of Warding 6/12/18/24/30, Renewal 8/14/20/26, Recede 8, Unravel 14 (Classic's first dispel, Cure Disease), Mend 16/22/28,
+// Rapid Mend 20/26, Litany of Mending 30.
 // Amounts and costs below are rank I at level 1; each rank is scaled to the level it's learned at (src/engine/ranks.ts).
 export const SPELLS: Record<SpellId, SpellDef> = {
   lesserHeal: {
@@ -32,25 +32,33 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     summary: 'Lose threat · 30s',
     learnText: 'Healing draws enemies\' attention. Recede makes them forget you and turn back to the tank. Instant, every 30 seconds.',
   },
-  cureDisease: {
-    id: 'cureDisease', name: 'Cleanse Blight', short: 'Cleanse', level: 14, ranks: [14], cost: 60, cast: 0, dispels: 'disease',
-    summary: 'Cure disease',
-    learnText: 'Removes a disease from your target. Diseases hurt over time until cured.',
-  },
   heal: {
     id: 'heal', name: 'Mend', level: 16, ranks: [16, 22, 28], cost: 200, cast: 2.5, heal: 600,
     summary: 'Big heal · 2.5s',
     learnText: 'Your big heal: slow to cast, but the most healing for your mana. Replaces Lesser Mend for most jobs.',
   },
   dispel: {
-    id: 'dispel', name: 'Unravel', level: 18, ranks: [18], cost: 70, cast: 0, dispels: 'magic',
-    summary: 'Remove magic',
-    learnText: 'Removes a harmful magic effect from your target.',
+    id: 'dispel', name: 'Unravel', level: 14, ranks: [14], cost: 70, cast: 0, dispels: true,
+    summary: 'Remove effects',
+    learnText: 'Removes every disease and magic effect from your target. They hurt over time until removed.',
   },
   flashHeal: {
     id: 'flashHeal', name: 'Rapid Mend', short: 'Rapid', level: 20, ranks: [20, 26], cost: 150, cast: 1, heal: 280,
     summary: 'Fast heal · 1s',
     learnText: 'A quick heal for emergencies: only a 1 second cast, but expensive for what it heals.',
+  },
+  // From talents (src/data/talents.ts), as in Classic: Desperate Prayer and Inner Focus.
+  plea: {
+    id: 'plea', name: 'Desperate Plea', short: 'Plea', level: 10, ranks: [10], cost: 0, cast: 0, heal: 700, cooldown: 120,
+    selfOnly: true, talent: 'plea',
+    summary: 'Heal yourself · 2 min',
+    learnText: 'Instantly heals you for a lot. For when the enemies turn on you.',
+  },
+  clarity: {
+    id: 'clarity', name: 'Inner Clarity', short: 'Clarity', level: 10, ranks: [10], cost: 0, cast: 0, cooldown: 180,
+    empowers: true, talent: 'clarity',
+    summary: 'Next spell free · 3 min',
+    learnText: 'Your next spell costs no mana and is 25% likelier to crit. Doesn\'t use the global cooldown.',
   },
   prayer: {
     id: 'prayer', name: 'Litany of Mending', short: 'Litany', level: 30, ranks: [30], cost: 520, cast: 3, heal: 500, group: true,
@@ -60,11 +68,12 @@ export const SPELLS: Record<SpellId, SpellDef> = {
 };
 
 /** The default spell bar order. */
-export const SPELL_ORDER: SpellId[] = ['lesserHeal', 'shield', 'renew', 'fade', 'heal', 'flashHeal', 'cureDisease', 'dispel', 'prayer'];
+export const SPELL_ORDER: SpellId[] = ['lesserHeal', 'shield', 'renew', 'fade', 'dispel', 'heal', 'flashHeal', 'prayer'];
 
 /** Spells are learned by level, like visiting a WoW class trainer: everything at or below your level. */
+/** Spells learned by levelling to a level (talent spells come from talents). */
 export const spellsForLevel = (level: number): SpellId[] =>
-  (Object.keys(SPELLS) as SpellId[]).filter(k => SPELLS[k].level <= level).sort((a, b) => SPELLS[a].level - SPELLS[b].level);
+  (Object.keys(SPELLS) as SpellId[]).filter(k => SPELLS[k].level <= level && !SPELLS[k].talent).sort((a, b) => SPELLS[a].level - SPELLS[b].level);
 
 /** Spells learned on reaching a level after `from` and up to `to`. */
 export const spellsLearned = (from: number, to: number) =>
@@ -118,6 +127,7 @@ export const DUNGEONS: DungeonDef[] = [
         aoe: { name: 'Spore Burst', every: 7, damage: [55, 80], first: 5, warnAt: 2 },
         enemies: [sporeling(2.2), sporeling(2.3), sporeling(2.1)],
       },
+      { id: 'mouth', name: 'Room 3 · Tunnel Mouth', tip: 'Goblins and a Sporeling.', enemies: [goblin(2), goblin(2.1), sporeling(2.2)] },
       {
         id: 'gorvak', name: 'Boss · Gorvak the Crusher', boss: true,
         tip: 'Crushing Blow hits Brom hard.',
@@ -142,6 +152,7 @@ export const DUNGEONS: DungeonDef[] = [
         aoe: { name: 'Grave Chill', every: 8, damage: [60, 85], first: 5, warnAt: 2 },
         enemies: [ghoul(1.9), ghoul(2), ghoul(2.1)],
       },
+      { id: 'gallery', name: 'Room 3 · Bone Gallery', tip: 'Skeletons and a Ghoul.', enemies: [skeleton(2), skeleton(2.1), ghoul(2)] },
       {
         id: 'morvane', name: 'Boss · Lady Morvane', boss: true,
         tip: 'Soul Rend hits Brom hard.',
@@ -174,6 +185,10 @@ export const DUNGEONS: DungeonDef[] = [
         enemies: [golem(3), golem(3.2)],
       },
       {
+        id: 'bellows', name: 'Room 3 · Bellows', tip: 'A golem with imps throwing Firebolts.',
+        enemies: [golem(3.1), imp(2, { bolt: { name: 'Firebolt', every: 7, damage: [110, 140], first: 3, travel: 0.4 } }), imp(2.1, { bolt: { name: 'Firebolt', every: 7, damage: [110, 140], first: 6, travel: 0.4 } })],
+      },
+      {
         id: 'kragg', name: 'Boss · Overseer Kragg', boss: true,
         tip: 'Hammerfall has a short wind-up.',
         spellTips: { shield: 'Ward Brom when it starts.' },
@@ -194,10 +209,11 @@ export const DUNGEONS: DungeonDef[] = [
       {
         id: 'grove', name: 'Room 2 · Bramble Grove',
         tip: 'Thorn Volley hits everyone. Treants spread Blight, a disease.',
-        spellTips: { cureDisease: 'Cleanse Blight cures it.' },
+        spellTips: { dispel: 'Unravel removes it.' },
         aoe: { name: 'Thorn Volley', every: 7, damage: [55, 80], first: 5, warnAt: 2 },
         enemies: [treant(2.4), treant(2.5), treant(2.3, { afflict: { name: 'Blight', kind: 'disease', every: 8, first: 5, perTick: 15, seconds: 12 } })],
       },
+      { id: 'thicket', name: 'Room 3 · Thicket', tip: 'Wolves and a Treant.', enemies: [wolf(1.4), wolf(1.5), wolf(1.35), treant(2.4)] },
       {
         id: 'thornback', name: 'Boss · The Elder Thornback', boss: true,
         tip: 'Uproot hits Brom hard.',
@@ -226,6 +242,10 @@ export const DUNGEONS: DungeonDef[] = [
           wisp(2.1, { bolt: { name: 'Frostbolt', every: 6, damage: [110, 140], first: 5, travel: 0.4 } }),
           wisp(1.9, { bolt: { name: 'Frostbolt', every: 6, damage: [110, 140], first: 7, travel: 0.4 }, afflict: { name: 'Frostbite', kind: 'magic', every: 9, first: 6, perTick: 16, seconds: 12 } }),
         ],
+      },
+      {
+        id: 'bridge', name: 'Room 3 · Ice Bridge', tip: 'Trolls with a wisp throwing Frostbolts.',
+        enemies: [troll(2.1), troll(2), wisp(2, { bolt: { name: 'Frostbolt', every: 6, damage: [110, 140], first: 4, travel: 0.4 } })],
       },
       {
         id: 'hrimvale', name: 'Boss · Queen Hrimvale', boss: true,
@@ -260,9 +280,13 @@ DUNGEONS.push({
       ],
     },
     {
+      id: 'pools', name: 'Room 3 · Tide Pools', tip: 'Crabs with a Tidecaller throwing Brine Bolts.',
+      enemies: [crab(2), crab(2.1), tidecaller(2, { bolt: { name: 'Brine Bolt', every: 6, damage: [110, 140], first: 4, travel: 0.4 } })],
+    },
+    {
       id: 'brinescale', name: 'Boss · Mother Brinescale', boss: true,
       tip: 'Crushing Claw hits Brom hard. Rotting Bite is a disease.',
-      spellTips: { shield: 'Ward Brom before Crushing Claw.', cureDisease: 'Cleanse Blight cures Rotting Bite.' },
+      spellTips: { shield: 'Ward Brom before Crushing Claw.', dispel: 'Unravel removes Rotting Bite.' },
       aoe: { name: 'Riptide', every: 12, damage: [55, 75], first: 9, warnAt: 2 },
       enemies: [{
         kind: 'brinescale', name: 'Mother Brinescale', hp: 4300, xp: 500, hit: [110, 140], every: 2,
@@ -280,7 +304,7 @@ DUNGEONS.push({
   rooms: [
     {
       id: 'nests', name: 'Room 1 · Harpy Nests', tip: 'Four harpies, fast hits. Festering Talons is a disease.',
-      spellTips: { cureDisease: 'Cleanse Blight cures it.' },
+      spellTips: { dispel: 'Unravel removes it.' },
       enemies: [harpy(1.4), harpy(1.5), harpy(1.3), harpy(1.45, { afflict: { name: 'Festering Talons', kind: 'disease', every: 8, first: 4, perTick: 16, seconds: 12 } })],
     },
     {
@@ -292,6 +316,10 @@ DUNGEONS.push({
         stormling(2.1, { bolt: { name: 'Shock', every: 6, damage: [110, 140], first: 5, travel: 0.3 } }),
         stormling(1.9, { bolt: { name: 'Shock', every: 6, damage: [110, 140], first: 7, travel: 0.3 } }),
       ],
+    },
+    {
+      id: 'eyrie', name: 'Room 3 · Eyrie', tip: 'Harpies with a Stormling throwing Shock.',
+      enemies: [harpy(1.4), harpy(1.5), harpy(1.35), stormling(2, { bolt: { name: 'Shock', every: 6, damage: [110, 140], first: 4, travel: 0.3 } })],
     },
     {
       id: 'stormlord', name: 'Boss · Kaldris Stormcaller', boss: true,
@@ -327,6 +355,10 @@ DUNGEONS.push({
       ],
     },
     {
+      id: 'stair', name: 'Room 3 · Starlit Stair', tip: 'Sentinels with an Acolyte throwing Void Bolts.',
+      enemies: [sentinel(2.1), sentinel(2), acolyte(2, { bolt: { name: 'Void Bolt', every: 6, damage: [115, 145], first: 4, travel: 0.4 } })],
+    },
+    {
       id: 'vaelith', name: 'Boss · Vaelith the Fallen', boss: true, endgame: true, epic: 'fallenStar',
       tip: 'Collapsing Star crushes Brom. Starfall hits everyone. Starburn is magic.',
       spellTips: { shield: 'Ward Brom before Collapsing Star.', dispel: 'Unravel removes Starburn.' },
@@ -340,6 +372,25 @@ DUNGEONS.push({
     },
   ],
 });
+
+// Mob packs hit lighter than the numbers above, so your mana can last all three rooms (it carries over, see
+// src/engine/run.ts). PACK_DAMAGE[dungeon] scales every pack's attacks, bolts, room-wide attacks and effects.
+export const PACK_DAMAGE: Record<string, number> = { forge: 0.8, saltmire: 0.8, stormreach: 0.7, sanctum: 0.75 };
+const lighter = (r: readonly [number, number], f: number): [number, number] => [Math.round(r[0] * f), Math.round(r[1] * f)];
+for (const d of DUNGEONS) {
+  const f = PACK_DAMAGE[d.id] ?? 1;
+  if (f === 1) continue;
+  for (const room of d.rooms) {
+    if (room.boss) continue;
+    if (room.aoe) room.aoe = { ...room.aoe, damage: lighter(room.aoe.damage, f) };
+    room.enemies = room.enemies.map(e => ({
+      ...e, hit: lighter(e.hit, f),
+      ...(e.bolt ? { bolt: { ...e.bolt, damage: lighter(e.bolt.damage, f) } } : {}),
+      ...(e.afflict ? { afflict: { ...e.afflict, perTick: Math.round(e.afflict.perTick * f) } } : {}),
+      ...(e.big ? { big: { ...e.big, damage: Math.round(e.big.damage * f) } } : {}),
+    }));
+  }
+}
 
 export const dungeonById = (id: string) => DUNGEONS.find(d => d.id === id) ?? DUNGEONS[0];
 

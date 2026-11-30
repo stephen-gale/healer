@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { canLearn, combatMods, learn, parseTalents, spent, talentPoints, whyNot, type Talents } from './talents';
+import { canLearn, combatMods, knownSpells, learn, parseTalents, spent, talentPoints, whyNot, type Talents } from './talents';
 import { startingGear } from './items';
-import { cast, castTime, createCombat, spellNow } from '../engine/combat';
-import { ROOMS, spellsForLevel } from './content';
+import { cast, castTime, createCombat, spellNow, step } from '../engine/combat';
+import { HEALER, ROOMS, TANK, spellsForLevel } from './content';
 
 describe('talents', () => {
   it('one point per level from 10: none before, 21 at 30', () => {
@@ -48,5 +48,28 @@ describe('talents', () => {
     expect(tal.mods.threat).toBeCloseTo(0.8, 5);
     const r = cast(createCombat(ROOMS[0], spellsForLevel(30), 1, { party: 30, room: 1, mods: { fadeCd: 10 } }), 'fade', 0);
     expect(r.state.cooldowns.fade).toBe(20);
+  });
+  it('Desperate Plea and Inner Clarity: taught by talents, a big instant self-heal and a free, likelier-to-crit next spell', () => {
+    expect(knownSpells(30, {})).not.toContain('plea');
+    expect(knownSpells(10, { plea: 1 })).toContain('plea');
+    let s = createCombat(ROOMS[0], [...spellsForLevel(30), 'plea', 'clarity'], 1, { party: 30, room: 1, mods: { crit: 0 } });
+    s.party[HEALER].hp = 50;
+    const r = cast(s, 'plea', TANK);
+    expect(r.state.party[HEALER].hp).toBeGreaterThan(400);
+    expect(r.state.cooldowns.plea).toBe(120);
+    s = r.state;
+    const c = cast(s, 'clarity', TANK);
+    expect(c.events.map(e => e.type)).toContain('buff');
+    s = c.state;
+    expect(s.empowered).toBe(true);
+    s.mods.crit = 0.75;
+    for (let k = 0; k < 25; k++) s = step(s).state; // the global cooldown from Desperate Plea
+    const mana = s.mana;
+    s = cast(s, 'heal', TANK).state;
+    expect(s.empowered).toBe(false);
+    let crit = false;
+    for (let k = 0; k < 60; k++) { const t = step(s); s = t.state; t.events.forEach(e => e.type === 'heal' && e.source === 'heal' && e.crit && (crit = true)); }
+    expect(crit).toBe(true);
+    expect(s.mana).toBeGreaterThanOrEqual(mana);
   });
 });

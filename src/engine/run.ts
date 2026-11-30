@@ -1,5 +1,7 @@
 // A run through one dungeon: which room you're in, the spells you know and the totals so far.
-// Pure, like the combat engine. Two rooms of mobs then the boss; a wipe ends the run.
+// Pure, like the combat engine. Three rooms of mobs then the boss; a wipe ends the run. As in WoW, a healer has to
+// make their mana last through the packs: mana and cooldowns carry from one mob room to the next (no drinking between),
+// while everyone's health is topped up. The boss starts with full mana and every cooldown ready.
 // XP earned is kept whether the run is won or lost (see src/data/profile.ts).
 import { DUNGEONS, dungeonById, spellsForLevel } from '../data/content';
 import { next } from './rng';
@@ -19,6 +21,8 @@ export interface RunState {
   known: SpellId[];
   totals: CombatStats;
   ended: RunEnd | null;
+  /** What carries into the next mob room: your mana (share of your pool) and cooldowns. Cleared before the boss. */
+  carry?: { mana: number; cooldowns: Partial<Record<SpellId, number>> };
 }
 
 export const emptyStats = (): CombatStats => ({ healing: 0, overhealing: 0, manaSpent: 0, absorbed: 0, time: 0, xp: 0 });
@@ -39,7 +43,13 @@ export const lootLevel = (run: RunState) => { const d = runDungeon(run); return 
 export function enterRoom(run: RunState, mods: Partial<Mods> = {}): { run: RunState; combat: CombatState } {
   const d = runDungeon(run);
   const seed = next(run.seed ^ Math.imul(run.room + 1, 0x9e3779b1))[1];
-  return { run, combat: createCombat(d.rooms[run.room], run.known, seed, { party: run.level, room: d.level, mods, lootLevel: lootLevel(run), lootSet: d.id }) };
+  const room = d.rooms[run.room];
+  const combat = createCombat(room, run.known, seed, { party: run.level, room: d.level, mods, lootLevel: lootLevel(run), lootSet: d.id });
+  if (run.carry && !room.boss) {
+    combat.mana = Math.min(combat.maxMana, Math.round(run.carry.mana * combat.maxMana));
+    combat.cooldowns = { ...run.carry.cooldowns };
+  }
+  return { run, combat };
 }
 
 /** Record a finished fight. A clear moves on (or wins the run after the boss); a wipe ends the run. */
@@ -50,8 +60,10 @@ export function finishRoom(run: RunState, combat: CombatState): RunState {
     absorbed: t.absorbed + c.absorbed, time: t.time + c.time, xp: t.xp + c.xp,
   };
   if (combat.outcome !== 'clear') return { ...run, totals, ended: 'wiped' };
-  const room = run.room + 1;
-  return { ...run, room, totals, ended: room >= runDungeon(run).rooms.length ? 'won' : null };
+  const room = run.room + 1, rooms = runDungeon(run).rooms;
+  // Into another mob room, mana and cooldowns carry over; the boss starts fresh.
+  const carry = room < rooms.length && !rooms[room].boss ? { mana: combat.mana / combat.maxMana, cooldowns: { ...combat.cooldowns } } : undefined;
+  return { ...run, room, totals, carry, ended: room >= rooms.length ? 'won' : null };
 }
 
 /** Leave the dungeon between rooms: the run ends safely (XP is already banked as each room ends). */

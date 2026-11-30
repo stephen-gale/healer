@@ -4,7 +4,7 @@
 // holding the rank below it (a lower rank you placed on purpose stays).
 import { ranksLearned, rankAt } from '../engine/ranks';
 import type { SpellId } from '../engine/types';
-import { SPELL_ORDER } from './content';
+import { SPELLS, SPELL_ORDER } from './content';
 
 export interface Slot { spell: SpellId; rank: number }
 export type Hotbar = (Slot | null)[];
@@ -58,10 +58,19 @@ export function parseHotbar(raw: unknown, level: number): Hotbar {
   const bar = emptyHotbar();
   raw.slice(0, HOTBAR_SIZE).forEach((v, i) => {
     const s = v as Partial<Slot> | null;
-    if (s && typeof s.spell === 'string' && SPELL_ORDER.includes(s.spell as SpellId) && Number.isInteger(s.rank)
+    if (s && typeof s.spell === 'string' && s.spell in SPELLS && Number.isInteger(s.rank)
       && s.rank! >= 1 && s.rank! <= rankAt(s.spell as SpellId, level)) bar[i] = { spell: s.spell as SpellId, rank: s.rank! };
   });
   return bar;
 }
 
 export const sameSlot = (a: Slot | null, b: Slot | null) => !!a && !!b && a.spell === b.spell && a.rank === b.rank;
+
+/** Put a spell on the bar in the first empty slot, unless it's there already (for spells learned from talents). */
+export function addToBar(bar: Hotbar, spell: SpellId, rank = 1): Hotbar {
+  if (bar.some(s => s?.spell === spell)) return bar;
+  const i = bar.findIndex(s => !s);
+  if (i < 0) return bar;
+  const out = [...bar]; out[i] = { spell, rank };
+  return out;
+}

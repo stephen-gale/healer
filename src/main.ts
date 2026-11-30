@@ -14,10 +14,11 @@ import { HEALER, TANK } from './data/content';
 import { newSeed } from './engine/rng';
 import { atLevel, enterRoom, finishRoom, leaveRun, newRun, runDungeon, type RunState } from './engine/run';
 import { openSpellbook } from './ui/spellbook';
-import type { Slot } from './data/hotbar';
-import { addLoot, addXp, bossDefeated, loadProfile, runStarted, saveProfile, setHotbar, setLifetime } from './data/profile';
-import { combatMods } from './data/talents';
+import { addToBar, type Slot } from './data/hotbar';
+import { addLoot, addXp, bossDefeated, loadProfile, runStarted, saveProfile, sawEnemies, setHotbar, setLifetime } from './data/profile';
+import { combatMods, knownSpells, talentSpells } from './data/talents';
 import { ACHIEVEMENTS, checkAchievements } from './data/achievements';
+import { catchUpMarks, homeDots, markSeen, seenKinds } from './data/discovery';
 import { openTalents } from './ui/talents';
 import { lootHtml, openCharacter } from './ui/character';
 import type { Item } from './engine/types';
@@ -43,6 +44,7 @@ let run: RunState = newRun(newSeed());
 let profile = loadProfile();
 // Achievements already earned before they existed (bosses beaten, gear worn) are recorded quietly.
 profile = checkAchievements(profile, Date.now()).profile;
+profile = catchUpMarks(profile, levelFromXp(profile.xp).level);
 let account = newSession(loadAccount());
 saveAccount(account);
 /** This fight's events, counted for the lifetime records; and party deaths across the run. */
@@ -66,7 +68,11 @@ const warn = (text: string, seconds: number) => { warnText = text; warnUntil = n
 
 function startRoom() {
   run = atLevel(run, levelFromXp(profile.xp).level);
+  // Spells from talents too.
+  run = { ...run, known: knownSpells(run.level, profile.talents) };
   const entered = enterRoom(run, combatMods(profile.equipped, profile.talents, run.level));
+  // Enemies met go in the Guide.
+  profile = sawEnemies(profile, entered.combat.room.enemies.map(e => e.kind));
   run = entered.run;
   mount(entered.combat, 0);
   const tip = tipFor(entered.combat.room, entered.combat.known);
@@ -111,16 +117,18 @@ function pause(title = 'Paused') {
 
 /** Open the Character screen; changes save as they're made. */
 function character(level: number, onDone: () => void, note = '') {
+  profile = markSeen(profile, 'inv', levelFromXp(profile.xp).level); keepProfile();
   openCharacter(() => profile, p => { profile = p; keepProfile(); markSaved(); }, level, onDone, note);
 }
 
 /** Open the Spellbook; changes save as they're made and update the spell bar. */
 function spellbook(level: number, onDone: () => void) {
+  profile = markSeen(profile, 'book', levelFromXp(profile.xp).level); keepProfile();
   openSpellbook(profile.hotbar, level, bar => {
     profile = setHotbar(profile, bar);
     keepProfile(); markSaved();
     if (combat) buildSpells(combat, profile.hotbar, castOn);
-  }, onDone);
+  }, onDone, talentSpells(profile.talents));
 }
 
 function showXp() {
@@ -160,7 +168,7 @@ function handle(events: GameEvent[]) {
       case 'taunt': warn(`${combat.party[TANK].def.name} taunts them back.`, 2); break;
       case 'afflict': floatText(e.target, e.name, e.kind === 'disease' ? '#9fdc5a' : '#d8a0ff'); break;
       case 'cleansed': if (e.byYou) floatText(e.target, 'Cleansed', '#cfe3ff'); break;
-      case 'buff': floatText(HEALER, e.buff === 'quick' ? 'Quickened' : 'Instant!', '#ffe48a', e.buff === 'instant'); break;
+      case 'buff': floatText(HEALER, e.buff === 'quick' ? 'Quickened' : e.buff === 'empowered' ? 'Clarity' : 'Instant!', '#ffe48a', e.buff !== 'quick'); break;
       case 'heal': floatText(e.target, e.amount > 0 ? `+${Math.round(e.amount)}${e.crit ? '!' : ''}` : 'overheal', e.amount > 0 ? '#5ee08a' : '#8a8f99', e.crit); break;
       case 'enemyDied': showXp(); break;
       case 'death': {
@@ -221,7 +229,10 @@ function finish(done: CombatState) {
     overlay(`<h2>${boss} defeated!</h2>${xpHtml()}${lootHtml(runLoot, 'Loot this run')}${statsHtml(run.totals)}`, 'Home', home, undefined, true);
   } else {
     const next = runDungeon(run).rooms[run.room];
-    menu(`<h2>Room cleared!</h2>${xpHtml()}${lootHtml(done.loot)}${statsHtml(done.stats)}`, [
+    // Mana carries through the packs; the boss starts full.
+    const carry = next.boss ? '<p class="carry boss">Boss next · full mana</p>'
+      : `<p class="carry">Mana <b>${Math.round((run.carry?.mana ?? 1) * 100)}%</b> · carries over</p>`;
+    menu(`<h2>Room cleared!</h2>${carry}${xpHtml()}${lootHtml(done.loot)}${statsHtml(done.stats)}`, [
       { id: 'leave', label: 'Leave with your XP and loot', onGo: leave, kind: 'alt', top: true },
       { id: 'go', label: `Enter ${next.name.split(' · ')[0]}`, onGo: startRoom },
     ], '', true);
@@ -261,16 +272,17 @@ function home() {
   const last = profile.lastDungeon ? dungeonById(profile.lastDungeon) : null;
   const d = last ?? dungeonForLevel(level);
   const choices = availableDungeons(level);
+  const dots = homeDots(profile, levelFromXp(profile.xp).level);
   menu(`<h2 class="title">Dungeon Healer</h2>
     ${levelHtml(profile.xp)}`, [
     { id: 'start', label: last ? 'Run again' : 'Start run', sub: `${d.name} · levels ${d.minLevel}–${d.maxLevel}`, onGo: () => startRun(), kind: 'menu' },
     // Everything else as a grid of icon tiles.
     ...(choices.length > 1 ? [{ id: 'select', label: 'Dungeons', onGo: dungeonSelect, kind: 'tile' as const }] : []),
-    { id: 'inv', label: 'Character', onGo: () => character(levelFromXp(profile.xp).level, home), kind: 'tile' },
-    { id: 'book', label: 'Spellbook', onGo: () => spellbook(levelFromXp(profile.xp).level, home), kind: 'tile' },
-    { id: 'talents', label: 'Talents', onGo: talents, kind: 'tile' },
-    { id: 'guide', label: 'Guide', icon: 'scroll', onGo: () => guide(home, levelFromXp(profile.xp).level), kind: 'tile' },
-    { id: 'achievements', label: 'Achievements', icon: 'trophy', onGo: achievementsPage, kind: 'tile' },
+    { id: 'inv', label: 'Character', onGo: () => character(levelFromXp(profile.xp).level, home), kind: 'tile', dot: dots.inv },
+    { id: 'book', label: 'Spellbook', onGo: () => spellbook(levelFromXp(profile.xp).level, home), kind: 'tile', dot: dots.book },
+    { id: 'talents', label: 'Talents', onGo: talents, kind: 'tile', dot: dots.talents },
+    { id: 'guide', label: 'Guide', icon: 'scroll', onGo: () => { profile = markSeen(profile, 'guide', levelFromXp(profile.xp).level); keepProfile(); guide(home, levelFromXp(profile.xp).level, seenKinds(profile)); }, kind: 'tile', dot: dots.guide },
+    { id: 'achievements', label: 'Achievements', icon: 'trophy', onGo: achievementsPage, kind: 'tile', dot: dots.achievements },
     { id: 'stats', label: 'Stats', onGo: stats, kind: 'tile' },
     { id: 'settings', label: 'Settings', onGo: () => openSettings(home), kind: 'tile' },
   ], 'home');
@@ -301,6 +313,7 @@ function keepProfile() {
 }
 
 function achievementsPage() {
+  profile = markSeen(profile, 'achievements', levelFromXp(profile.xp).level); keepProfile();
   const got = ACHIEVEMENTS.filter(a => profile.achievements[a.id]).length;
   const groups = (['Bosses', 'Gear', 'Sets'] as const).map(g => `<h3>${g}</h3>${ACHIEVEMENTS.filter(a => a.group === g).map(a => {
     const when = profile.achievements[a.id];
@@ -311,7 +324,11 @@ function achievementsPage() {
 }
 
 function talents(back: () => void = home) {
-  openTalents(() => profile, p => { profile = p; keepProfile(); markSaved(); }, levelFromXp(profile.xp).level, back);
+  openTalents(() => profile, p => {
+    // A talent that teaches a spell puts it on the bar if there's room.
+    for (const sp of talentSpells(p.talents)) p = setHotbar(p, addToBar(p.hotbar, sp));
+    profile = p; keepProfile(); markSaved();
+  }, levelFromXp(profile.xp).level, back);
 }
 
 function stats() {

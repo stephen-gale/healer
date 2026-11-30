@@ -21,13 +21,18 @@ export interface Profile {
   achievements: Record<string, number>;
   /** Every set piece you've ever had ("set:slot"), kept if you discard it, for set achievements. */
   collected: string[];
+  /** Enemy kinds you've met (the Guide only shows these). */
+  seen: string[];
+  /** What's new since you last looked, for the red dots on Home: items not yet viewed, and how many achievements,
+   * spell ranks and Guide enemies you'd seen when you last opened those pages. */
+  marks: { items: string[]; ach: number; book: number; guide: number };
 }
 
 type Count = 'xp' | 'runsStarted' | 'bossesDefeated';
 const COUNTS: Count[] = ['xp', 'runsStarted', 'bossesDefeated'];
 
 const KEY = 'healer-profile';
-const empty = (): Profile => ({ xp: 0, runsStarted: 0, bossesDefeated: 0, hotbar: defaultHotbar(1), lifetime: emptyLifetime(), lastDungeon: null, equipped: startingGear(), bag: [], talents: {}, achievements: {}, collected: [] });
+const empty = (): Profile => ({ xp: 0, runsStarted: 0, bossesDefeated: 0, hotbar: defaultHotbar(1), lifetime: emptyLifetime(), lastDungeon: null, equipped: startingGear(), bag: [], talents: {}, achievements: {}, collected: [], seen: [], marks: { items: [], ach: -1, book: -1, guide: -1 } });
 /** Earlier saves used other names for the counts. */
 const OLD_NAMES: Partial<Record<Count, string>> = { runsStarted: 'runs', bossesDefeated: 'wins' };
 
@@ -54,6 +59,14 @@ export function parseProfile(raw: string | null): Profile {
     if (v.achievements && typeof v.achievements === 'object')
       p.achievements = Object.fromEntries(Object.entries(v.achievements as Record<string, unknown>).filter(([, t]) => typeof t === 'number')) as Record<string, number>;
     if (Array.isArray(v.collected)) p.collected = v.collected.filter((x): x is string => typeof x === 'string');
+    if (Array.isArray(v.seen)) p.seen = v.seen.filter((x): x is string => typeof x === 'string');
+    const m = v.marks as Partial<Profile['marks']> | undefined;
+    // Saved before the red dots: -1 means "take what's there now as already seen" (see catchUpMarks).
+    if (!m || typeof m !== 'object') p.marks = { items: [], ach: -1, book: -1, guide: -1 };
+    else p.marks = {
+      items: Array.isArray(m.items) ? m.items.filter((x): x is string => typeof x === 'string') : [],
+      ach: Number(m.ach) || 0, book: Number(m.book) || 0, guide: Number(m.guide) || 0,
+    };
   } catch { /* corrupt save: start fresh */ }
   return p;
 }
@@ -81,7 +94,12 @@ export const setTalents = (p: Profile, talents: Talents): Profile => ({ ...p, ta
 export const addLoot = (p: Profile, items: Item[]): Profile => ({
   ...p, bag: [...[...items].reverse(), ...p.bag],
   collected: [...new Set([...p.collected, ...items.filter(i => i.set).map(i => `${i.set}:${i.slot}`)])],
+  marks: { ...p.marks, items: [...p.marks.items, ...items.map(i => i.id)] },
 });
+
+/** Note enemy kinds met (when a room starts). */
+export const sawEnemies = (p: Profile, kinds: string[]): Profile =>
+  kinds.every(k => p.seen.includes(k)) ? p : { ...p, seen: [...new Set([...p.seen, ...kinds])] };
 
 /** Wear an item from the bag; whatever was in that slot goes back in the bag. */
 export function equip(p: Profile, id: string): Profile {

@@ -19,14 +19,14 @@ export function rankLine(spell: SpellId, rank: number) {
 
 export const slotLabel = (s: Slot) => `${SPELLS[s.spell].short ?? SPELLS[s.spell].name}`;
 
-export function openSpellbook(bar: Hotbar, level: number, onChange: (bar: Hotbar) => void, onDone: () => void) {
+export function openSpellbook(bar: Hotbar, level: number, onChange: (bar: Hotbar) => void, onDone: () => void, fromTalents: SpellId[] = []) {
   const ov = document.querySelector<HTMLElement>('#ov')!;
   let held: Held | null = null;
 
   const render = () => {
     const slots = bar.map((s, i) => `<button class="bslot${s ? '' : ' empty'}${held?.from === i ? ' held' : ''}" data-slot="${i}">
       ${s ? `${spellIcon(s.spell, s.rank)}<b>${slotLabel(s)}</b>` : `<small>${held ? 'Place here' : 'Empty'}</small>`}</button>`).join('');
-    const book = SPELL_ORDER.map(k => {
+    const book = [...SPELL_ORDER, ...fromTalents].map(k => {
       const sp = SPELLS[k], known = rankAt(k, level);
       if (!known) return '';
       const ranks = sp.ranks.slice(0, known).map((_, i) => {

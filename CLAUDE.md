@@ -19,8 +19,9 @@ Combat rules and numbers: `docs/mechanics.md`.
   combat state changes shape.
 - Keep `docs/mechanics.md` in step with the engine, and record Steve's decisions in the table in `docs/design.md`.
 - Run `npm test` before shipping. The balance tests play every room with the bot in `src/engine/bot.ts` at the
-  dungeon's level in a full set of green gear (healing power 1): if a change makes a room unwinnable for the bot, or
-  winnable without healing, rebalance it. Gear gives attributes (`src/data/items.ts`: Spirit, Intellect, Spell Power, Haste): grey robe
+  dungeon's level in a full set of green gear (healing power 1), the three mob packs back to back on one pool of
+  mana: if a change makes a room unwinnable for the bot, or a boss winnable without healing (or a pack survivable
+  without healing losing fewer than two of the party), rebalance it. Gear gives attributes (`src/data/items.ts`: Spirit, Intellect, Spell Power, Haste): grey robe
   hard, greens medium (all effects 1×), blues easy. Each dungeon drops greens and its own blue set; epics come only
   from named boss drops (Vaelith's staff so far).
 - Check visual changes with `npm run shot` (builds, plays the start of Room 1 headlessly, screenshots into `shots/`,
@@ -32,6 +33,6 @@ Combat rules and numbers: `docs/mechanics.md`.
 - The build is one self-contained `dist/index.html` (shareable as a file) plus `public/` (manifest, icons, service
   worker). Bump `VERSION` in `public/sw.js` when adding or removing files in `public/`.
 - Spells are modelled on the Classic WoW Priest's and learned at the same levels, but with **our own names** that keep
-  the feel (Lesser Mend, Mend, Rapid Mend, Renewal, Word of Warding, Frayed Soul, Recede, Cleanse Blight, Unravel, Litany of Mending): never reuse WoW's spell names.
+  the feel (Lesser Mend, Mend, Rapid Mend, Renewal, Word of Warding, Frayed Soul, Recede, Unravel, Litany of Mending, Desperate Plea, Inner Clarity): never reuse WoW's spell names.
   Everything else (enemies, places, patrons, art) is our own too; Hades inspires the loop, not names or art.
 - Uses UK English.

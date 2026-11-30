@@ -15,6 +15,8 @@ export interface SpellRank {
   heal: number;
   hot: number;
   absorb: number;
+  /** Extra crit chance (Inner Clarity). */
+  critBonus?: number;
 }
 
 /** What a given rank of a spell does. Rank n is scaled to the level it's learned at.
@@ -32,7 +34,7 @@ export const spellAt = (spell: SpellId, level: number): SpellRank => spellRank(s
 /** New ranks (rank 1 = a new spell) learned on reaching a level after `from` and up to `to`, in level order. */
 export function ranksLearned(from: number, to: number): { spell: SpellId; rank: number; level: number }[] {
   const out: { spell: SpellId; rank: number; level: number }[] = [];
-  for (const spell of Object.keys(SPELLS) as SpellId[]) {
+  for (const spell of (Object.keys(SPELLS) as SpellId[]).filter(k => !SPELLS[k].talent)) {
     SPELLS[spell].ranks.forEach((lvl, i) => { if (lvl > from && lvl <= to) out.push({ spell, rank: i + 1, level: lvl }); });
   }
   return out.sort((a, b) => a.level - b.level);

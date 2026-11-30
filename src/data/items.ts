@@ -269,7 +269,7 @@ export const SETS: Record<SetId, SetDef> = {
   ]),
   frostspire: blueSet('frostspire', 'Rimeguard', 'Rimeguard Vestments', [
     bonus(2, '+6% max mana', m => { m.mana *= 1.06; }),
-    bonus(4, 'Cleanse Blight and Unravel cost no mana', m => { spellCost(m, 'cureDisease', 0); spellCost(m, 'dispel', 0); }),
+    bonus(4, 'Unravel costs no mana', m => spellCost(m, 'dispel', 0)),
     bonus(6, 'Mend casts 0.5 s faster and heals 15% more', m => { spellCast(m, 'heal', 0.5); spellHeal(m, 'heal', 1.15); }),
   ]),
   saltmire: blueSet('saltmire', 'Tidebound', 'Tidebound Raiment', [

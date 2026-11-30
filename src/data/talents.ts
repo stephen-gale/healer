@@ -1,15 +1,18 @@
 // Talents: one point per level from level 10 (21 at the cap of 30), as in Classic WoW. Tiers open every 5 points
 // spent. Inspired by the Classic Priest's Discipline and Holy trees, with our own names. Respec is free.
-import type { Mods } from '../engine/types';
+import type { Mods, SpellId } from '../engine/types';
+import { spellsForLevel } from './content';
 import { gearMods, type Equipped } from './items';
 
-export type TalentId = 'focus' | 'blessed' | 'swift' | 'lasting' | 'wards' | 'quiet' | 'calm' | 'radiant' | 'retreat';
+export type TalentId = 'focus' | 'blessed' | 'plea' | 'swift' | 'lasting' | 'wards' | 'quiet' | 'clarity' | 'calm' | 'radiant' | 'retreat';
 export interface TalentDef {
   id: TalentId; name: string; max: number; tier: number; text: (rank: number) => string;
   /** Column in the tree (0–2) and its icon. */
   col: number; icon: string;
   /** Needs this talent maxed first (an arrow in the tree, as in WoW). */
   req?: TalentId;
+  /** Teaches this spell (Classic's Desperate Prayer and Inner Focus). */
+  grants?: SpellId;
 }
 
 /** Points spent before a tier opens. */
@@ -19,10 +22,12 @@ export const FIRST_TALENT_LEVEL = 10;
 export const TALENTS: TalentDef[] = [
   { id: 'focus', name: 'Focused Mind', max: 5, tier: 0, col: 0, icon: 'book', text: r => `Spells cost ${2 * r}% less` },
   { id: 'blessed', name: 'Blessed Hands', max: 5, tier: 0, col: 2, icon: 'star', text: r => `+${r}% crit chance` },
+  { id: 'plea', name: 'Desperate Plea', max: 1, tier: 0, col: 1, icon: 'plea', grants: 'plea', text: () => 'Learn Desperate Plea: instantly heal yourself (2 min)' },
   { id: 'swift', name: 'Swift Prayers', max: 5, tier: 1, col: 0, icon: 'rapid', text: r => `Lesser Mend and Mend cast ${(0.1 * r).toFixed(1)}s faster` },
   { id: 'lasting', name: 'Lasting Light', max: 3, tier: 1, col: 1, icon: 'renewal', text: r => `Renewal heals ${5 * r}% more` },
   { id: 'wards', name: 'Sturdy Wards', max: 3, tier: 1, col: 2, icon: 'warding', text: r => `Word of Warding absorbs ${5 * r}% more` },
   { id: 'quiet', name: 'Quiet Grace', max: 5, tier: 2, col: 0, icon: 'recede', text: r => `Your healing makes ${4 * r}% less threat` },
+  { id: 'clarity', name: 'Inner Clarity', max: 1, tier: 2, col: 1, icon: 'clarity', grants: 'clarity', text: () => 'Learn Inner Clarity: next spell free and 25% likelier to crit (3 min)' },
   { id: 'calm', name: 'Calm Mind', max: 3, tier: 2, col: 2, icon: 'cleanse', text: r => `Keep ${10 * r}% of fast mana regen while casting` },
   { id: 'retreat', name: 'Swift Retreat', max: 2, tier: 3, col: 0, icon: 'door', req: 'quiet', text: r => `Recede's cooldown ${5 * r}s shorter` },
   { id: 'radiant', name: 'Radiant Healing', max: 5, tier: 3, col: 2, icon: 'mend', text: r => `Heals and wards ${2 * r}% stronger` },
@@ -97,3 +102,8 @@ export function combatMods(equipped: Equipped, talents: Talents, level: number):
   const { healMult, critAdd, ...rest } = talentMods(talents);
   return { ...g, ...rest, heal: g.heal * healMult, crit: g.crit + critAdd };
 }
+
+/** Spells your talents teach. */
+export const talentSpells = (t: Talents): SpellId[] => TALENTS.filter(d => d.grants && (t[d.id] ?? 0) > 0).map(d => d.grants!);
+/** Every spell you know: from levelling and from talents. */
+export const knownSpells = (level: number, t: Talents): SpellId[] => [...spellsForLevel(level), ...talentSpells(t)];

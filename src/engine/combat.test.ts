@@ -127,8 +127,9 @@ describe('threat, dispelling and the group heal', () => {
     const hp = s.party[2].hp;
     for (let k = 0; k < 1.01 / STEP; k++) s = step(s).state;
     expect(s.party[2].hp).toBeLessThan(hp);
-    expect(cast(s, 'dispel', 2).events[0]).toMatchObject({ type: 'rejected', reason: 'nothing' });
-    const r = cast(s, 'cureDisease', 2);
+    expect(cast(s, 'dispel', 3).events[0]).toMatchObject({ type: 'rejected', reason: 'nothing' });
+    s.party[2].debuffs.push({ name: 'Frostbite', kind: 'magic', perTick: 20, left: 10, tickTimer: 0 });
+    const r = cast(s, 'dispel', 2);
     expect(r.state.party[2].debuffs).toEqual([]);
     expect(r.events).toContainEqual({ type: 'cleansed', target: 2, name: 'Blight', kind: 'disease', byYou: true });
   });
@@ -139,6 +140,39 @@ describe('threat, dispelling and the group heal', () => {
     const healed = new Set<number>();
     for (let k = 0; k < 3.1 / STEP; k++) { const r = step(s); s = r.state; r.events.forEach(e => e.type === 'heal' && e.source === 'prayer' && healed.add(e.target)); }
     expect([...healed].sort()).toEqual([0, 1, 2, 3, 4]);
+  });
+});
+
+describe('mana carries through the packs', () => {
+  for (const d of DUNGEONS) {
+    it(`${d.name}: the bot gets through all three mob rooms on one pool of mana most of the time`, { timeout: 30000 }, () => {
+      let cleared = 0;
+      for (let seed = 1; seed <= 30; seed++) {
+        let run = newRun(seed * 7919, d, d.level), ok = true;
+        for (let k = 0; k < 3 && ok; k++) {
+          const r = autoPlay(enterRoom(run).combat);
+          ok = r.state.outcome === 'clear';
+          run = finishRoom(run, r.state);
+        }
+        if (ok) cleared++;
+      }
+      expect(cleared).toBeGreaterThanOrEqual(24);
+    });
+  }
+  it('mana and cooldowns carry into the next mob room; the boss starts full', () => {
+    const d = DUNGEONS[0];
+    let run = newRun(1, d, 10);
+    const first = enterRoom(run).combat;
+    const done = { ...first, outcome: 'clear' as const, mana: first.maxMana * 0.4, cooldowns: { fade: 12 } };
+    run = finishRoom(run, done);
+    const second = enterRoom(run).combat;
+    expect(second.mana / second.maxMana).toBeCloseTo(0.4, 2);
+    expect(second.cooldowns.fade).toBe(12);
+    run = finishRoom(finishRoom(run, { ...second, outcome: 'clear' }), { ...second, outcome: 'clear', mana: 1 });
+    const boss = enterRoom(run).combat;
+    expect(boss.room.boss).toBe(true);
+    expect(boss.mana).toBe(boss.maxMana);
+    expect(boss.cooldowns).toEqual({});
   });
 });
 
@@ -205,7 +239,7 @@ describe('outcomes', () => {
     expect(r.events.at(-1)).toEqual({ type: 'outcome', outcome: 'clear' });
   });
   it('the boss telegraphs Crushing Blow before it lands', () => {
-    const r = autoPlay(createCombat(ROOMS[2], ALL, 3));
+    const r = autoPlay(createCombat(ROOMS[3], ALL, 3));
     const types = r.events.map(e => e.type);
     const start = types.indexOf('enemyCastStart');
     expect(start).toBeGreaterThan(-1);
@@ -236,8 +270,16 @@ describe('balance', () => {
     } else it(`${d.name}, ${room.name}: the bot clears it most of the time`, () => {
       expect(wins()).toBeGreaterThanOrEqual(24);
     });
-    it(`${d.name}, ${room.name}: without healing, it's a wipe`, () => {
+    // Without healing a boss is a wipe. Packs hit lighter (mana has to last three of them), so there it's a heavy price
+    // instead: at least two of the party die.
+    if (room.boss) it(`${d.name}, ${room.name}: without healing, it's a wipe`, () => {
       expect(autoPlay(createCombat(room, known, 5, levels), false).state.outcome).toBe('wipe');
+    });
+    else it(`${d.name}, ${room.name}: without healing, at least two of the party die`, () => {
+      for (const seed of [1, 2, 3, 5]) {
+        const r = autoPlay(createCombat(room, known, seed, levels), false).state;
+        expect(r.outcome === 'wipe' || r.party.filter(m => m.hp <= 0).length >= 2).toBe(true);
+      }
     });
   });
 });
@@ -250,7 +292,7 @@ describe('dungeons and levels', () => {
       const text = always.reduce((t, n) => t.split(n).join(''), r.tip.toLowerCase());
       for (const n of names) expect(text, `${r.name}: "${n}" belongs in spellTips`).not.toMatch(new RegExp(`\\b${n}\\b`));
     }
-    const gorvak = DUNGEONS[0].rooms[2];
+    const gorvak = DUNGEONS[0].rooms[3];
     expect(tipFor(gorvak, ['lesserHeal'])).not.toMatch(/ward/i);
     expect(tipFor(gorvak, ['lesserHeal', 'shield'])).toMatch(/ward him/i);
   });
@@ -259,8 +301,8 @@ describe('dungeons and levels', () => {
     expect(DUNGEONS[0].minLevel).toBe(1);
     expect(DUNGEONS.at(-1)!.maxLevel).toBe(30);
   });
-  it('every dungeon has two mob rooms then a boss, and its own enemies', () => {
-    for (const d of DUNGEONS) expect(d.rooms.map(r => !!r.boss)).toEqual([false, false, true]);
+  it('every dungeon has three mob rooms then a boss, and its own enemies', () => {
+    for (const d of DUNGEONS) expect(d.rooms.map(r => !!r.boss)).toEqual([false, false, false, true]);
     const perDungeon = DUNGEONS.map(d => new Set(d.rooms.flatMap(r => r.enemies.map(e => e.kind))));
     perDungeon.forEach((a, x) => perDungeon.forEach((b, y) => { if (x !== y) expect([...a].some(k => b.has(k))).toBe(false); }));
   });
@@ -326,7 +368,7 @@ describe('dungeons and levels', () => {
     expect(s.mana - before).toBeCloseTo(REGEN_FAST * 2, 0);
   });
   it('a level 20 in a level 1 dungeon: healing is easy, but fights take just as long', () => {
-    const boss = DUNGEONS[0].rooms[2];
+    const boss = DUNGEONS[0].rooms[3];
     const low = autoPlay(createCombat(boss, ALL, 4, { party: 1, room: 1 })).state;
     const high = autoPlay(createCombat(boss, ALL, 4, { party: 20, room: 1 })).state;
     expect(high.outcome).toBe('clear');
@@ -335,7 +377,7 @@ describe('dungeons and levels', () => {
     expect(high.party[TANK].def.maxHp).toBe(1000);
   });
   it('out-levelling a dungeon makes it easier', () => {
-    const d = DUNGEONS[1], boss = d.rooms[2];
+    const d = DUNGEONS[1], boss = d.rooms[3];
     const spent = (party: number) => { const s = autoPlay(createCombat(boss, ALL, 3, { party, room: d.level })).state; return s.stats.manaSpent / s.maxMana; };
     expect(spent(d.level + 4)).toBeLessThan(spent(d.level));
   });
@@ -345,7 +387,7 @@ describe('dungeons and levels', () => {
     expect(combat.room.id).toBe('slag');
     expect(combat.level).toBe(10);
     expect(combat.maxMana).toBe(1900);
-    expect(maxRunXp(DUNGEONS[2])).toBe(3 * 25 + 2 * 35 + 250);
+    expect(maxRunXp(DUNGEONS[2])).toBe(3 * 25 + 2 * 35 + (35 + 2 * 25) + 250);
   });
 });
 
@@ -362,16 +404,16 @@ describe('run', () => {
     expect(r.known).toEqual(['lesserHeal']);
     expect(r.totals.xp).toBe(maxRunXp());
   });
-  it('spells are learned at the Classic Priest levels: 1, 6, 8, 14, 16, 18, 20, 30', () => {
+  it('spells are learned at the Classic Priest levels: 1, 6, 8, 14, 16, 20, 30', () => {
     expect(spellsForLevel(1)).toEqual(['lesserHeal']);
     expect(spellsForLevel(6)).toEqual(['lesserHeal', 'shield']);
     expect(spellsForLevel(8)).toEqual(['lesserHeal', 'shield', 'renew', 'fade']);
-    expect(spellsForLevel(14)).toContain('cureDisease');
+    expect(spellsForLevel(13)).not.toContain('dispel');
+    expect(spellsForLevel(14)).toContain('dispel');
     expect(spellsForLevel(16)).toContain('heal');
-    expect(spellsForLevel(18)).toContain('dispel');
     expect(spellsForLevel(20)).toContain('flashHeal');
     expect(spellsForLevel(29)).not.toContain('prayer');
-    expect(spellsForLevel(30)).toHaveLength(9);
+    expect(spellsForLevel(30)).toHaveLength(8);
     expect(spellsLearned(1, 8).map(sp => sp.name)).toEqual(['Word of Warding', 'Renewal', 'Recede']);
     expect(newRun(1, DUNGEONS[0], 7).known).toEqual(['lesserHeal', 'shield']);
   });
@@ -381,8 +423,8 @@ describe('run', () => {
     expect(r.known).toContain('shield');
     expect(enterRoom(r).combat.level).toBe(6);
   });
-  it('a full clear is worth 160 XP: 10 per mob, 100 for the boss', () => {
-    expect(maxRunXp()).toBe(160);
+  it('a full clear is worth 190 XP: 10 per mob, 100 for the boss', () => {
+    expect(maxRunXp()).toBe(190);
   });
   it('a wipe ends the run and keeps the XP from kills so far', () => {
     const r = play(newRun(9), false);

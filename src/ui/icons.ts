@@ -110,6 +110,16 @@ export const ICONS: Record<string, Icon> = {
     map: ['............', '.bbbbbbbbb..', 'bPPPPPPPPPb.', '.bpppppppppb', '..pkkkkkkp..', '..pppppppp..', '..pkkkkkp...', '..pppppppp..', '..pkkkkkkp..', '.bppppppppb.', 'bPPPPPPPPPb.', '.bbbbbbbbb..'],
     pal: { b: '#7a5a2a', P: '#e8d0a0', p: '#d8bc84', k: '#7a5a3a' },
   },
+  // Desperate Plea: a heart with a cross
+  plea: {
+    map: ['............', '.rr....rr...', 'rRRr..rRRr..', 'rRRRrrRRRr..', 'rRRRWWRRRr..', 'rRRWWWWRRr..', '.rRRWWRRr...', '..rRWWRr....', '...rRRr.....', '....rr......', '............', '............'],
+    pal: { r: '#8a1a2a', R: '#d84a5a', W: '#fff0d8' },
+  },
+  // Inner Clarity: a glowing eye
+  clarity: {
+    map: ['............', '.....y......', '..y..y..y...', '...y...y....', '..bbbbbbb...', '.bwwwwwwwb..', 'bwwwBBBwwwb.', 'bwwBBkBBwwb.', '.bwwBBBwwb..', '..bbbbbbb...', '...y...y....', '..y..y..y...'],
+    pal: { y: '#ffe48a', b: '#3a2a6a', w: '#e8e0ff', B: '#6a8aff', k: '#101030' },
+  },
   // A gold cup
   trophy: {
     map: ['............', '.yyyyyyyyyy.', 'yyYYYYYYYyyy', 'y.yYWYYYYy.y', 'y.yYWYYYYy.y', '.yyYYYYYYyy.', '...yYYYYy...', '....yYYy....', '.....yy.....', '....yYYy....', '...yyyyyy...', '...dddddd...'],
@@ -193,7 +203,7 @@ function framed(icon: Icon, frame?: string): string {
 }
 
 /** Each spell's icon. */
-export const SPELL_ICON: Record<string, string> = { lesserHeal: 'lesser', heal: 'mend', flashHeal: 'rapid', renew: 'renewal', shield: 'warding', fade: 'recede', cureDisease: 'cleanse', dispel: 'unravel', prayer: 'litany' };
+export const SPELL_ICON: Record<string, string> = { lesserHeal: 'lesser', heal: 'mend', flashHeal: 'rapid', renew: 'renewal', shield: 'warding', fade: 'recede', dispel: 'unravel', prayer: 'litany', plea: 'plea', clarity: 'clarity' };
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 /** A spell's icon with its rank in Roman numerals in the bottom-right corner. */

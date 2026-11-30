@@ -40,9 +40,10 @@ at the start of each room, so anything learned mid-run is ready for the next roo
 | Word of Warding | Power Word: Shield | Instant | Absorbs 320 for 90; leaves **Frayed Soul** (Weakened Soul): that person can't be warded again for 15 s, heals still land | 6, 12, 18, 24, 30 |
 | Renewal | Renew | Instant | Heals 250 over 10 ticks (one a second) for 70; recasting replaces it | 8, 14, 20, 26 |
 | Recede | Fade | Instant | Wipes your threat so the enemies go back to the tank; 30 s cooldown; no target needed | 8 |
-| Cleanse Blight | Cure Disease | Instant | Removes one disease from the target, 60 mana | 14 |
 | Mend | Heal | 2.5 s | Heals 600 for 200: the most healing per mana | 16, 22, 28 |
-| Unravel | Dispel Magic | Instant | Removes one magic effect from the target, 70 mana | 18 |
+| Unravel | Cure Disease and Dispel Magic in one | Instant | Removes every disease and magic effect from the target, 70 mana | 14 |
+| Desperate Plea | Desperate Prayer | Instant | Talent (tier 1). Heals you 700 (rank scaled to level 10); no mana; 2 min cooldown; lands on you whoever is targeted | talent |
+| Inner Clarity | Inner Focus | Instant, off the global cooldown | Talent (tier 3). Your next spell costs no mana and is 25% likelier to crit; 3 min cooldown | talent |
 | Rapid Mend | Flash Heal | 1 s | Heals 280 for 150: fast but expensive | 20, 26 |
 | Litany of Mending | Prayer of Healing | 3 s | Heals everyone alive 500 each for 520 | 30 |
 
@@ -89,7 +90,7 @@ rank III (level 10) 532 for 209. Mana and costs are taken when a cast finishes.
 - **Bolt**: hits a random living party member other than the tank after a short travel time.
 - **Room-wide attack**: hits everyone on a timer, with a warning shortly before.
 - **Disease or magic effect** (Thornwood Hollow and up): an enemy leaves it on someone alive who hasn't got it; it
-  hurts every second until it wears off (10–12 s) or you remove it (Cleanse Blight for diseases, Unravel for magic).
+  hurts every second until it wears off (10–12 s) or you remove it with Unravel (which removes every effect on its target at once).
   The frame shows its name in place of the role, tinted green (disease) or purple (magic), and its seconds left on a
   chip on the health bar.
 
@@ -188,14 +189,17 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
 | Gravewarden's Vestments (Sunken Crypt) | +8% mana regen | Wards absorb 15% more | Frayed Soul lasts 8 s instead of 15, wards absorb 15% more again |
 | Emberwoven Regalia (Ashen Forge) | +3% crit | Crits heal 1.75× instead of 1.5× | Crits give back half their mana |
 | Thornweave Garb (Thornwood Hollow) | Renewal heals 10% more | Renewal costs 25% less | Renewal also cures a disease, and heals 15% more again |
-| Rimeguard Vestments (Frostspire Keep) | +6% max mana | Cleanse Blight and Unravel cost no mana | Mend casts 0.5 s faster and heals 15% more |
+| Rimeguard Vestments (Frostspire Keep) | +6% max mana | Unravel costs no mana | Mend casts 0.5 s faster and heals 15% more |
 | Tidebound Raiment (Saltmire Grotto) | +10% mana regen | Keep 30% of fast regen while casting | Heals also heal the most hurt other member for 30% |
 | Galeborn Garb (Stormreach Aerie) | +5% cast speed | Rapid Mend costs 25% less | Heals on anyone under 35% health heal 40% more |
 | Starward Regalia (Starfall Sanctum) | Renewal ticks twice as fast | A crit speeds casting 20% for 8 s | A crit makes the next cast instant (no chaining) |
 
 - Starward pieces saved while the set was epic load as blues.
 - **Guide** (`src/ui/guide.ts`, from Home): each dungeon's rooms, enemies and drops with their chances, computed from
-  the content and the loot constants, so it always matches the game.
+  the content and the loot constants, so it always matches the game. It only shows enemies you've met (and the
+  dungeons and rooms they're in); past kills count.
+- **Red dots** on Home tiles (`src/data/discovery.ts`): Character (an item you haven't looked at), Talents (a point to
+  spend), Achievements (a new one), Spellbook (a new spell or rank), Guide (a new enemy). Opening the page clears it.
 - **Achievements** (`src/data/achievements.ts`, from Home): Defeated each boss, Full Uncommon gear (green or better in
   every slot), Full Rare gear (blue or better), and Rare set acquired for each dungeon (all six pieces collected, even if
   some were discarded since). Earned ones keep their date and pop up when earned; past boss kills count.
@@ -208,10 +212,12 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
 |---|---|---|---|
 | 1 | Focused Mind | 5 | Spells cost 2% less |
 | 1 | Blessed Hands | 5 | +1% crit chance |
+| 1 | Desperate Plea | 1 | Learn Desperate Plea |
 | 2 | Swift Prayers | 5 | Lesser Mend and Mend cast 0.1 s faster |
 | 2 | Lasting Light | 3 | Renewal heals 5% more |
 | 2 | Sturdy Wards | 3 | Word of Warding absorbs 5% more |
 | 3 | Quiet Grace | 5 | Your healing makes 4% less threat |
+| 3 | Inner Clarity | 1 | Learn Inner Clarity |
 | 3 | Calm Mind | 3 | Keep 10% of fast mana regen while casting |
 | 4 | Radiant Healing | 5 | Heals and wards 2% stronger |
 | 4 | Swift Retreat (needs Quiet Grace 5/5) | 2 | Recede's cooldown 5 s shorter |
@@ -242,7 +248,16 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
 
 ## Dungeons
 
-Each run is one dungeon: two rooms of mobs, then the boss. Brackets overlap, so most levels have a choice.
+Each run is one dungeon: three rooms of mob packs, then the boss. Brackets overlap, so most levels have a choice.
+
+**Mana through the packs** (`src/engine/run.ts`): as in WoW, where a healer conserves on packs so the group isn't
+waiting while they drink, your mana and cooldowns carry from one mob room to the next with no regen between them
+(you still regen during fights). Everyone's health is topped up between rooms. The boss starts with full mana and
+every cooldown ready. The Room cleared screen shows the mana you carry in. Packs hit lighter than bosses so a careful
+healer's mana lasts: `PACK_DAMAGE` in `src/data/content.ts` scales the packs of the Ashen Forge (0.8), Saltmire Grotto
+(0.8), Stormreach Aerie (0.7) and Starfall Sanctum (0.75). The balance tests play the three packs back to back with
+the bot healing sparingly (later, and not topping everyone off); without healing a pack costs at least two of the
+party, and a boss is a wipe.
 
 - A new character's **Start run** picks the highest-level dungeon at or below your level.
 - After that the button is **Run again**: the dungeon of your last run (saved with the character as `lastDungeon`).

@@ -56,7 +56,7 @@ describe('attributes', () => {
     const seen = (d: (typeof DUNGEONS)[number], seeds: number) => {
       const out: Item[] = [];
       for (let seed = 1; seed <= seeds; seed++) {
-        const s = createCombat(d.rooms[2], spellsForLevel(d.level), seed, { party: d.level, room: d.level, lootLevel: d.level, lootSet: d.id });
+        const s = createCombat(d.rooms[3], spellsForLevel(d.level), seed, { party: d.level, room: d.level, lootLevel: d.level, lootSet: d.id });
         const t = structuredClone(s);
         const item = rollDrop(t, true);
         if (item) out.push(item);
@@ -194,7 +194,7 @@ describe('attributes', () => {
 });
 
 describe('drops', () => {
-  const bossRoom = DUNGEONS[1].rooms[2];
+  const bossRoom = DUNGEONS[1].rooms[3];
   it('a boss always drops one item, green or better, at the loot level', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const s = autoPlay(createCombat(bossRoom, spellsForLevel(5), seed, { party: 5, room: 5, lootLevel: 6 })).state;
@@ -267,7 +267,7 @@ describe('balance with gear', () => {
     }
   });
   it('better gear leaves more mana in the tank', () => {
-    const d = DUNGEONS[2], boss = d.rooms[2];
+    const d = DUNGEONS[2], boss = d.rooms[3];
     const left = (r: 'uncommon' | 'rare' | 'legendary') => { const mods = gearMods(fullSet(r, d.level), d.level); let t = 0; for (let seed = 1; seed <= 10; seed++) { const s = autoPlay(createCombat(boss, spellsForLevel(d.level), seed, { party: d.level, room: d.level, mods })).state; t += s.mana / s.maxMana; } return t; };
     expect(left('rare')).toBeGreaterThan(left('uncommon'));
     expect(left('legendary')).toBeGreaterThan(left('rare'));

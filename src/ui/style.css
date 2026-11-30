@@ -260,9 +260,9 @@ body.fallen #castbar span::after{content:'You have fallen';opacity:.7}
 @keyframes inst{to{box-shadow:0 0 0 2px #ffe48aaa,0 0 18px #f2c14acc}}
 /* Character: gear set and its bonuses. */
 .setp{margin-top:8px;font-size:12px;color:var(--dim)}
-.setp b{color:#a335ee;font-size:13px}
+.setp b{color:#fff;font-size:13px}
 .setp .on{color:#5ee08a}
-.irow small .set,.dinfo .set{color:#c9a0ff}
+.irow small .set,.dinfo .set{color:#fff}
 
 /* Diseases (green) and magic effects (purple) on a party member: named in place of the role, frame tinted. */
 .fr .nm .af{display:none;font-size:11px;font-weight:600;white-space:nowrap}
@@ -382,3 +382,12 @@ header h1{white-space:nowrap}
 .topback{position:fixed;top:8px;left:8px;z-index:30;width:44px;height:44px;margin:0;padding:0;display:grid;place-items:center;background:#1a1426e6;border:2px solid var(--edge);border-radius:10px;cursor:pointer}
 .topback .icof .ico{width:24px;height:24px}
 .topback:active{border-color:var(--gold)}
+
+/* Room cleared: mana carried into the next pack (or a full pool before the boss). */
+.carry{margin:2px 0 8px;color:#9fc7ff;font-size:14px}.carry b{color:#cfe3ff;font-size:18px}
+.carry.boss{color:#ffd890}
+
+/* Red dot on a Home tile: something new behind it. */
+.tile{position:relative}
+.tile .dot{position:absolute;top:6px;right:8px;width:12px;height:12px;border-radius:50%;background:#e8323c;border:2px solid #1a1426;box-shadow:0 0 6px #e8323caa}
+.gmore{margin-top:12px}

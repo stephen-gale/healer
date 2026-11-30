@@ -14,13 +14,14 @@ const pct = (x: number) => `${(x * 100).toFixed(x < 0.1 ? 1 : 0).replace(/\.0$/,
 const rng = ([a, b]: readonly [number, number]) => (a === b ? `${a}` : `${a}–${b}`);
 const KIND = { disease: 'Disease', magic: 'Magic' } as const;
 
-/** The list of dungeons. */
-export function guide(onBack: () => void, level: number) {
-  menu(`<h2>Guide</h2>`, [
-    ...DUNGEONS.map(d => ({
+/** The list of dungeons you've met enemies in (the Guide only shows what you've found). */
+export function guide(onBack: () => void, level: number, seen: Set<string>) {
+  const found = DUNGEONS.filter(d => d.rooms.some(r => r.enemies.some(e => seen.has(e.kind))));
+  menu(`<h2>Guide</h2>${found.length < DUNGEONS.length ? `<p class="gsub">${found.length} of ${DUNGEONS.length} dungeons found</p>` : ''}`, [
+    ...found.map(d => ({
       id: `dg-${d.id}`, label: d.name,
       sub: `${d.endgame ? `Level ${d.minLevel} · end game` : `Levels ${d.minLevel}–${d.maxLevel}`}${level < d.minLevel ? ' · locked' : ''}`,
-      onGo: () => dungeonPage(d, () => guide(onBack, level)), kind: 'menu' as const,
+      onGo: () => dungeonPage(d, () => guide(onBack, level, seen), seen), kind: 'menu' as const,
     })),
     { id: 'back', label: 'Back', onGo: onBack, kind: 'alt' },
   ], 'select guide');
@@ -37,10 +38,10 @@ function moves(e: EnemyDef): string {
   return `<ul class="mv">${out.join('')}</ul>`;
 }
 
-/** Enemies in a room, alike ones grouped ("×3"). */
-function enemies(room: RoomDef) {
+/** Enemies in a room you've met, alike ones grouped ("×3"). */
+function enemies(room: RoomDef, seen: Set<string>) {
   const groups: { e: EnemyDef; n: number }[] = [];
-  for (const e of room.enemies) {
+  for (const e of room.enemies.filter(x => seen.has(x.kind))) {
     const key = JSON.stringify({ ...e, every: 0, bolt: e.bolt && { ...e.bolt, first: 0 }, big: e.big && { ...e.big, first: 0 } });
     const g = groups.find(x => JSON.stringify({ ...x.e, every: 0, bolt: x.e.bolt && { ...x.e.bolt, first: 0 }, big: x.e.big && { ...x.e.big, first: 0 } }) === key);
     if (g) g.n++; else groups.push({ e, n: 1 });
@@ -77,13 +78,14 @@ function drops(d: DungeonDef, room: RoomDef): string {
   return `<div class="gdrop"><b>Drops</b> one item a kill</div>${rows.join('')}`;
 }
 
-/** One dungeon: each room with its enemies and drops. */
-function dungeonPage(d: DungeonDef, onBack: () => void) {
-  const rooms = d.rooms.map(r0 => {
+/** One dungeon: each room you've reached, with the enemies you've met and their drops. */
+function dungeonPage(d: DungeonDef, onBack: () => void, seen: Set<string>) {
+  const reached = d.rooms.filter(r => r.enemies.some(e => seen.has(e.kind)));
+  const rooms = reached.map(r0 => {
     const r = scaleRoom(r0, power(d.level));
     const aoe = r.aoe ? `<ul class="mv"><li><b>${esc(r.aoe.name)}</b> ${rng(r.aoe.damage)} to everyone, every ${r.aoe.every}s</li></ul>` : '';
-    return `<section class="groom${r.boss ? ' boss' : ''}"><h3>${esc(r.name)}</h3>${aoe}${enemies(r)}${drops(d, r0)}</section>`;
-  }).join('');
+    return `<section class="groom${r.boss ? ' boss' : ''}"><h3>${esc(r.name)}</h3>${aoe}${enemies(r, seen)}${drops(d, r0)}</section>`;
+  }).join('') + (reached.length < d.rooms.length ? `<p class="gsub gmore">${d.rooms.length - reached.length} more ${d.rooms.length - reached.length === 1 ? 'room' : 'rooms'} to find</p>` : '');
   menu(`<h2 class="gh">${iconSvg(DUNGEON_ICON[d.id] ?? 'swords')}${esc(d.name)}</h2>
     <p class="gsub">${d.endgame ? `Level ${d.minLevel} · end game` : `Levels ${d.minLevel}–${d.maxLevel}`} · numbers at level ${d.level}</p>
     <p class="gblurb">${esc(d.blurb)}</p>${rooms}`, [{ id: 'back', label: 'Back', onGo: onBack, kind: 'alt' }], 'guidepage');
