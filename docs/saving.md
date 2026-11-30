@@ -10,6 +10,7 @@ repo, so progress survives a cleared browser and moves between devices.
 | The run in progress (so a phone unloading the game doesn't lose it) | `healer-run` | `src/data/runSave.ts` |
 | Save counter and time of the last local save | `healer-save-rev`, `healer-saved-at` | `src/data/cloud.ts` |
 | GitHub token (this device only, never uploaded) | `healer-github-token` | `src/data/github.ts` |
+| TEST: 3D view on or off (this device only) | `healer-3d` | `src/ui/prefs.ts` |
 
 ## GitHub
 

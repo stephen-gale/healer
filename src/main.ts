@@ -26,6 +26,7 @@ import { emptyTally, foldRoom, foldRun, tallyEvents } from './data/tracking';
 import { applyBundle, isNewer, markSaved, onSync, pullBundle } from './data/cloud';
 import { getToken } from './data/github';
 import { openSettings } from './ui/settings';
+import { use3d } from './ui/prefs';
 import { levelFromXp } from './data/levels';
 import { clearRunSave, loadRunSave, saveRun } from './data/runSave';
 import type { CombatState, GameEvent } from './engine/types';
@@ -38,6 +39,8 @@ import { H, W, drawScene, fxFromEvents, newFx } from './ui/scene';
 const canvas = document.querySelector<HTMLCanvasElement>('#cv')!;
 canvas.width = W; canvas.height = H;
 const cx = canvas.getContext('2d')!;
+/** TEST: the 3D view, loaded the first time it's needed. */
+let view: import('./ui/scene3d').View3d | null = null, viewLoading = false;
 
 /** A spell tapped while still busy, cast as soon as you're free (as in WoW, so a slightly early tap isn't lost). */
 let queued: { slot: Slot; target: number } | null = null;
@@ -155,6 +158,7 @@ function castOn(slot: Slot) {
 function handle(events: GameEvent[]) {
   if (!combat) return;
   fxFromEvents(fx, combat, events);
+  view?.events(combat, events);
   tallyEvents(tally, events, combat);
   for (const e of events) {
     switch (e.type) {
@@ -401,7 +405,15 @@ function loop(ts: number) {
       }
     }
   }
-  drawScene(cx, combat, fx, paused ? 0 : dt, ts / 1000, combat ? runDungeon(run).theme : dungeonForLevel(levelFromXp(profile.xp).level).theme);
+  // TEST: the 3D view (Settings) draws Room 1 of Gorvak's Den instead of the pixel scene.
+  if (combat && use3d() && combat.room.id === 'warren') {
+    if (!view && !viewLoading) { viewLoading = true; void import('./ui/scene3d').then(m => { view = m.view3d(canvas); }); }
+    if (view) view.draw(cx, combat, fx, paused ? 0 : dt, ts / 1000, runDungeon(run).theme, profile.equipped);
+    else drawScene(cx, combat, fx, paused ? 0 : dt, ts / 1000, runDungeon(run).theme);
+  } else {
+    view?.hide();
+    drawScene(cx, combat, fx, paused ? 0 : dt, ts / 1000, combat ? runDungeon(run).theme : dungeonForLevel(levelFromXp(profile.xp).level).theme);
+  }
   if (combat) {
     // A warning beats the room's tip, which shows for the first few seconds of each room.
     const warning = now() < warnUntil;

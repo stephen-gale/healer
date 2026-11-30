@@ -1,4 +1,5 @@
 // Settings: link a GitHub token so progress is saved to the repo (and can be loaded on another device).
+import { set3d, use3d } from './prefs';
 import { addTopBack } from './hud';
 import { iconSvg } from './icons';
 import { REPO, checkToken, getToken, setToken } from '../data/github';
@@ -37,11 +38,15 @@ export function openSettings(onDone: () => void, build = '') {
         <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub token">
         <div class="btns"><button class="btn main" id="link">Link token</button></div>`}
       <p class="status" role="status">${esc(status)}</p>
+      <hr class="srule">
+      <h3 class="shead">Test</h3>
+      <div class="btns charbtns"><button class="btn alt" id="t3d">3D view (Den, Room 1): ${use3d() ? 'On' : 'Off'}</button></div>
       <div class="btns"><button class="btn alt withico" id="done">${iconSvg('tick')}<span class="lbl">Done</span></button></div>
       ${build ? `<span id="built">${esc(build)}</span>` : ''}</div>`;
     ov.hidden = false;
     addTopBack('#done');
     const on = (id: string, fn: () => void) => ov.querySelector(`#${id}`)?.addEventListener('click', fn);
+    on('t3d', () => { set3d(!use3d()); render(); });
     on('done', () => { ov.hidden = true; onDone(); });
     on('link', async () => {
       const value = ov.querySelector<HTMLInputElement>('#token')!.value.trim();

@@ -468,3 +468,6 @@ header h1{white-space:nowrap}
 /* Item actions: Bank / Take out / Take off are solid like Equip and Disenchant, not the faint outline style. */
 .bactions .btn.alt,.btn.alt.small#iunequip{display:inline-block;margin:0;background:#4a3f66;color:#fff;border:0;box-shadow:0 3px 0 #2a2340;font-size:14px;padding:6px 12px}
 .bactions .btn.alt:active,.btn.alt.small#iunequip:active{transform:translateY(2px);box-shadow:0 1px 0 #2a2340}
+/* TEST: the 3D view's canvas sits under the pixel canvas, which then only draws floating text. */
+.gl3d{position:absolute;top:0;left:0;width:100%;aspect-ratio:240/150;display:block}
+#cv{position:relative}

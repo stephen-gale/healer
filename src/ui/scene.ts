@@ -7,10 +7,10 @@ import { RARITY } from '../data/items';
 export const W = 240, H = 150;
 
 /** Where each party member stands (feet), by party index. */
-const PARTY_POS: [number, number][] = [[122, 112], [104, 96], [78, 124], [72, 94], [40, 110]];
+export const PARTY_POS: [number, number][] = [[122, 112], [104, 96], [78, 124], [72, 94], [40, 110]];
 const ENEMY_POS: [number, number][] = [[168, 112], [192, 96], [200, 124], [218, 108]];
 const BOSS_POS: [number, number] = [186, 116];
-const enemyPos = (s: CombatState, i: number) => (s.room.boss ? BOSS_POS : ENEMY_POS[i % ENEMY_POS.length]);
+export const enemyPos = (s: CombatState, i: number) => (s.room.boss ? BOSS_POS : ENEMY_POS[i % ENEMY_POS.length]);
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; col: string }
 interface FloatText { x: number; y: number; text: string; life: number; col?: string }
