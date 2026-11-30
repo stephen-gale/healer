@@ -31,7 +31,7 @@ export function openEnchanting(get: () => Profile, set: (p: Profile) => void, on
         <small>Disenchant or enchant to level up${nxt ? ` · new at ${nxt.level}` : ''}</small></div>
       <div class="ereag">${have.length ? have.map(id => `<span title="${REAGENTS[id].name}">${reagentIcon(id)}<b>${p.reagents[id]}</b></span>`).join('') : '<small>No reagents yet: disenchant items from your bag.</small>'}</div>
       <div class="elist">${rows}</div>
-      ${nxt ? `<div class="enext"><small>At level ${nxt.level}</small>${nxt.enchants.map(e => `<div>${esc(e.name)} · +${e.points} ${ATTR_INFO[e.attr].short}</div>`).join('')}</div>` : ''}
+      ${nxt ? `<div class="enext"><small>At Enchanting ${nxt.level}</small>${nxt.enchants.map(e => `<div>${esc(e.name)} · +${e.points} ${ATTR_INFO[e.attr].short}</div>`).join('')}</div>` : ''}
       <div class="btns"><button class="btn main withico" id="edone">${iconSvg('tick')}<span class="lbl">Done</span></button></div></div>`;
     ov.hidden = false;
     addTopBack('#edone');

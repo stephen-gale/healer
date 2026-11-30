@@ -38,6 +38,8 @@ export interface Lifetime {
   timeInCombat: number;
   /** Your biggest single heal. */
   biggestHeal: number;
+  /** Critical heals. */
+  crits: number;
   /** Casts completed, by "spell:rank" (instant spells count when cast). */
   casts: Counts;
   /** Casts refused, by reason (oom, locked, busy…). */
@@ -63,13 +65,13 @@ export interface Lifetime {
 
 export const HISTORY_SIZE = 100;
 const NUMBERS = ['runsWon', 'runsWiped', 'runsLeft', 'roomsCleared', 'roomsWiped', 'xpEarned', 'healing', 'overhealing', 'absorbed',
-  'manaSpent', 'timeInCombat', 'biggestHeal'] as const;
+  'manaSpent', 'timeInCombat', 'biggestHeal', 'crits'] as const;
 const COUNTS = ['casts', 'refused', 'kills', 'bossKills', 'deaths', 'damageTaken', 'healingReceived', 'wipesAt', 'loot'] as const;
 
 export function emptyLifetime(): Lifetime {
   return {
     runsWon: 0, runsWiped: 0, runsLeft: 0, roomsCleared: 0, roomsWiped: 0, xpEarned: 0, healing: 0, overhealing: 0,
-    absorbed: 0, manaSpent: 0, timeInCombat: 0, biggestHeal: 0,
+    absorbed: 0, manaSpent: 0, timeInCombat: 0, biggestHeal: 0, crits: 0,
     casts: {}, refused: {}, kills: {}, bossKills: {}, deaths: {}, damageTaken: {}, healingReceived: {}, wipesAt: {}, loot: {},
     dungeons: {}, history: [],
   };
@@ -100,9 +102,9 @@ export function parseLifetime(raw: unknown): Lifetime {
 }
 
 /** What happened in one fight so far, from its events. */
-export interface Tally { casts: Counts; refused: Counts; kills: Counts; bossKills: Counts; deaths: Counts; damageTaken: Counts; healingReceived: Counts; loot: Counts; biggestHeal: number }
+export interface Tally { casts: Counts; refused: Counts; kills: Counts; bossKills: Counts; deaths: Counts; damageTaken: Counts; healingReceived: Counts; loot: Counts; biggestHeal: number; crits: number }
 
-export const emptyTally = (): Tally => ({ casts: {}, refused: {}, kills: {}, bossKills: {}, deaths: {}, damageTaken: {}, healingReceived: {}, loot: {}, biggestHeal: 0 });
+export const emptyTally = (): Tally => ({ casts: {}, refused: {}, kills: {}, bossKills: {}, deaths: {}, damageTaken: {}, healingReceived: {}, loot: {}, biggestHeal: 0, crits: 0 });
 
 const add = (c: Counts, k: string, n = 1) => { c[k] = (c[k] ?? 0) + n; };
 
@@ -124,6 +126,7 @@ export function tallyEvents(t: Tally, events: GameEvent[], s: CombatState) {
       case 'heal':
         if (e.amount) add(t.healingReceived, s.party[e.target].def.name, e.amount);
         if (e.source !== 'renew') t.biggestHeal = Math.max(t.biggestHeal, e.amount + e.overheal);
+        if (e.crit) t.crits++;
         break;
     }
   }
@@ -146,6 +149,7 @@ export function foldRoom(lt: Lifetime, t: Tally, s: CombatState, dungeon: string
     manaSpent: lt.manaSpent + s.stats.manaSpent,
     timeInCombat: lt.timeInCombat + s.stats.time,
     biggestHeal: Math.max(lt.biggestHeal, t.biggestHeal),
+    crits: lt.crits + t.crits,
     casts: merge(lt.casts, t.casts), refused: merge(lt.refused, t.refused), kills: merge(lt.kills, t.kills),
     bossKills: merge(lt.bossKills, t.bossKills), deaths: merge(lt.deaths, t.deaths), damageTaken: merge(lt.damageTaken, t.damageTaken),
     healingReceived: merge(lt.healingReceived, t.healingReceived), loot: merge(lt.loot, t.loot),

@@ -6,8 +6,8 @@ import digitsFont from '@fontsource/jersey-10/files/jersey-10-latin-400-normal.w
 // Digits everywhere come from Jersey 10 (Pixelify's 2 and 5 read as S), scaled to sit with Pixelify's letters.
 document.fonts.add(new FontFace('Digits', `url(${digitsFont})`, { unicodeRange: 'U+0030-0039', sizeAdjust: '125%' } as FontFaceDescriptors));
 import './ui/style.css';
-import { availableDungeons, dungeonById, dungeonForLevel, tipFor } from './data/content';
-import type { DungeonDef } from './engine/types';
+import { SPELLS, availableDungeons, dungeonById, dungeonForLevel, tipFor } from './data/content';
+import type { DungeonDef, SpellId } from './engine/types';
 import { addDungeonTime, formatDuration, loadAccount, newSession, saveAccount } from './data/account';
 import { CAST_RECOVERY, STEP, aggroTarget, cast, castTime, concede, step } from './engine/combat';
 import { HEALER, TANK } from './data/content';
@@ -338,13 +338,42 @@ function talents(back: () => void = home) {
 }
 
 function stats() {
-  const rows: [string, string][] = [
-    ['Runs started', String(profile.runsStarted)], ['Bosses defeated', String(profile.bossesDefeated)],
-    ['Time in dungeons', formatDuration(account.timeInDungeons)],
+  const lt = profile.lifetime, n = (x: number) => Math.round(x).toLocaleString('en-GB');
+  const sum = (c: Record<string, number>) => Object.values(c).reduce((t, x) => t + x, 0);
+  const top = (c: Record<string, number>) => Object.entries(c).sort((x, y) => y[1] - x[1])[0];
+  // Casts are kept by "spell:rank": add the ranks up per spell.
+  const bySpell: Record<string, number> = {};
+  for (const [k, v] of Object.entries(lt.casts)) { const sp = k.split(':')[0] as SpellId; if (SPELLS[sp]) bySpell[SPELLS[sp].name] = (bySpell[SPELLS[sp].name] ?? 0) + v; }
+  const fav = top(bySpell), mostHealed = top(lt.healingReceived), fellMost = top(lt.deaths);
+  const wipe = top(lt.wipesAt);
+  const wipeName = wipe ? (() => { const [dg, rm] = wipe[0].split('/'); const d = dungeonById(dg); return d.rooms.find(r => r.id === rm)?.name.replace(/^.* · /, '') ?? rm; })() : '';
+  const healed = lt.healing + lt.overhealing;
+  const groups: [string, [string, string][]][] = [
+    ['Runs', [
+      ['Runs started', n(profile.runsStarted)], ['Runs won', n(lt.runsWon)], ['Wipes', n(lt.runsWiped)],
+      ['Bosses defeated', n(profile.bossesDefeated)], ['Enemies defeated', n(sum(lt.kills))], ['Rooms cleared', n(lt.roomsCleared)],
+      ['Time in dungeons', formatDuration(account.timeInDungeons)], ['Time in combat', formatDuration(lt.timeInCombat)],
+      ...(wipe ? [['Most wipes', `${wipeName} (${wipe[1]})`] as [string, string]] : []),
+    ]],
+    ['Healing', [
+      ['Total healed', n(lt.healing)], ['Biggest heal', n(lt.biggestHeal)], ['Critical heals', n(lt.crits)],
+      ['Overhealing', `${healed ? Math.round((lt.overhealing / healed) * 100) : 0}%`], ['Damage absorbed', n(lt.absorbed)],
+      ['Mana spent', n(lt.manaSpent)], ['Healing per mana', lt.manaSpent ? (lt.healing / lt.manaSpent).toFixed(1) : '0'],
+      ...(fav ? [['Favourite spell', `${fav[0]} (${n(fav[1])})`] as [string, string]] : []),
+    ]],
+    ['Party', [
+      ...(mostHealed ? [['Most healed', mostHealed[0]] as [string, string]] : []),
+      ...(fellMost ? [['Fell most', `${fellMost[0]} (${fellMost[1]})`] as [string, string]] : []),
+      ['Times you fell', n(lt.deaths.You ?? 0)],
+    ]],
+    ['Loot', [
+      ['Items found', n(sum(lt.loot))], ['Blues found', n(lt.loot.rare ?? 0)], ['Epics found', n(lt.loot.epic ?? 0)],
+      ['Legendaries found', n(lt.loot.legendary ?? 0)], ['Disenchanted', n(profile.disenchanted)], ['Enchants applied', n(profile.enchanted)],
+      ['Achievement points', n(achievementPoints(profile))],
+    ]],
   ];
-  menu(`<h2>Stats</h2><div class="stats big">${rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('')}</div>
-`,
-    [{ id: 'back', label: 'Back', onGo: home, kind: 'alt' }]);
+  menu(`<h2>Stats</h2>${groups.map(([g, rows]) => `<h3 class="sthead">${g}</h3><div class="stats big">${rows.map(([k, v]) => `<span>${k}</span><span>${esc(v)}</span>`).join('')}</div>`).join('')}`,
+    [{ id: 'back', label: 'Back', onGo: home, kind: 'alt' }], 'statscard');
 }
 
 let last = 0;

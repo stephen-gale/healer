@@ -445,3 +445,14 @@ header h1{white-space:nowrap}
 /* Settings sections. */
 .srule{border:0;border-top:2px solid var(--edge);margin:18px 0 6px}
 .settings .shead{color:var(--gold);font-size:18px;margin:8px 0 6px}
+
+/* Stats page groups. */
+.card.statscard{max-width:420px;width:100%}
+.sthead{color:var(--gold);font-size:15px;margin:14px 0 4px;text-align:left}
+.statscard .stats{grid-template-columns:1fr auto;margin:0;max-width:none;column-gap:12px;width:100%;box-sizing:border-box}
+.statscard .stats span:nth-child(odd){white-space:nowrap}
+.statscard .stats span:nth-child(even){text-align:right}
+/* Home tiles: a 3 × 3 grid. */
+.tiles{grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{min-height:84px;font-size:13px}
+.tile .icof .ico{width:32px;height:32px}
