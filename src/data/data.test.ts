@@ -43,12 +43,12 @@ describe('lifetime tracking', () => {
   it('folds rooms and runs into totals, per-dungeon records and a capped history', () => {
     const { run, combat, t } = playTallied();
     let lt = foldRoom(emptyLifetime(), t, combat, run.dungeon);
-    expect(lt).toMatchObject({ roomsCleared: 1, roomsWiped: 0, xpEarned: 30, kills: { goblin: 3 } });
+    expect(lt).toMatchObject({ roomsCleared: 1, roomsWiped: 0, xpEarned: combat.stats.xp, kills: { goblin: 3 } });
     const done = leaveRun(finishRoom(run, combat));
     lt = foldRun(lt, done, 0, new Date('2026-11-28T12:00:00Z'));
     expect(lt.runsLeft).toBe(1);
     expect(lt.dungeons.den).toMatchObject({ runs: 1, left: 1, roomsCleared: 1, bestClear: null });
-    expect(lt.history[0]).toMatchObject({ at: '2026-11-28T12:00:00.000Z', dungeon: 'den', outcome: 'left', roomsCleared: 1, xp: 30 });
+    expect(lt.history[0]).toMatchObject({ at: '2026-11-28T12:00:00.000Z', dungeon: 'den', outcome: 'left', roomsCleared: 1, xp: combat.stats.xp });
     for (let i = 0; i < HISTORY_SIZE + 5; i++) lt = foldRun(lt, done, 0);
     expect(lt.history).toHaveLength(HISTORY_SIZE);
   });

@@ -54,6 +54,17 @@ export function disenchant(p: Profile, id: string): { profile: Profile; got: Rea
   return { profile: skillUp({ ...after, disenchanted: p.disenchanted + 1 }), got };
 }
 
+/** Mass disenchant: every grey and white item in the bag (never the bank). */
+export const isJunk = (i: Pick<Item, 'rarity'>) => i.rarity === 'poor' || i.rarity === 'common';
+export function massDisenchant(p: Profile): { profile: Profile; got: Reagents; count: number } {
+  let profile = p, got: Reagents = {}, count = 0;
+  for (const item of p.bag.filter(isJunk)) {
+    const r = disenchant(profile, item.id);
+    profile = r.profile; got = addReagents(got, r.got); count++;
+  }
+  return { profile, got, count };
+}
+
 /** Fusing and breaking: 5 of one reagent make 1 of the next quality up (same kind), and 1 breaks into 5 of the one below. */
 export const FUSE = 5;
 const tierOf = (id: ReagentId, step: 1 | -1) =>

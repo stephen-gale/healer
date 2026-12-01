@@ -6,7 +6,7 @@ import { roll } from './rng';
 const CRIT_HEAL = 1.5;
 import { power, scaleMember, scaleRoom } from './scaling';
 import { rankAt, spellRank } from './ranks';
-import { rollDrop } from './loot';
+import { rollDrops } from './loot';
 import type { CombatState, GameEvent, Member, Mods, Result, RoomDef, SpellId } from './types';
 
 /** Fixed simulation timestep, in seconds. */
@@ -293,8 +293,7 @@ export function step(state: CombatState, dt = STEP): Result {
     if (tgt.hp <= 0) {
       tgt.hp = 0; tgt.dead = true; s.stats.xp += tgt.def.xp;
       ev.push({ type: 'enemyDied', enemy: targetIdx, xp: tgt.def.xp });
-      const item = rollDrop(s, !!s.room.boss);
-      if (item) { s.loot.push(item); ev.push({ type: 'loot', enemy: targetIdx, item }); }
+      for (const item of rollDrops(s)) { s.loot.push(item); ev.push({ type: 'loot', enemy: targetIdx, item }); }
     }
   }
 

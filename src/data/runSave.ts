@@ -8,7 +8,7 @@ export interface RunSave { v: number; run: RunState; combat: CombatState | null;
 
 const KEY = 'healer-run';
 /** Bump when the shape of RunState or CombatState changes, so old saves are dropped instead of breaking the game. */
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 
 /** Reads a save, returning null for anything missing, old or malformed. */
 export function parseRunSave(raw: string | null): RunSave | null {

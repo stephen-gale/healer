@@ -177,12 +177,14 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
 - (No longer shown on the Character screen.) "Feel" uses a score: healing × (½ + ¼ mana + ¼ regen) × (0.8 + 0.2 haste): under 0.9 hard, under 1.15 medium,
   under 1.6 easy, otherwise very easy. Gear for a lower level counts for less as you level (its points stay, your base
   grows).
-- **Drops** (`src/engine/loot.ts`): every enemy other than a boss has an 8% chance of a grey, white, green or blue (40%,
-  33%, 24%, 3% blue), in a random slot. A boss always drops one item: a piece of its dungeon's **set** (a third of kills, random slot, purple)
-  or a standalone blue (40% of kills) or green (27%). **Vaelith** is the first boss with a named drop, the **legendary** staff **Fallen Star** (20% a
-  kill, before the set roll). No other legendaries or standalone epics drop yet (the next dungeon brings more). **Drop level** = your level, held within the
-  dungeon's bracket (so out-levelled dungeons drop their own level of gear). Drops are rolled by the engine from the
-  fight's seed.
+- **Drops** (`src/engine/loot.ts`, `rollDrops`): every pack enemy has an 8% chance of an item: grey 45%, white 40%,
+  green 14%, blue 1% (a blue is about one pack kill in 1,250), random slot. A **sub-boss** always drops a random blue and
+  a grey or white. A **boss** always drops one piece of its dungeon's **set** (random slot, purple) and a grey or white.
+  **Vaelith** also drops the **legendary** staff **Fallen Star** 20% of kills (on top of the set piece). No other
+  legendaries or standalone epics drop. **Drop level** = your level, held within the dungeon's bracket (so out-levelled
+  dungeons drop their own level of gear). Drops are rolled by the engine from the fight's seed.
+- **Mass disenchant** (Bag tab, shown when you have any): disenchants every grey and white in the bag (never the bank)
+  after a Yes/No check, with one toast totalling the reagents. Each item counts as a disenchant for skill and records.
 - The drop's name floats under the enemy in its rarity colour; room and run screens list the loot.
 - The Character screen shows each attribute's total, what it gives you as a real number (regen per second, max mana,
   healing and cast time as what gear adds against wearing nothing, crit chance), and the points from gear.
@@ -273,8 +275,10 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
 
 ## XP
 
-- Every kill gives XP, more in higher dungeons: from 10 per mob and 100 for the boss in Gorvak's Den up to 40 and 400
-  in Frostspire Keep.
+- Every kill gives XP. `RUN_XP` in `src/data/content.ts` sets what one full clear of each dungeon is worth, and each
+  kill's XP is scaled so the dungeon adds up to it: about **four full clears** take you from a dungeon's level to the
+  next dungeon's (a test checks within 8%). Den 170, Crypt 380, Forge 660, Thornwood 720, Frostspire 1,700,
+  Saltmire 2,440, Stormreach 2,570, Sanctum 2,600.
 - XP is kept whether the run is won or wiped. It's banked as each room ends (`src/data/profile.ts`, saved in this
   browser under `healer-profile` with the Stats counts), so closing the game mid-run loses only the room in
   progress.
@@ -282,14 +286,19 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
 
 ## Dungeons
 
-Each run is one dungeon: three rooms of mob packs, then the boss. Brackets overlap, so most levels have a choice.
+Each run is one dungeon of **eight rooms**: packs 1–3, a **sub-boss**, packs 4–6, then the boss. Brackets overlap, so
+most levels have a choice.
+
+- **Sub-bosses** (`sub(...)` and `subRoom(...)` in `src/data/content.ts`) are about three quarters of the boss: 75% of its
+  health, 85% of its hits, big hit and bolt, a room-wide attack every 9 s, no affliction, and 60% of its XP. A sub-boss
+  isn't the dungeon's boss: beating it doesn't clear the dungeon or count as a boss kill.
 
 **Mana through the packs** (`src/engine/run.ts`): as in WoW, where a healer conserves on packs so the group isn't
 waiting while they drink, your mana and cooldowns carry from one mob room to the next with no regen between them
-(you still regen during fights). Everyone's health is topped up between rooms. The boss starts with full mana and
-every cooldown ready. The Room cleared screen shows the mana you carry in. Packs hit lighter than bosses so a careful
+(you still regen during fights). Everyone's health is topped up between rooms. The sub-boss, the pack after it and the
+boss start with full mana and every cooldown ready, so packs 1–3 and 4–6 are two stretches on one pool each. The Room cleared screen shows the mana you carry in. Packs hit lighter than bosses so a careful
 healer's mana lasts: `PACK_DAMAGE` in `src/data/content.ts` scales the packs of the Ashen Forge (0.8), Saltmire Grotto
-(0.8), Stormreach Aerie (0.7) and Starfall Sanctum (0.75). The balance tests play the three packs back to back with
+(0.8), Stormreach Aerie (0.7) and Starfall Sanctum (0.75). The balance tests play each three-pack stretch back to back with
 the bot healing sparingly (later, and not topping everyone off); without healing a pack costs at least two of the
 party, and a boss is a wipe.
 
@@ -306,7 +315,9 @@ party, and a boss is a wipe.
 - Home only shows **Talents** from level 10 and **Enchanting** once you've disenchanted something. All content is in
 `src/data/content.ts`.
 
-| Dungeon | Levels | Scaled to | Room 1 | Room 2 | Boss | Full clear |
+The table shows the original rooms; each dungeon's extra packs and sub-boss are listed after it.
+
+| Dungeon | Levels | Scaled to | Room 1 | Room 2 | Boss | Full clear (before RUN_XP) |
 |---|---|---|---|---|---|---|
 | Gorvak's Den (goblin caves) | 1–6 | 1 | 3 Goblins | 3 Sporelings + Spore Burst | **Gorvak**: Crushing Blow, Shadow Bolt | 160 XP |
 | The Sunken Crypt (undead) | 4–10 | 5 | 3 Skeletons | 3 Ghouls + Grave Chill | **Lady Morvane**: Soul Rend, frequent Death Bolts | 240 XP |
@@ -316,6 +327,17 @@ party, and a boss is a wipe.
 | Saltmire Grotto (sea caves) | 19–25 | 21 | 3 Reef Crabs | 3 Tidecallers: Brine Bolt, Drowning Curse (magic) + Tidal Surge | **Mother Brinescale**: Crushing Claw, Brine Bolt, Rotting Bite (disease), Riptide | 800 XP |
 | Stormreach Aerie (storm cliffs) | 23–30 | 26 | 4 Storm Harpies, Festering Talons (disease) | 3 Stormlings: Shock + Chain Lightning | **Kaldris Stormcaller**: Thunderclap, Shock, Static Charge (magic), Tempest | 1084 XP |
 | Starfall Sanctum (fallen star), **end game** | 30 | 30 | 3 Star Sentinels | 3 Void Acolytes: Void Bolt, Unmaking (magic) + Starfall | **Vaelith the Fallen**: Collapsing Star (600, 2.5 s wind-up), Void Lance, Starburn (magic), Starfall. Drops Fallen Star (legendary staff) or Starward Regalia (its set) | 1350 XP |
+
+| Dungeon | Extra packs (rooms 3–5) | Sub-boss |
+|---|---|---|
+| Gorvak's Den | Slinger Ledge (Rock Throw), Bat Roost (4 bats), Goblin Barracks | **The Fungal King** (Fungal Slam, Spore Cloud) |
+| The Sunken Crypt | Drowned Chapel, Bone Barracks (skeleton warriors), Sunken Stair | **Ossin** |
+| The Ashen Forge | Cinder Roost (gargoyles), Slag Trench (slimes + Magma Splash), Foundry | **Scorchwing** |
+| Thornwood Hollow | Webbed Hollow (spiders, Venom disease), Adder Pit, Overgrown Path | **Gnarlfang** (Savage Maul, Bark Shard, Thorn Volley) |
+| Frostspire Keep | Raider Camp, Wraith Crypts (Chill Touch + Biting Wind), Armoury | **Huskarl Brann** (Cleave, Frost Shout) |
+| Saltmire Grotto | Wreck, Urchin Bed, Smugglers' Cove | **The Bloated One** (Belly Flop, Bile, Tidal Surge) |
+| Stormreach Aerie | Archer Ridge (Lightning Arrows), Wasp Hive, Storm Gate | **Voltwing** |
+| Starfall Sanctum | Paladin Watch, Shadowed Cloister (stalkers + Starfall), Reliquary | **Nyx** |
 
 Starfall Sanctum is only in Dungeon select (Start run never picks it). Vaelith needs excellent gear: in the bot tests
 greens win about 1 in 4, blues about half the time, the full Starward set with Fallen Star (legendary) nearly always.
@@ -351,13 +373,12 @@ Like levelling in WoW (`src/engine/scaling.ts`): power at a level = 1 + 0.1 × (
 | 15 | 960 | 6,680 | ~56 |
 | 20 | 1,470 | 12,960 | ~108 |
 
-The "runs" column assumes ~120 XP a run; higher dungeons give much more (see Dungeons), so in practice level 20 is about
-30 full clears.
+The "runs" column assumes ~120 XP a run; in practice each dungeon takes about four full clears to reach the next (see XP).
 
 ## Balance checks
 
 `src/engine/combat.test.ts` plays each room of each dungeon 30 times with a simple healer bot (`src/engine/bot.ts`). The bot must clear
 each room at least 24 times, and a party with no healing must wipe. If a change breaks either, the room is too hard or
-too easy. Every room of every dungeon is tested at the dungeon's own level. Last measured (40 seeds, 28 Nov 2026): the bot cleared
+too easy. Every room of every dungeon is tested at the dungeon's own level. Last measured (1 Dec 2026, eight-room dungeons): every pack, sub-boss and boss clears at least 26/30 for the bot, each three-pack stretch at least 26/30, and no-heal parties lose two or more in every pack. Earlier (40 seeds, 28 Nov 2026): the bot cleared
 every room every time; Queen Hrimvale is the tightest (about one party death in two fights, ~80 mana left); with no
 healing every room is a wipe.

@@ -1,7 +1,8 @@
+import { TOTAL_FOR } from '../data/levels';
 import { describe, expect, it } from 'vitest';
 import { fullSet, fullSetOf, gearMods } from '../data/items';
 import type { Mods } from './types';
-import { DUNGEONS, HEALER, ROOMS, SPELLS, TANK, availableDungeons, dungeonForLevel, spellsForLevel, spellsLearned, tipFor } from '../data/content';
+import { DUNGEONS, HEALER, RUN_XP, ROOMS, SPELLS, TANK, availableDungeons, dungeonForLevel, spellsForLevel, spellsLearned, tipFor } from '../data/content';
 import { autoPlay } from './bot';
 import { FOCUS_DELAY, MAX_MANA, NO_ARMOUR, REGEN_FAST, REGEN_SLOW, STEP, aggroTarget, cast, concede, createCombat, step } from './combat';
 import { SAVE_VERSION, parseRunSave } from '../data/runSave';
@@ -145,11 +146,11 @@ describe('threat, dispelling and the group heal', () => {
 
 describe('mana carries through the packs', () => {
   for (const d of DUNGEONS) {
-    it(`${d.name}: the bot gets through all three mob rooms on one pool of mana most of the time`, { timeout: 30000 }, () => {
+    for (const start of [0, 4]) it(`${d.name}: the bot gets through packs ${start + 1}–${start + 3} on one pool of mana most of the time`, { timeout: 30000 }, () => {
       let cleared = 0;
       for (let seed = 1; seed <= 30; seed++) {
-        let run = newRun(seed * 7919, d, d.level), ok = true;
-        for (let k = 0; k < 3 && ok; k++) {
+        let run = { ...newRun(seed * 7919, d, d.level), room: start }, ok = true;
+        for (let k = start; k < start + 3 && ok; k++) {
           const r = autoPlay(enterRoom(run).combat);
           ok = r.state.outcome === 'clear';
           run = finishRoom(run, r.state);
@@ -173,6 +174,13 @@ describe('mana carries through the packs', () => {
     expect(boss.room.boss).toBe(true);
     expect(boss.mana).toBe(boss.maxMana);
     expect(boss.cooldowns).toEqual({});
+    expect(boss.room.sub).toBe(true);
+    // The pack after the sub boss starts fresh too.
+    run = finishRoom(run, { ...boss, outcome: 'clear', mana: 1, cooldowns: { fade: 9 } });
+    const after = enterRoom(run).combat;
+    expect(after.room.boss).toBeFalsy();
+    expect(after.mana).toBe(after.maxMana);
+    expect(after.cooldowns).toEqual({});
   });
 });
 
@@ -239,7 +247,7 @@ describe('outcomes', () => {
     expect(r.events.at(-1)).toEqual({ type: 'outcome', outcome: 'clear' });
   });
   it('the boss telegraphs Crushing Blow before it lands', () => {
-    const r = autoPlay(createCombat(ROOMS[3], ALL, 3));
+    const r = autoPlay(createCombat(ROOMS[7], ALL, 3));
     const types = r.events.map(e => e.type);
     const start = types.indexOf('enemyCastStart');
     expect(start).toBeGreaterThan(-1);
@@ -292,7 +300,7 @@ describe('dungeons and levels', () => {
       const text = always.reduce((t, n) => t.split(n).join(''), r.tip.toLowerCase());
       for (const n of names) expect(text, `${r.name}: "${n}" belongs in spellTips`).not.toMatch(new RegExp(`\\b${n}\\b`));
     }
-    const gorvak = DUNGEONS[0].rooms[3];
+    const gorvak = DUNGEONS[0].rooms[7];
     expect(tipFor(gorvak, ['lesserHeal'])).not.toMatch(/ward/i);
     expect(tipFor(gorvak, ['lesserHeal', 'shield'])).toMatch(/ward him/i);
   });
@@ -302,7 +310,11 @@ describe('dungeons and levels', () => {
     expect(DUNGEONS.at(-1)!.maxLevel).toBe(30);
   });
   it('every dungeon has three mob rooms then a boss, and its own enemies', () => {
-    for (const d of DUNGEONS) expect(d.rooms.map(r => !!r.boss)).toEqual([false, false, false, true]);
+    for (const d of DUNGEONS) {
+      expect(d.rooms.map(r => !!r.boss)).toEqual([false, false, false, true, false, false, false, true]);
+      expect(d.rooms.map(r => !!r.sub)).toEqual([false, false, false, true, false, false, false, false]);
+      expect(d.rooms[3].enemies[0].hp).toBe(Math.round(d.rooms[7].enemies[0].hp * 0.75));
+    }
     const perDungeon = DUNGEONS.map(d => new Set(d.rooms.flatMap(r => r.enemies.map(e => e.kind))));
     perDungeon.forEach((a, x) => perDungeon.forEach((b, y) => { if (x !== y) expect([...a].some(k => b.has(k))).toBe(false); }));
   });
@@ -368,7 +380,7 @@ describe('dungeons and levels', () => {
     expect(s.mana - before).toBeCloseTo(REGEN_FAST * 2, 0);
   });
   it('a level 20 in a level 1 dungeon: healing is easy, but fights take just as long', () => {
-    const boss = DUNGEONS[0].rooms[3];
+    const boss = DUNGEONS[0].rooms[7];
     const low = autoPlay(createCombat(boss, ALL, 4, { party: 1, room: 1 })).state;
     const high = autoPlay(createCombat(boss, ALL, 4, { party: 20, room: 1 })).state;
     expect(high.outcome).toBe('clear');
@@ -377,7 +389,7 @@ describe('dungeons and levels', () => {
     expect(high.party[TANK].def.maxHp).toBe(1000);
   });
   it('out-levelling a dungeon makes it easier', () => {
-    const d = DUNGEONS[1], boss = d.rooms[3];
+    const d = DUNGEONS[1], boss = d.rooms[7];
     const spent = (party: number) => { const s = autoPlay(createCombat(boss, ALL, 3, { party, room: d.level })).state; return s.stats.manaSpent / s.maxMana; };
     expect(spent(d.level + 4)).toBeLessThan(spent(d.level));
   });
@@ -387,7 +399,7 @@ describe('dungeons and levels', () => {
     expect(combat.room.id).toBe('slag');
     expect(combat.level).toBe(10);
     expect(combat.maxMana).toBe(1900);
-    expect(maxRunXp(DUNGEONS[2])).toBe(3 * 25 + 2 * 35 + (35 + 2 * 25) + 250);
+    expect(maxRunXp(DUNGEONS[2])).toBeCloseTo(RUN_XP.forge, -1);
   });
 });
 
@@ -423,8 +435,11 @@ describe('run', () => {
     expect(r.known).toContain('shield');
     expect(enterRoom(r).combat.level).toBe(6);
   });
-  it('a full clear is worth 190 XP: 10 per mob, 100 for the boss', () => {
-    expect(maxRunXp()).toBe(190);
+  it('about four full clears of a dungeon take you from its level to the next dungeon\'s', () => {
+    for (let k = 0; k < DUNGEONS.length - 1; k++) {
+      const gap = TOTAL_FOR[DUNGEONS[k + 1].level] - TOTAL_FOR[DUNGEONS[k].level];
+      expect(Math.abs(maxRunXp(DUNGEONS[k]) * 4 / gap - 1)).toBeLessThan(0.08);
+    }
   });
   it('a wipe ends the run and keeps the XP from kills so far', () => {
     const r = play(newRun(9), false);
@@ -439,13 +454,14 @@ describe('run', () => {
     expect(r.ended).toBeNull();
     const left = leaveRun(r);
     expect(left.ended).toBe('left');
-    expect(left.totals.xp).toBe(30);
+    expect(left.totals.xp).toBe(r.totals.xp);
+    expect(left.totals.xp).toBe(DUNGEONS[0].rooms[0].enemies.reduce((a, e) => a + e.xp, 0));
     expect(leaveRun({ ...r, ended: 'wiped' }).ended).toBe('wiped');
   });
   it('XP comes from each kill', () => {
     const r = autoPlay(createCombat(ROOMS[0], ALL, 4));
-    expect(r.events.filter(e => e.type === 'enemyDied').map(e => (e as { xp: number }).xp)).toEqual([10, 10, 10]);
-    expect(r.state.stats.xp).toBe(30);
+    expect(r.events.filter(e => e.type === 'enemyDied').map(e => (e as { xp: number }).xp)).toEqual(ROOMS[0].enemies.map(e => e.xp));
+    expect(r.state.stats.xp).toBe(ROOMS[0].enemies.reduce((a, e) => a + e.xp, 0));
   });
 });
 
@@ -498,7 +514,7 @@ describe('pause and saving', () => {
     s = step(s).state;
     const r = concede(s);
     expect(r.events).toEqual([{ type: 'outcome', outcome: 'wipe' }]);
-    expect(finishRoom(newRun(1), r.state)).toMatchObject({ ended: 'wiped', totals: { xp: 10 } });
+    expect(finishRoom(newRun(1), r.state)).toMatchObject({ ended: 'wiped', totals: { xp: ROOMS[0].enemies[0].xp } });
   });
   it('a saved fight round-trips through JSON and carries on identically', () => {
     const { run: r, combat } = enterRoom(newRun(5));

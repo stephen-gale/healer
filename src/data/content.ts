@@ -114,6 +114,26 @@ const stormling = mob({ kind: 'stormling', name: 'Stormling', hp: 850, xp: 62, h
 const sentinel = mob({ kind: 'sentinel', name: 'Star Sentinel', hp: 1100, xp: 75, hit: [100, 135] });
 const acolyte = mob({ kind: 'acolyte', name: 'Void Acolyte', hp: 800, xp: 75, hit: [70, 90] });
 
+// Added with the longer runs: two more kinds per dungeon.
+const slinger = mob({ kind: 'slinger', name: 'Goblin Slinger', hp: 700, xp: 10, hit: [75, 100] });
+const bat = mob({ kind: 'bat', name: 'Cave Bat', hp: 450, xp: 6, hit: [55, 75] });
+const skelwarrior = mob({ kind: 'skelwarrior', name: 'Skeleton Warrior', hp: 1100, xp: 15, hit: [95, 125] });
+const drowned = mob({ kind: 'drowned', name: 'Drowned Maiden', hp: 750, xp: 15, hit: [60, 80] });
+const slime = mob({ kind: 'slime', name: 'Magma Slime', hp: 900, xp: 25, hit: [70, 95] });
+const gargoyle = mob({ kind: 'gargoyle', name: 'Cinder Gargoyle', hp: 800, xp: 25, hit: [80, 105] });
+const spider = mob({ kind: 'spider', name: 'Bramble Spider', hp: 700, xp: 25, hit: [60, 80] });
+const adder = mob({ kind: 'adder', name: 'Thorn Adder', hp: 520, xp: 20, hit: [45, 65] });
+const raider = mob({ kind: 'raider', name: 'Frost Raider', hp: 950, xp: 40, hit: [80, 105] });
+const wraith = mob({ kind: 'wraith', name: 'Frost Wraith', hp: 750, xp: 40, hit: [65, 85] });
+const corsair = mob({ kind: 'corsair', name: 'Drowned Corsair', hp: 950, xp: 50, hit: [95, 125] });
+const urchin = mob({ kind: 'urchin', name: 'Spiny Urchin', hp: 650, xp: 40, hit: [55, 75] });
+const wasp = mob({ kind: 'wasp', name: 'Thunder Wasp', hp: 520, xp: 50, hit: [65, 90] });
+const archer = mob({ kind: 'archer', name: 'Storm Archer', hp: 700, xp: 62, hit: [80, 105] });
+const paladin = mob({ kind: 'paladin', name: 'Star Paladin', hp: 1100, xp: 75, hit: [100, 135] });
+const stalker = mob({ kind: 'stalker', name: 'Void Stalker', hp: 800, xp: 75, hit: [75, 100] });
+/** A thrown or cast attack at the party, every 7 s (6 s for the later dungeons). */
+const throwAt = (name: string, damage: [number, number], first: number, every = 7) => ({ name, every, damage, first, travel: 0.4 });
+
 const TIP_ROOM1 = 'Brom is targeted. Heal him when he needs it.';
 
 export const DUNGEONS: DungeonDef[] = [
@@ -374,6 +394,97 @@ DUNGEONS.push({
     },
   ],
 });
+
+// Longer runs: three packs, a sub boss, three more packs, then the boss. Each dungeon's first two rooms stay first and
+// its third becomes the last pack; EXTRA adds the new packs and the sub boss. A sub boss is about three quarters of the
+// boss: three quarters of its health, a little softer hits, and one of its moves (renamed) plus a room-wide attack.
+const SUB_HP = 0.75, SUB_HIT = 0.85;
+const softer = (r: readonly [number, number]): [number, number] => [Math.round(r[0] * SUB_HIT), Math.round(r[1] * SUB_HIT)];
+function sub(b: EnemyDef, kind: EnemyDef['kind'], name: string, big: string, bolt: string | null): EnemyDef {
+  return {
+    kind, name, hp: Math.round(b.hp * SUB_HP), xp: Math.round(b.xp * 0.6), hit: softer(b.hit), every: b.every,
+    ...(b.big ? { big: { ...b.big, name: big, damage: Math.round(b.big.damage * SUB_HIT) } } : {}),
+    ...(b.bolt && bolt ? { bolt: { ...b.bolt, name: bolt, damage: softer(b.bolt.damage) } } : {}),
+  };
+}
+const subRoom = (id: string, b: EnemyDef, kind: EnemyDef['kind'], name: string, big: string, bolt: string | null, aoe: string, tip: string, aoeDamage: [number, number] = [45, 65]): RoomDef => ({
+  id, name: `Sub-boss · ${name}`, boss: true, sub: true, tip, spellTips: { shield: 'Ward Brom before it lands.' },
+  aoe: { name: aoe, every: 9, damage: aoeDamage, first: 6, warnAt: 2 },
+  enemies: [sub(b, kind, name, big, bolt)],
+});
+type Extra = { p3: RoomDef; sub: RoomDef; p4: RoomDef; p5: RoomDef };
+const EXTRA: Record<string, (boss: EnemyDef) => Extra> = {
+  den: b => ({
+    p3: { id: 'ledge', name: 'Slinger Ledge', tip: 'Slingers throw rocks at the party.', enemies: [goblin(2), slinger(2.2, { bolt: throwAt('Rock Throw', [70, 95], 3) }), slinger(2.1, { bolt: throwAt('Rock Throw', [70, 95], 6) })] },
+    sub: subRoom('fungalking', b, 'fungalking', 'The Fungal King', 'Fungal Slam', null, 'Spore Cloud', 'Fungal Slam hits Brom hard. Spore Cloud hits everyone.'),
+    p4: { id: 'roost', name: 'Bat Roost', tip: 'Four bats, fast bites.', enemies: [bat(1.4), bat(1.5), bat(1.3), bat(1.45)] },
+    p5: { id: 'barracks', name: 'Goblin Barracks', tip: 'Two goblins and a Slinger.', enemies: [goblin(2.1), goblin(2.3), slinger(2.2, { bolt: throwAt('Rock Throw', [70, 95], 4) })] },
+  }),
+  crypt: b => ({
+    p3: { id: 'chapel', name: 'Drowned Chapel', tip: 'Drowned Maidens throw tomb water at the party.', enemies: [skeleton(2), drowned(2.1, { bolt: throwAt('Tomb Water', [90, 120], 3) }), drowned(2, { bolt: throwAt('Tomb Water', [90, 120], 6) })] },
+    sub: subRoom('ossin', b, 'ossin', 'Grave Warden Ossin', 'Bone Crush', 'Grave Bolt', 'Grave Chill', 'Bone Crush hits Brom hard. Grave Chill hits everyone.'),
+    p4: { id: 'barrows', name: 'Bone Barracks', tip: 'Skeleton Warriors hit hard.', enemies: [skelwarrior(2.4), skelwarrior(2.5), skelwarrior(2.3)] },
+    p5: { id: 'stair', name: 'Sunken Stair', tip: 'Warriors and a Drowned Maiden.', enemies: [skelwarrior(2.4), skelwarrior(2.5), drowned(2, { bolt: throwAt('Tomb Water', [90, 120], 4) })] },
+  }),
+  forge: b => ({
+    p3: { id: 'roost', name: 'Cinder Roost', tip: 'Gargoyles spit cinders at the party.', enemies: [golem(3), gargoyle(1.9, { bolt: throwAt('Cinder', [100, 130], 3) }), gargoyle(2, { bolt: throwAt('Cinder', [100, 130], 6) })] },
+    sub: subRoom('scorchwing', b, 'scorchwing', 'Scorchwing', 'Flame Breath', null, 'Ember Rain', 'Flame Breath hits Brom hard. Ember Rain hits everyone.'),
+    p4: { id: 'trench', name: 'Slag Trench', tip: 'Magma Splash hits everyone.', aoe: { name: 'Magma Splash', every: 9, damage: [45, 65], first: 6, warnAt: 2 }, enemies: [slime(2.1), slime(2.2), slime(2)] },
+    p5: { id: 'foundry', name: 'Foundry', tip: 'Slimes and an imp throwing Firebolts.', enemies: [slime(2.1), slime(2.2), imp(2, { bolt: throwAt('Firebolt', [110, 140], 4) })] },
+  }),
+  thornwood: b => ({
+    p3: {
+      id: 'webs', name: 'Webbed Hollow', tip: 'Spiders bite fast. One spreads Venom, a disease.', spellTips: { dispel: 'Unravel removes it.' },
+      enemies: [spider(1.6), spider(1.7), spider(1.5, { afflict: { name: 'Venom', kind: 'disease', every: 9, first: 5, perTick: 14, seconds: 12 } })],
+    },
+    sub: subRoom('gnarlfang', b, 'gnarlfang', 'Gnarlfang', 'Savage Maul', 'Bark Shard', 'Thorn Volley', 'Savage Maul hits Brom hard. Thorn Volley hits everyone.'),
+    p4: { id: 'pit', name: 'Adder Pit', tip: 'Four adders, fast bites.', enemies: [adder(1.4), adder(1.5), adder(1.3), adder(1.45)] },
+    p5: { id: 'path', name: 'Overgrown Path', tip: 'A wolf, adders and a spider.', enemies: [wolf(1.4), adder(1.5), adder(1.4), spider(1.6)] },
+  }),
+  frostspire: b => ({
+    p3: { id: 'camp', name: 'Raider Camp', tip: 'Frost Raiders hit hard.', enemies: [raider(2.3), raider(2.4), raider(2.5)] },
+    sub: subRoom('brann', b, 'brann', 'Huskarl Brann', 'Cleave', null, 'Frost Shout', 'Cleave hits Brom hard. Frost Shout hits everyone.'),
+    p4: {
+      id: 'crypts', name: 'Wraith Crypts', tip: 'Wraiths throw Chill Touch at the party.', aoe: { name: 'Biting Wind', every: 9, damage: [45, 62], first: 6, warnAt: 2 },
+      enemies: [troll(2.1), wraith(2, { bolt: throwAt('Chill Touch', [110, 140], 3, 6) }), wraith(2.1, { bolt: throwAt('Chill Touch', [110, 140], 5, 6) })],
+    },
+    p5: { id: 'armoury', name: 'Armoury', tip: 'Raiders and a wraith throwing Chill Touch.', enemies: [raider(2.1), raider(2), wraith(2, { bolt: throwAt('Chill Touch', [110, 140], 4, 6) })] },
+  }),
+  saltmire: b => ({
+    p3: { id: 'wreck', name: 'Wreck', tip: 'Corsairs and a Tidecaller throwing Brine Bolts.', enemies: [corsair(2.1), corsair(2), tidecaller(2, { bolt: throwAt('Brine Bolt', [110, 140], 4, 6) })] },
+    sub: subRoom('bloated', b, 'bloated', 'The Bloated One', 'Belly Flop', 'Bile', 'Tidal Surge', 'Belly Flop hits Brom hard. Tidal Surge hits everyone.'),
+    p4: { id: 'bed', name: 'Urchin Bed', tip: 'Four urchins, fast spines.', enemies: [urchin(1.7), urchin(1.8), urchin(1.6), urchin(1.75)] },
+    p5: { id: 'cove', name: "Smugglers' Cove", tip: 'A corsair and urchins.', enemies: [corsair(2.1), urchin(1.7), urchin(1.8), urchin(1.6)] },
+  }),
+  stormreach: b => ({
+    p3: { id: 'ridge', name: 'Archer Ridge', tip: 'Archers shoot Lightning Arrows at the party.', enemies: [harpy(1.4), harpy(1.5), archer(2, { bolt: throwAt('Lightning Arrow', [110, 140], 3, 6) }), archer(2.1, { bolt: throwAt('Lightning Arrow', [110, 140], 5, 6) })] },
+    sub: subRoom('voltwing', b, 'voltwing', 'Voltwing Matriarch', 'Thunder Sting', null, 'Static Storm', 'Thunder Sting hits Brom hard. Static Storm hits everyone.'),
+    p4: { id: 'hive', name: 'Wasp Hive', tip: 'Four wasps, fast stings.', enemies: [wasp(1.3), wasp(1.4), wasp(1.25), wasp(1.35)] },
+    p5: { id: 'gate', name: 'Storm Gate', tip: 'Wasps and an archer.', enemies: [wasp(1.3), wasp(1.4), wasp(1.35), archer(2, { bolt: throwAt('Lightning Arrow', [110, 140], 4, 6) })] },
+  }),
+  sanctum: b => ({
+    p3: { id: 'watch', name: 'Paladin Watch', tip: 'Star Paladins hit Brom hard.', enemies: [sentinel(2.1), paladin(2.2), paladin(2)] },
+    sub: subRoom('nyx', b, 'nyx', 'Herald Nyx', 'Void Strike', 'Void Lance', 'Starfall', 'Void Strike hits Brom hard. Starfall hits everyone.'),
+    p4: { id: 'cloister', name: 'Shadowed Cloister', tip: 'Void Stalkers strike fast. Starfall hits everyone.', aoe: { name: 'Starfall', every: 9, damage: [45, 62], first: 6, warnAt: 2 }, enemies: [stalker(1.7), stalker(1.8), stalker(1.6)] },
+    p5: { id: 'reliquary', name: 'Reliquary', tip: 'A paladin, a stalker and an Acolyte throwing Void Bolts.', enemies: [paladin(2.2), stalker(1.7), acolyte(2, { bolt: throwAt('Void Bolt', [115, 145], 4, 6) })] },
+  }),
+};
+for (const d of DUNGEONS) {
+  const [r1, r2, r3, boss] = d.rooms;
+  const x = EXTRA[d.id](boss.enemies[0]);
+  d.rooms = [r1, r2, x.p3, x.sub, x.p4, x.p5, r3, boss];
+  let n = 0;
+  for (const r of d.rooms) if (!r.boss) r.name = `Room ${++n} · ${r.name.replace(/^Room \d+ · /, '')}`;
+}
+
+// XP: about four full clears of a dungeon take you from its level to the next dungeon's (the end-game one has no
+// next, so it keeps the last ratio). RUN_XP is what one full clear is worth; every kill there is scaled to match.
+export const RUN_XP: Record<string, number> = { den: 170, crypt: 380, forge: 660, thornwood: 720, frostspire: 1700, saltmire: 2440, stormreach: 2570, sanctum: 2600 };
+for (const d of DUNGEONS) {
+  const base = d.rooms.reduce((t, r) => t + r.enemies.reduce((u, e) => u + e.xp, 0), 0);
+  const f = RUN_XP[d.id] / base;
+  for (const r of d.rooms) r.enemies = r.enemies.map(e => ({ ...e, xp: Math.max(1, Math.round(e.xp * f)) }));
+}
 
 // Mob packs hit lighter than the numbers above, so your mana can last all three rooms (it carries over, see
 // src/engine/run.ts). PACK_DAMAGE[dungeon] scales every pack's attacks, bolts, room-wide attacks and effects.

@@ -1,9 +1,9 @@
 // Guide: a mini Wowhead. Every dungeon with its rooms, enemies (health, attacks, abilities, XP) and drops with their
 // chances, all at the dungeon's own level. Numbers come straight from the content and the loot rules, so it stays true.
 import { DUNGEONS } from '../data/content';
-import { SETS, SLOTS, SLOT_INFO, UNIQUES, itemLevel, setForDungeon, uniqueItem } from '../data/items';
+import { SETS, SLOTS, SLOT_INFO, UNIQUES, ilvlFor, itemLevel, setForDungeon, uniqueItem } from '../data/items';
 import { statsLine } from './character';
-import { BLUE_CHANCE, EPIC_CHANCE, MOB_DROP_CHANCE, MOB_ODDS, SET_CHANCE } from '../engine/loot';
+import { EPIC_CHANCE, MOB_DROP_CHANCE, MOB_ODDS } from '../engine/loot';
 import { power, scaleRoom } from '../engine/scaling';
 import type { DungeonDef, EnemyDef, RoomDef } from '../engine/types';
 import { DUNGEON_ICON, enemyPortrait, iconSvg, itemIcon } from './icons';
@@ -56,28 +56,29 @@ function drops(d: DungeonDef, room: RoomDef): string {
     const names = ['Grey', 'White', 'Green', 'Blue'];
     return `<div class="gdrop"><b>Drops</b> ${pct(MOB_DROP_CHANCE)} a kill: ${names.map((n, k) => `<span class="r-${['poor', 'common', 'uncommon', 'rare'][k]}">${n} ${pct(MOB_DROP_CHANCE * MOB_ODDS[k])}</span>`).join(' · ')}</div>`;
   }
-  const epic = room.epic ? EPIC_CHANCE : 0;
-  const set = setForDungeon(d.id);
-  const setP = set ? (1 - epic) * SET_CHANCE : 0;
   const rows: string[] = [];
+  const greyWhite = `<div class="gitem">${itemIcon({ slot: 'feet', rarity: 'common' })}<span><b class="r-common">A grey or white</b><small>Any slot · ilvl ${rng([ilvlFor('poor', lo), ilvlFor('common', hi)])}</small></span><em>100%</em></div>`;
+  if (room.sub) {
+    rows.push(`<div class="gitem">${itemIcon({ slot: 'hands', rarity: 'rare' })}<span><b class="r-rare">A random blue</b><small>Any slot · ilvl ${rng([ilvlFor('rare', lo), ilvlFor('rare', hi)])}</small></span><em>100%</em></div>`, greyWhite);
+    return `<div class="gdrop"><b>Drops</b> a blue and a grey or white</div>${rows.join('')}`;
+  }
   if (room.epic) {
     const u = uniqueItem(room.epic, hi, 'g');
-    rows.push(`<div class="gitem">${itemIcon(u)}<span><b class="r-${u.rarity}">${esc(UNIQUES[room.epic].name)}</b><small>${SLOT_INFO[u.slot].label} · ${statsLine(u)} · ilvl ${itemLevel(u)}</small></span><em>${pct(epic)}</em></div>`);
+    rows.push(`<div class="gitem">${itemIcon(u)}<span><b class="r-${u.rarity}">${esc(UNIQUES[room.epic].name)}</b><small>${SLOT_INFO[u.slot].label} · ${statsLine(u)} · ilvl ${itemLevel(u)}</small></span><em>${pct(EPIC_CHANCE)}</em></div>`);
   }
+  const set = setForDungeon(d.id);
   if (set) {
     const s = SETS[set];
-    rows.push(`<div class="gset"><b class="r-${s.rarity}">${esc(s.name)}</b> <small>${pct(setP)} a kill</small></div>`);
+    rows.push(`<div class="gset"><b class="r-${s.rarity}">${esc(s.name)}</b> <small>a piece every kill</small></div>`);
     for (const sl of SLOTS) {
       const it = { slot: sl, rarity: s.rarity, level: lo, set };
       const ilvl = [itemLevel(it), itemLevel({ ...it, level: hi })];
-      rows.push(`<div class="gitem">${itemIcon(it)}<span><b class="r-${s.rarity}">${esc(s.pieces[sl].name)}</b><small>${SLOT_INFO[sl].label} · ilvl ${rng(ilvl as [number, number])}</small></span><em>${pct(setP / SLOTS.length)}</em></div>`);
+      rows.push(`<div class="gitem">${itemIcon(it)}<span><b class="r-${s.rarity}">${esc(s.pieces[sl].name)}</b><small>${SLOT_INFO[sl].label} · ilvl ${rng(ilvl as [number, number])}</small></span><em>${pct(1 / SLOTS.length)}</em></div>`);
     }
     rows.push(`<div class="gbon">${s.bonuses.map(b => `(${b.pieces}) ${esc(b.text)}`).join('<br>')}</div>`);
   }
-  const rest = 1 - epic - setP;
-  rows.push(`<div class="gitem">${itemIcon({ slot: 'hands', rarity: 'rare' })}<span><b class="r-rare">A random blue</b><small>Any slot · ilvl ${rng([lo + 9, hi + 9])}</small></span><em>${pct(rest * BLUE_CHANCE)}</em></div>`);
-  rows.push(`<div class="gitem">${itemIcon({ slot: 'chest', rarity: 'uncommon' })}<span><b class="r-uncommon">A random green</b><small>Any slot · ilvl ${rng([lo, hi])}</small></span><em>${pct(rest * (1 - BLUE_CHANCE))}</em></div>`);
-  return `<div class="gdrop"><b>Drops</b> one item a kill</div>${rows.join('')}`;
+  rows.push(greyWhite);
+  return `<div class="gdrop"><b>Drops</b> a set piece and a grey or white</div>${rows.join('')}`;
 }
 
 /** One dungeon: each room you've reached, with the enemies you've met and their drops. */

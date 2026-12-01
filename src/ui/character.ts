@@ -13,7 +13,7 @@ let dollIn3d: ((c: HTMLCanvasElement, gear: Equipped) => void) | null = null;
 export const setDoll3d = (f: typeof dollIn3d) => { dollIn3d = f; };
 import { ATTRS, ATTR_INFO, SLOTS, SLOT_INFO, attributes, emptyEquipped, gearAttrs, itemLevel, SETS, SET_IDS, setCounts, type Equipped } from '../data/items';
 import { type Profile, equip, fromBank, toBank, unequip } from '../data/profile';
-import { FUSE, breakDown, breaksInto, disenchant, fuse, fusesInto } from '../data/enchanting';
+import { FUSE, breakDown, breaksInto, disenchant, fuse, fusesInto, isJunk, massDisenchant } from '../data/enchanting';
 import { REAGENTS, REAGENT_IDS, enchantById, type ReagentId } from '../data/enchants';
 import type { Attr, Item, Slot } from '../engine/types';
 
@@ -127,7 +127,8 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
         ${on ? `<div class="bactions"><button class="btn main small" id="iequip">Equip</button>${from === 'bag'
           ? '<button class="btn alt small" id="ibank">Bank</button>' : '<button class="btn alt small" id="iunbank">Take out</button>'}<button class="btn danger small" id="idiscard">Disenchant</button></div>` : ''}`;
     }).join('') : '<p class="hint">Empty</p>';
-    const bag = list(p.bag, 'bag');
+    const junk = p.bag.filter(isJunk).length;
+    const bag = list(p.bag, 'bag') + (junk ? `<button class="btn alt small mass" id="imass">Mass disenchant (${junk})</button>` : '');
     // Name and total on the first line; what it gives you, and the points from gear, on the second.
     const attrs = ATTRS.map(a => `<div class="attr"><b>${ATTR_INFO[a].name}</b><span class="n">${Math.round(totals[a])}</span>
       <small>${gives[a]}</small><span class="g${Math.round(fromGear[a]) ? '' : ' none'}">+${Math.round(fromGear[a])}</span></div>`).join('');
@@ -182,6 +183,22 @@ export function openCharacter(get: () => Profile, set: (p: Profile) => void, lev
         banner(`<div class="detoast"><small>Disenchanted ${esc(item?.name ?? '')}</small>${rows}</div>`, 3200);
       }
       picked = null; render();
+    });
+    // Mass disenchant: every grey and white in the bag, after a check.
+    const toast = (title: string, got: Partial<Record<ReagentId, number>>) => banner(`<div class="detoast"><small>${esc(title)}</small>${REAGENT_IDS.filter(id => got[id])
+      .map(id => `<div class="derow">${reagentIcon(id)}<b>${got[id]}×</b><span>${esc(REAGENTS[id].name)}</span></div>`).join('')}</div>`, 3200);
+    on('imass', () => {
+      const n = get().bag.filter(isJunk).length;
+      ov.insertAdjacentHTML('beforeend', `<div class="modal" role="dialog" aria-modal="true"><div class="mbox"><h3>Disenchant ${n} item${n === 1 ? '' : 's'}?</h3>
+        <p>Every grey and white item in your bag.</p>
+        <div class="mbtns"><button class="btn danger" id="myes">Yes</button><button class="btn main" id="mno">No</button></div></div></div>`);
+      ov.querySelector('#myes')!.addEventListener('click', () => {
+        const r = massDisenchant(get());
+        set(r.profile);
+        toast(`Disenchanted ${r.count} item${r.count === 1 ? '' : 's'}`, r.got);
+        picked = null; render();
+      });
+      ov.querySelector('#mno')!.addEventListener('click', () => ov.querySelector('.modal')?.remove());
     });
     // Fuse or break the tapped reagent, with a toast of what you got.
     const convert = (fn: typeof fuse, to: ReagentId | null, n: number) => {

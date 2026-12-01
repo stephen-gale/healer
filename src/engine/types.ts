@@ -74,7 +74,16 @@ export type EnemyKind =
   | 'crab' | 'tidecaller' | 'brinescale'
   | 'harpy' | 'stormling' | 'stormlord'
   | 'sentinel' | 'acolyte' | 'vaelith'
-  | 'troll' | 'wisp' | 'queen';
+  | 'troll' | 'wisp' | 'queen'
+  // Added with the longer runs (two new kinds and a sub boss per dungeon).
+  | 'slinger' | 'bat' | 'fungalking'
+  | 'skelwarrior' | 'drowned' | 'ossin'
+  | 'slime' | 'gargoyle' | 'scorchwing'
+  | 'spider' | 'adder' | 'gnarlfang'
+  | 'raider' | 'wraith' | 'brann'
+  | 'corsair' | 'urchin' | 'bloated'
+  | 'wasp' | 'archer' | 'voltwing'
+  | 'paladin' | 'stalker' | 'nyx';
 
 export interface EnemyDef {
   kind: EnemyKind;
@@ -98,6 +107,8 @@ export interface RoomDef {
   /** Extra advice added to the tip only if you know that spell. */
   spellTips?: Partial<Record<SpellId, string>>;
   boss?: boolean;
+  /** A sub boss halfway through the run (boss is set too): about three quarters of the boss, and its own loot. */
+  sub?: boolean;
   /** An end-game boss (level 30): tuned to need the best gear there is (blues and its epic), not just greens. */
   endgame?: boolean;
   /** A named epic this boss can drop (an id in UNIQUES, src/data/items.ts). */

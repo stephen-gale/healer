@@ -503,7 +503,12 @@ export function view3d(cv: HTMLCanvasElement): View3d {
       const m = f.model;
       f.root.position.set(base.x + dir * swing * 0.35, 0, base.z);
       f.body.position.y = dead ? 0 : m.float ? m.float + Math.sin(t * 2.4 + i) * 0.08 : 0;
-      if (dead) { if (m.current !== m.actions.death) play(m, 'death'); }
+      if (dead && m.actions.death) { if (m.current !== m.actions.death) play(m, 'death'); }
+      else if (dead) {
+        // No death clip (the adder): stop moving and roll over onto its side.
+        m.mixer.timeScale = 0;
+        f.body.rotation.z += (Math.PI / 2 - f.body.rotation.z) * Math.min(1, dt * 6);
+      }
       else {
         if (flash > 0 && !(f.prevFlash! > 0) && m.current !== m.actions.attack) play(m, 'hit');
         settle(m, casting ? 'cast' : 'idle');

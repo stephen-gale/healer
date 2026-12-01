@@ -154,7 +154,7 @@ export const discard = (p: Profile, id: string): Profile => ({ ...p, bag: p.bag.
 /** Whether you've cleared a dungeon (beaten its boss), on any run. Older saves count boss kills too. */
 export function hasCleared(p: Profile, d: DungeonDef): boolean {
   if ((p.lifetime.dungeons[d.id]?.won ?? 0) > 0) return true;
-  return d.rooms.some(r => r.boss && r.enemies.some(e => (p.lifetime.bossKills[e.name] ?? 0) > 0));
+  return d.rooms.some(r => r.boss && !r.sub && r.enemies.some(e => (p.lifetime.bossKills[e.name] ?? 0) > 0));
 }
 export const openDungeons = (p: Profile) => availableDungeons(d => hasCleared(p, d));
 

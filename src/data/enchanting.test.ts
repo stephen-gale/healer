@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_ENCHANTING, applyEnchant, disenchant, disenchantYield, enchantsKnown, nextEnchants } from './enchanting';
-import { breakDown, breaksInto, fuse, fusesInto } from './enchanting';
+import { breakDown, breaksInto, fuse, fusesInto, massDisenchant } from './enchanting';
 import { ENCHANTS, REAGENTS, type ReagentId } from './enchants';
 import { addLoot, parseProfile } from './profile';
 import { gearAttrs, readItem, startingGear } from './items';
@@ -21,6 +21,18 @@ function odds(rarity: Rarity) {
 }
 
 describe('enchanting', () => {
+  it('mass disenchant takes every grey and white from the bag, leaving greens and up, and the bank, alone', () => {
+    let p = addLoot(parseProfile(null), [item('poor', 1), item('common', 2), item('uncommon', 3), item('rare', 4), item('poor', 5)]);
+    p = { ...p, bank: [item('common', 6)] };
+    const r = massDisenchant(p);
+    expect(r.count).toBe(3);
+    expect(r.profile.bag.map(i => i.rarity).sort()).toEqual(['rare', 'uncommon']);
+    expect(r.profile.bank).toHaveLength(1);
+    expect(r.profile.disenchanted).toBe(p.disenchanted + 3);
+    const sum = (x: Partial<Record<string, number>>) => Object.values(x).reduce((a, b) => a! + b!, 0)!;
+    expect(sum(r.profile.reagents) - sum(p.reagents)).toBe(sum(r.got));
+    expect(massDisenchant(r.profile).count).toBe(0);
+  });
   it('greys and whites mostly give dust, greens and blues essence, epics and legendaries Prismatic Essence', () => {
     expect(odds('poor').dust).toBe(1);
     expect(odds('common').dust).toBeGreaterThan(0.9);

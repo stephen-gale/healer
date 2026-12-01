@@ -16,14 +16,22 @@ const HEIGHT: Record<string, number> = {
   goblin: 1.5, shroom: 1.15, ogre: 3.1, skeleton: 1.85, ghoul: 1.9, lich: 3.0, imp: 1.3, golem: 2.2, overseer: 3.1,
   wolf: 1.6, treant: 2.2, thornback: 3.1, troll: 2.3, wisp: 1.4, queen: 3.0, crab: 1.4, tidecaller: 1.9, brinescale: 3.0,
   harpy: 1.9, stormling: 1.5, stormlord: 3.0, sentinel: 2.1, acolyte: 1.9, vaelith: 3.2,
+  slinger: 1.5, bat: 1.1, fungalking: 2.6, skelwarrior: 1.95, drowned: 1.85, ossin: 3.1, slime: 1.1, gargoyle: 1.5,
+  scorchwing: 2.8, spider: 1.2, adder: 1.0, gnarlfang: 2.9, raider: 2.0, wraith: 1.6, brann: 2.7, corsair: 1.9,
+  urchin: 1.1, bloated: 2.8, wasp: 1.2, archer: 1.85, voltwing: 2.6, paladin: 2.0, stalker: 1.9, nyx: 3.0,
 };
 /** Colour fixes: the rat's black coat becomes wolf grey. */
 const RECOLOUR: Record<string, [string, string][]> = { wolf: [['241f21', '#7d828c']] };
+/** Skin tones for the character pack, which leaves skin near-black for you to set. */
+const SKIN: Record<string, string> = { raider: '#e0b48f', brann: '#d9a57e', corsair: '#c98f68', archer: '#f0c9a6' };
 /** A soft glow for models that would vanish in a dark room. */
-const GLOW: Record<string, string> = { wisp: '#3b4f9a', stormling: '#4a3f8a', acolyte: '#3a2466' };
+const GLOW: Record<string, string> = { wisp: '#3b4f9a', stormling: '#4a3f8a', acolyte: '#3a2466', bat: '#4a3a5a', spider: '#7a5a48', wraith: '#2f4a6a', stalker: '#3a2a12', nyx: '#2a1f55' };
 
 /** Flyers hover. */
-const FLOAT: Record<string, number> = { imp: 0.5, wisp: 0.4, stormling: 0.5, brinescale: 0.3 };
+const FLOAT: Record<string, number> = {
+  imp: 0.5, wisp: 0.4, stormling: 0.5, brinescale: 0.3, bat: 0.7, gargoyle: 0.5, scorchwing: 0.4, wraith: 0.4, bloated: 0.3,
+  wasp: 0.6, voltwing: 0.4,
+};
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map<string, GLTF | 'loading' | 'failed'>();
@@ -81,6 +89,7 @@ export function instance(key: string): Inst | null {
       const c = m.clone() as MeshStandardMaterial;
       c.transparent = true;
       for (const [from, to] of RECOLOUR[key] ?? []) if (c.color.getHexString() === from) c.color.set(to);
+      if (SKIN[key] && c.name === 'Skin') c.color.set(SKIN[key]);
       mats.push(c);
       return c;
     };

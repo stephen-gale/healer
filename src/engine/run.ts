@@ -1,7 +1,8 @@
 // A run through one dungeon: which room you're in, the spells you know and the totals so far.
-// Pure, like the combat engine. Three rooms of mobs then the boss; a wipe ends the run. As in WoW, a healer has to
-// make their mana last through the packs: mana and cooldowns carry from one mob room to the next (no drinking between),
-// while everyone's health is topped up. The boss starts with full mana and every cooldown ready.
+// Pure, like the combat engine. Three packs, a sub boss, three more packs, then the boss; a wipe ends the run. As in WoW,
+// a healer has to make their mana last through the packs: mana and cooldowns carry from one pack to the next (no
+// drinking between), while everyone's health is topped up. Bosses start with full mana and every cooldown ready, and so
+// does the first pack after the sub boss.
 // XP earned is kept whether the run is won or lost (see src/data/profile.ts).
 import { DUNGEONS, dungeonById, spellsForLevel } from '../data/content';
 import { next } from './rng';
@@ -61,8 +62,8 @@ export function finishRoom(run: RunState, combat: CombatState): RunState {
   };
   if (combat.outcome !== 'clear') return { ...run, totals, ended: 'wiped' };
   const room = run.room + 1, rooms = runDungeon(run).rooms;
-  // Into another mob room, mana and cooldowns carry over; the boss starts fresh.
-  const carry = room < rooms.length && !rooms[room].boss ? { mana: combat.mana / combat.maxMana, cooldowns: { ...combat.cooldowns } } : undefined;
+  // From a pack into another pack, mana and cooldowns carry over; bosses, and the pack after a boss, start fresh.
+  const carry = room < rooms.length && !rooms[room].boss && !combat.room.boss ? { mana: combat.mana / combat.maxMana, cooldowns: { ...combat.cooldowns } } : undefined;
   return { ...run, room, totals, carry, ended: room >= rooms.length ? 'won' : null };
 }
 

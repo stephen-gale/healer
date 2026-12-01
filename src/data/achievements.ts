@@ -35,7 +35,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'kills-100', name: 'Pest Control', sub: 'Defeat 100 enemies', group: 'Progress', done: p => kills(p) >= 100 },
   { id: 'kills-1000', name: 'Thousand Fallen', sub: 'Defeat 1,000 enemies', group: 'Progress', done: p => kills(p) >= 1000 },
   ...DUNGEONS.map(d => {
-    const boss = d.rooms.find(r => r.boss)!, name = boss.enemies[0].name;
+    const boss = d.rooms.find(r => r.boss && !r.sub)!, name = boss.enemies[0].name;
     return { id: `boss-${boss.id}`, name: `Defeated ${boss.name.replace(/^Boss · /, '')}`, sub: d.name, group: 'Bosses' as const, done: (p: Profile) => (p.lifetime.bossKills[name] ?? 0) > 0 };
   }),
   { id: 'full-uncommon', name: 'Full Uncommon gear', sub: 'Green or better in every slot', group: 'Gear', done: p => atLeast(p, 'uncommon') },

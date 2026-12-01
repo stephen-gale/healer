@@ -233,7 +233,7 @@ function finish(done: CombatState) {
   // Clearing your furthest dungeon opens the next: announce it, and make it Home's Start run.
   const opened = openDungeons(profile).slice(openBefore);
   if (opened.length) profile = { ...profile, lastDungeon: opened[0].id };
-  if (done.outcome === 'clear' && done.room.boss) profile = bossDefeated(profile);
+  if (done.outcome === 'clear' && done.room.boss && !done.room.sub) profile = bossDefeated(profile);
   keepProfile();
   account = addDungeonTime(account, done.stats.time);
   saveAccount(account); markSaved();
@@ -254,7 +254,7 @@ function finish(done: CombatState) {
 function roomCleared(done: CombatState, guard: boolean) {
   const next = runDungeon(run).rooms[run.room];
   // Mana carries through the packs; the boss starts full.
-  const carry = next.boss ? '<p class="carry boss">Boss next · full mana</p>'
+  const carry = next.boss ? `<p class="carry boss">${next.sub ? 'Sub-boss' : 'Boss'} next · full mana</p>`
     : `<p class="carry">Mana <b>${Math.round((run.carry?.mana ?? 1) * 100)}%</b> · carries over</p>`;
   menu(`<h2>Room cleared!</h2>${carry}${xpHtml()}${lootHtml(done.loot)}${statsHtml(done.stats)}`, [
     { id: 'leave', label: 'Leave with your XP and loot', onGo: leave, kind: 'alt', top: true },

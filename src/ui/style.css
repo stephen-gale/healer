@@ -473,3 +473,5 @@ header h1{white-space:nowrap}
 #cv{position:relative}
 /* TEST: 3D icons are pictures in the same frames. */
 img.ico3d{display:block;image-rendering:auto;object-fit:contain}
+/* Mass disenchant: under the bag list, as prominent as Bank. */
+.ilist .btn.mass{display:block;margin:10px auto 4px;min-height:44px;background:#4a3f66;color:#fff;border:0;box-shadow:0 3px 0 #2a2340;font-size:14px;padding:6px 16px}

@@ -3,7 +3,7 @@ import { DUNGEONS, spellsForLevel } from './content';
 import { autoPlay } from '../engine/bot';
 import { cast, castTime, createCombat, spellNow, step } from '../engine/combat';
 import { enterRoom, lootLevel, newRun } from '../engine/run';
-import { MOB_DROP_CHANCE, rollDrop } from '../engine/loot';
+import { MOB_DROP_CHANCE, rollDrops } from '../engine/loot';
 import { ATTRS, CRIT_AT_PAR, SETS, SET_IDS, setForDungeon, uniqueItem, setItem, emptyEquipped, RARITIES, SLOTS, ilvlFor, STARTING_ROBE, fullSet, gearFeel, gearMods, gearScore, itemBudget, itemPoints, readItem, rollStats, startingGear } from './items';
 import { addLoot, discard, equip, fromBank, parseProfile, toBank, unequip } from './profile';
 import type { Item, Mods } from '../engine/types';
@@ -52,40 +52,43 @@ describe('attributes', () => {
     expect(crits / heals).toBeGreaterThan(0.2);
     expect(crits / heals).toBeLessThan(0.4);
   });
-  it('bosses drop their dungeon\'s blue set or greens; only Vaelith drops an epic, the Fallen Star; mobs never drop blues', () => {
-    const seen = (d: (typeof DUNGEONS)[number], seeds: number) => {
-      const out: Item[] = [];
+  it('bosses drop a set piece and a grey or white (Vaelith sometimes the Fallen Star); sub bosses a blue and a grey or white; packs mostly greys and whites', () => {
+    const seen = (d: (typeof DUNGEONS)[number], roomIdx: number, seeds: number) => {
+      const out: Item[][] = [];
       for (let seed = 1; seed <= seeds; seed++) {
-        const s = createCombat(d.rooms[3], spellsForLevel(d.level), seed, { party: d.level, room: d.level, lootLevel: d.level, lootSet: d.id });
-        const t = structuredClone(s);
-        const item = rollDrop(t, true);
-        if (item) out.push(item);
+        const s = createCombat(d.rooms[roomIdx], spellsForLevel(d.level), seed, { party: d.level, room: d.level, lootLevel: d.level, lootSet: d.id });
+        out.push(rollDrops(structuredClone(s)));
       }
       return out;
     };
-    const den = seen(DUNGEONS[0], 200);
-    expect(den).toHaveLength(200);
-    // Set pieces show as epic (about one kill in three); the rest are standalone blues (common) and greens.
-    expect(new Set(den.map(i => i.rarity))).toEqual(new Set(['uncommon', 'rare', 'epic']));
-    const share = (r: string) => den.filter(i => i.rarity === r).length / den.length;
-    expect(share('epic')).toBeGreaterThan(0.25); expect(share('epic')).toBeLessThan(0.42);
-    expect(share('rare')).toBeGreaterThan(0.3);
-    expect(den.filter(i => i.rarity === 'rare').every(i => !i.set)).toBe(true);
-    expect(den.filter(i => i.rarity === 'epic').every(i => i.set === 'den')).toBe(true);
-    const sanctum = seen(DUNGEONS.find(d => d.id === 'sanctum')!, 200);
-    const staffs = sanctum.filter(i => i.unique);
-    expect(staffs.length).toBeGreaterThan(20);
+    for (const d of DUNGEONS) {
+      for (const drop of seen(d, 7, 40)) {
+        const set = drop.filter(i => i.set), rest = drop.filter(i => !i.set && !i.unique);
+        expect(set).toHaveLength(1);
+        expect(set[0].set).toBe(setForDungeon(d.id));
+        expect(rest).toHaveLength(1);
+        expect(['poor', 'common']).toContain(rest[0].rarity);
+        if (d.id !== 'sanctum') expect(drop.some(i => i.unique)).toBe(false);
+      }
+      for (const drop of seen(d, 3, 40)) {
+        expect(drop.map(i => i.rarity)[0]).toBe('rare');
+        expect(drop[0].set).toBeFalsy();
+        expect(['poor', 'common']).toContain(drop[1].rarity);
+        expect(drop).toHaveLength(2);
+      }
+    }
+    const staffs = seen(DUNGEONS.find(d => d.id === 'sanctum')!, 7, 300).flat().filter(i => i.unique);
+    expect(staffs.length).toBeGreaterThan(30); expect(staffs.length).toBeLessThan(90);
     expect(staffs.every(i => i.unique === 'fallenStar' && i.rarity === 'legendary' && i.slot === 'weapon' && i.name === 'Fallen Star')).toBe(true);
-    expect(sanctum.filter(i => i.set).every(i => i.set === 'starward' && i.rarity === 'epic')).toBe(true);
-    // No standalone epics or legendaries anywhere else.
-    for (const d of DUNGEONS) expect(d.endgame ? true : seen(d, 60).every(i => !i.unique && (i.rarity !== 'epic' || !!i.set))).toBe(true);
-    // Mobs: greys, whites and greens, and a blue only rarely.
+    // Packs: mostly greys and whites, some greens, a blue only very occasionally.
     const s = createCombat(DUNGEONS[0].rooms[0], ['lesserHeal'], 1, { party: 1, room: 1, lootLevel: 1, lootSet: 'den' });
     const mob: string[] = [];
-    for (let k = 0; k < 20000; k++) { const item = rollDrop(s, false); if (item) mob.push(item.rarity); }
+    for (let k = 0; k < 40000; k++) for (const item of rollDrops(s)) mob.push(item.rarity);
     expect(mob.every(r => ['poor', 'common', 'uncommon', 'rare'].includes(r))).toBe(true);
-    const blues = mob.filter(r => r === 'rare').length / mob.length;
-    expect(blues).toBeGreaterThan(0.01); expect(blues).toBeLessThan(0.06);
+    const share = (r: string) => mob.filter(x => x === r).length / mob.length;
+    expect(share('poor') + share('common')).toBeGreaterThan(0.75);
+    expect(share('uncommon')).toBeGreaterThan(0.08);
+    expect(share('rare')).toBeGreaterThan(0.002); expect(share('rare')).toBeLessThan(0.03);
   });
   it('every dungeon has a six-piece set, shown as epic but as strong as blues (a little more); saved items keep set and epic', () => {
     for (const d of DUNGEONS) {
@@ -219,14 +222,14 @@ describe('attributes', () => {
 });
 
 describe('drops', () => {
-  const bossRoom = DUNGEONS[1].rooms[3];
-  it('a boss always drops one item, green or better, at the loot level', () => {
+  const bossRoom = DUNGEONS[1].rooms[7];
+  it('a boss drops a set piece and a grey or white, at the loot level', () => {
     for (let seed = 1; seed <= 40; seed++) {
-      const s = autoPlay(createCombat(bossRoom, spellsForLevel(5), seed, { party: 5, room: 5, lootLevel: 6 })).state;
+      const s = autoPlay(createCombat(bossRoom, spellsForLevel(5), seed, { party: 5, room: 5, lootLevel: 6, lootSet: 'crypt' })).state;
       if (s.outcome !== 'clear') continue;
-      expect(s.loot).toHaveLength(1);
-      expect(['uncommon', 'rare', 'epic', 'legendary']).toContain(s.loot[0].rarity);
-      expect(s.loot[0].level).toBe(6);
+      expect(s.loot.length).toBeGreaterThanOrEqual(2);
+      expect(s.loot.filter(i => i.set)).toHaveLength(1);
+      expect(s.loot.every(i => i.level === 6)).toBe(true);
     }
   });
   it('mobs drop now and then (about 8% each)', () => {
@@ -292,7 +295,7 @@ describe('balance with gear', () => {
     }
   });
   it('better gear leaves more mana in the tank', () => {
-    const d = DUNGEONS[2], boss = d.rooms[3];
+    const d = DUNGEONS[2], boss = d.rooms[7];
     const left = (r: 'uncommon' | 'rare' | 'legendary') => { const mods = gearMods(fullSet(r, d.level), d.level); let t = 0; for (let seed = 1; seed <= 10; seed++) { const s = autoPlay(createCombat(boss, spellsForLevel(d.level), seed, { party: d.level, room: d.level, mods })).state; t += s.mana / s.maxMana; } return t; };
     expect(left('rare')).toBeGreaterThan(left('uncommon'));
     expect(left('legendary')).toBeGreaterThan(left('rare'));
