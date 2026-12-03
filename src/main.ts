@@ -33,7 +33,7 @@ import { levelFromXp } from './data/levels';
 import { clearRunSave, loadRunSave, saveRun } from './data/runSave';
 import type { CombatState, GameEvent } from './engine/types';
 import { banner, buildFrames, buildSpells, esc, floatText, levelHtml, menu, overlay, overlayOpen, statsHtml, updateHud } from './ui/hud';
-import { iconSvg } from './ui/icons';
+import { iconSvg, itemIcon } from './ui/icons';
 import { guide } from './ui/guide';
 import { openEnchanting } from './ui/enchanting';
 import { H, W, drawScene, fxFromEvents, newFx } from './ui/scene';
@@ -353,10 +353,35 @@ function achievementsPage() {
   profile = markSeen(profile, 'achievements', levelFromXp(profile.xp).level); keepProfile();
   const groups = ACHIEVEMENT_GROUPS.map(g => `<h3>${g}</h3>${ACHIEVEMENTS.filter(a => a.group === g).map(a => {
     const when = profile.achievements[a.id];
-    return `<div class="ach${when ? ' got' : ''}">${iconSvg('trophy')}<span><b>${esc(a.name)}</b><small>${esc(a.sub)}${when ? ` · ${new Date(when).toLocaleDateString('en-GB')}` : ''}</small></span><em class="apts">${ACHIEVEMENT_POINTS}</em></div>`;
+    return `<button class="ach${when ? ' got' : ''}" data-ach="${a.id}">${iconSvg('trophy')}<span><b>${esc(a.name)}</b><small>${esc(a.sub)}${when ? ` · ${new Date(when).toLocaleDateString('en-GB')}` : ''}</small></span><em class="apts">${ACHIEVEMENT_POINTS}</em></button>`;
   }).join('')}`).join('');
   menu(`<h2>Achievements</h2><div class="achn"><b>${achievementPoints(profile)}</b> points</div><div class="achs">${groups}</div>`,
     [{ id: 'back', label: 'Back', onGo: home, kind: 'alt' }], 'achcard');
+  // Tap one for more: a progress bar for counts, a checklist for gear and sets.
+  for (const el of document.querySelectorAll<HTMLElement>('[data-ach]')) el.addEventListener('click', () => achievementDetail(el.dataset.ach!));
+}
+
+function achievementDetail(id: string) {
+  const a = ACHIEVEMENTS.find(x => x.id === id)!, when = profile.achievements[id], d = a.detail?.(profile) ?? {};
+  const n = (x: number) => Math.round(x).toLocaleString('en-GB');
+  let body = '';
+  if (d.progress) {
+    const [have, need] = when ? [d.progress[1], d.progress[1]] : d.progress;
+    body = `<div class="achbar"><i style="width:${(100 * have / need).toFixed(1)}%"></i></div><div class="achcount">${n(have)} / ${n(need)}</div>`;
+  } else if (d.list) {
+    const got = d.list.filter(e => e.got).length;
+    body = `<div class="achcount">${got} / ${d.list.length}</div><div class="achlist">${d.list.map(e =>
+      `<div class="achrow${e.got ? ' got' : ''}">${e.item ? itemIcon(e.item) : `<span class="achtick">${e.got ? '✓' : ''}</span>`}<span>${esc(e.name)}</span></div>`).join('')}</div>`;
+  }
+  const box = document.createElement('div');
+  box.className = 'modal'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+  box.innerHTML = `<div class="mbox achbox${when ? ' got' : ''}">${iconSvg('trophy')}<h3>${esc(a.name)}</h3><p>${esc(a.sub)}</p>
+    ${when ? `<div class="achwhen">Earned ${new Date(when).toLocaleDateString('en-GB')}</div>` : ''}${body}
+    <div class="mbtns"><button class="btn alt" id="achclose">Close</button></div></div>`;
+  document.body.appendChild(box);
+  const close = () => box.remove();
+  box.querySelector('#achclose')!.addEventListener('click', close);
+  box.addEventListener('click', e => { if (e.target === box) close(); });
 }
 
 function talents(back: () => void = home) {

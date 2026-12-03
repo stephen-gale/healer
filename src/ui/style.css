@@ -475,3 +475,18 @@ header h1{white-space:nowrap}
 img.ico3d{display:block;image-rendering:auto;object-fit:contain}
 /* Mass disenchant: under the bag list, as prominent as Bank. */
 .ilist .btn.mass{display:block;margin:10px auto 4px;min-height:44px;background:#4a3f66;color:#fff;border:0;box-shadow:0 3px 0 #2a2340;font-size:14px;padding:6px 16px}
+/* Achievements are tappable; the sheet shows a progress bar or a checklist (missing pieces greyed). */
+button.ach{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:44px}
+.achbox{max-height:86vh;overflow:auto}
+.achbox>.icof{margin:0 auto 6px;filter:grayscale(1);opacity:.6}.achbox.got>.icof{filter:none;opacity:1}
+.achbox>.icof .ico{width:40px;height:40px}
+.achbox p{color:var(--dim);margin:0 0 10px;font-size:13px}
+.achwhen{color:#ffd890;font-size:12px;margin-bottom:10px}
+.achbar{height:12px;border-radius:6px;background:#0c0a12;border:2px solid var(--edge);overflow:hidden}
+.achbar i{display:block;height:100%;background:linear-gradient(#ffd890,#c8901a)}
+.achcount{margin:6px 0 8px;font:20px "Jersey 10",monospace;color:#ffd890}
+.achlist{display:grid;gap:5px;text-align:left}
+.achrow{display:flex;align-items:center;gap:10px;padding:4px 8px;background:var(--panel);border:2px solid var(--edge);border-radius:8px;opacity:.35;font-size:13px}
+.achrow .icof{filter:grayscale(1)}.achrow .icof .ico{width:30px;height:30px}
+.achrow.got{opacity:1}.achrow.got .icof{filter:none}
+.achtick{width:30px;height:30px;display:grid;place-items:center;color:#7dff7d;font-size:18px}

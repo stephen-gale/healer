@@ -228,6 +228,11 @@ Like WoW, you run dungeons for XP and loot, and **everything you find is kept**,
     Neither raises your skill.
 - **Red dots** on Home tiles (`src/data/discovery.ts`): Character (an item you haven't looked at), Talents (a point to
   spend), Achievements (a new one), Spellbook (a new spell or rank), Guide (a new enemy). Opening the page clears it.
+- **Achievement details:** tap an achievement for a sheet with its name, what it needs and the date earned. Counts
+  (levels, clears, kills, healing, crits, absorbs, enchanting skill, disenchants) show a progress bar and "have / need".
+  Gear ones list what's needed: each slot (your item in full if it's good enough, otherwise e.g. "Green gloves" greyed),
+  each set piece (Dressed for the Part shows the set you're closest to wearing), each dungeon for Every Door Opened, each
+  slot's enchant for Fully Enchanted. Data: `detail` on each achievement in `src/data/achievements.ts`.
 - **Achievements** (`src/data/achievements.ts`, from Home): Defeated each boss, Full Uncommon gear (green or better in
   every slot), Full Rare gear (blue or better), and Set acquired for each dungeon (all six pieces collected, even if
   some were discarded since). Earned ones keep their date and pop up when earned; past boss kills count. Each is worth **10 points**; the page shows

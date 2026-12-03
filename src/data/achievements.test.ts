@@ -52,4 +52,20 @@ describe('achievements', () => {
     expect(got).not.toContain('clear-100');
     expect(new Set(ACHIEVEMENTS.map(a => a.id)).size).toBe(ACHIEVEMENTS.length);
   });
+  it('tapping one shows progress for counts and a checklist for gear and sets', () => {
+    const p = parseProfile(null);
+    const kills = { ...p, lifetime: { ...p.lifetime, kills: { goblin: 63 } } };
+    expect(ACHIEVEMENTS.find(a => a.id === 'kills-100')!.detail!(kills).progress).toEqual([63, 100]);
+    // Progress never shows past the target.
+    expect(ACHIEVEMENTS.find(a => a.id === 'kills-100')!.detail!({ ...p, lifetime: { ...p.lifetime, kills: { goblin: 500 } } }).progress).toEqual([100, 100]);
+    const worn = { ...p, equipped: { ...p.equipped, chest: setItem('den', 'chest', 8, 'x') } };
+    const set = ACHIEVEMENTS.find(a => a.id === 'set-den')!.detail!(worn).list!;
+    expect(set).toHaveLength(6);
+    expect(set.filter(e => e.got).map(e => e.item!.slot)).toEqual(['chest']);
+    const greens = ACHIEVEMENTS.find(a => a.id === 'full-uncommon')!.detail!(worn).list!;
+    expect(greens.filter(e => e.got)).toHaveLength(1);
+    expect(greens.find(e => !e.got)!.name).toMatch(/^Green /);
+    // Every count and gear achievement has a detail.
+    for (const id of ['level-10', 'clear-25', 'heal-100k', 'crits-100', 'full-epic', 'full-set', 'clear-all', 'ench-all', 'ench-100']) expect(ACHIEVEMENTS.find(a => a.id === id)!.detail).toBeDefined();
+  });
 });
