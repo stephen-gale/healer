@@ -2,7 +2,7 @@
 
 WoW-style healing on your phone: you heal a five-person dungeon group and, as in WoW, run dungeons for **XP and loot**
 (all kept). The **WoW Priest** inspires the spells and mechanics. (It began as a Hades-style roguelike; that's parked.) Design and roadmap: `docs/design.md`.
-Combat rules and numbers: `docs/mechanics.md`.
+Combat rules and numbers: `docs/mechanics.md`. On hold while work is on Warrior: where we left off is `docs/handover.md`.
 
 - Merge changes to `main` straight away unless Steve says otherwise. Pushing to `main` deploys to GitHub Pages
   (`.github/workflows/deploy.yml`, tests must pass).
